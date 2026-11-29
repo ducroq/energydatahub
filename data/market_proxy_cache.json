@@ -1,16 +1,32 @@
 {
-  "cached_at": "2026-11-28T22:03:31.332824+01:00",
+  "cached_at": "2026-11-29T22:23:37.609993+01:00",
   "data": {
+    "carbon": {
+      "ticker": "KRBN",
+      "price": 33.39,
+      "date": "2026-11-27",
+      "open": 33.5,
+      "high": 33.51,
+      "low": 33.33,
+      "volume": 13853,
+      "prev_close": 32.81,
+      "change": 0.58,
+      "change_pct": 1.76,
+      "source": "alpha_vantage",
+      "description": "EU Carbon Allowance (EUA) proxy",
+      "units": "USD/share (correlates to EUR/tonne EUA)",
+      "name": "KraneShares European Carbon Allowance ETF"
+    },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 83.2,
+      "price": 83.0,
       "date": "2026-11-27",
-      "open": 88.87,
-      "high": 88.87,
-      "low": 83.2,
-      "volume": 84,
+      "open": 85.3,
+      "high": 85.4,
+      "low": 84.85,
+      "volume": 169,
       "prev_close": 87.3,
-      "change_pct": -4.7,
+      "change_pct": -4.92,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
@@ -20,11 +36,10 @@
       "price_lag1": 87.3,
       "price_lag2": 91.67,
       "price_lag7": 85.4,
-      "mean_7d": 86.52,
-      "volatility_7d": 3.56,
+      "mean_7d": 86.5,
+      "volatility_7d": 3.59,
       "trend_7d": "up",
       "history": {
-        "2026-10-23": 93.85,
         "2026-10-26": 96.68,
         "2026-10-27": 96.06,
         "2026-10-28": 100.72,
@@ -48,7 +63,7 @@
         "2026-11-23": 89.74,
         "2026-11-24": 91.67,
         "2026-11-25": 87.3,
-        "2026-11-27": 83.2
+        "2026-11-27": 83.0
       }
     },
     "gas": {
@@ -69,5 +84,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "608127a2181b6da7c350b3c461bae357490d9ac221c877a56af2ec864a4aac85"
+  "signature": "7bfc860ceb1788baa4280e7553d5676acef1f51af0ba4886a31c2c826ab97839"
 }
