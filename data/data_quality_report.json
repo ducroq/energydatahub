@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-28T21:06:15.088204+00:00",
+  "timestamp": "2026-11-29T21:26:57.098070+00:00",
   "overall_status": "warning",
   "total_issues": 1,
   "datasets_collected": 24,
@@ -180,7 +180,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 84,
+      "data_points": 88,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -210,7 +210,7 @@
       "data_type": "energy_production",
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
-      "data_points": 267,
+      "data_points": 451,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -230,7 +230,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 138,
+      "data_points": 137,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
