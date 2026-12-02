@@ -1,9 +1,11 @@
 {
-  "timestamp": "2026-12-01T03:59:37.811263+00:00",
+  "timestamp": "2026-12-02T11:56:30.024146+00:00",
   "overall_status": "warning",
   "total_issues": 1,
-  "datasets_collected": 24,
-  "datasets_missing": [],
+  "datasets_collected": 22,
+  "datasets_missing": [
+    "air_quality_buurt"
+  ],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -81,18 +83,8 @@
       "data_type": "solar",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 704,
+      "data_points": 722,
       "checks_passed": 5,
-      "checks_failed": 0,
-      "issues": []
-    },
-    {
-      "dataset_name": "air_quality_buurt",
-      "data_type": "air",
-      "source": "Luchtmeetnet API",
-      "status": "info",
-      "data_points": 48,
-      "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
     },
@@ -180,7 +172,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 112,
+      "data_points": 144,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -200,7 +192,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 22,
+      "data_points": 20,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -230,7 +222,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 137,
+      "data_points": 138,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -242,16 +234,6 @@
       "status": "info",
       "data_points": 8,
       "checks_passed": 5,
-      "checks_failed": 0,
-      "issues": []
-    },
-    {
-      "dataset_name": "gas_flows",
-      "data_type": "gas_flows",
-      "source": "ENTSOG Transparency Platform",
-      "status": "info",
-      "data_points": 2,
-      "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
     }
