@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-05T21:22:55+00:00",
+  "computed_at": "2026-12-06T21:24:05+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -671,6 +671,75 @@
         "entsoe_wind_generation",
         "offshore_wind"
       ]
+    },
+    "air_quality_buurt.json": {
+      "shape_hash": "b343fc99e0a8d734a8efd9cd615fd814",
+      "shape_signature": {
+        "_kind": "dict",
+        "keys": {
+          "data": {
+            "_kind": "dict",
+            "keys": {
+              "Elsweide_Arnhem_NL": {
+                "_kind": "timestamp_map",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "AQI": "int"
+                  }
+                }
+              }
+            }
+          },
+          "metadata": {
+            "_kind": "dict",
+            "keys": {
+              "data_type": "str",
+              "locations": {
+                "_kind": "list",
+                "value_shape": "str"
+              },
+              "schema_changelog_entry": {
+                "_kind": "dict",
+                "keys": {
+                  "changes": {
+                    "_kind": "list",
+                    "value_shape": "str"
+                  },
+                  "date": "str",
+                  "description": "str"
+                }
+              },
+              "schema_version": "str",
+              "source": "str",
+              "stations": {
+                "_kind": "dict",
+                "keys": {
+                  "Elsweide_Arnhem_NL": {
+                    "_kind": "dict",
+                    "keys": {
+                      "city": "str",
+                      "components": {
+                        "_kind": "list",
+                        "value_shape": "str"
+                      },
+                      "requested_latitude": "float",
+                      "requested_longitude": "float",
+                      "station": "str",
+                      "station_latitude": "float",
+                      "station_location": "str",
+                      "station_longitude": "float"
+                    }
+                  }
+                }
+              },
+              "units": "str"
+            }
+          }
+        }
+      },
+      "data_type": "air",
+      "sources": null
     },
     "weather_forecast_multi_location.json": {
       "shape_hash": "3fd5b0c543328a216a69ae597a585b71",
@@ -2332,7 +2401,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "5cb5451783cc5c3e79ea91bc882a081a",
+      "shape_hash": "e5231b062e10a6aba4721e9f781c4133",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2347,25 +2416,14 @@
                   "date": "str",
                   "description": "str",
                   "high": "float",
-                  "history": {
-                    "_kind": "timestamp_map",
-                    "value_shape": "float"
-                  },
                   "low": "float",
-                  "mean_30d": "float",
-                  "mean_7d": "float",
                   "name": "str",
                   "open": "float",
                   "prev_close": "float",
                   "price": "float",
-                  "price_lag1": "float",
-                  "price_lag2": "float",
-                  "price_lag7": "float",
                   "source": "str",
                   "ticker": "str",
-                  "trend_7d": "str",
                   "units": "str",
-                  "volatility_7d": "float",
                   "volume": "int"
                 }
               },
