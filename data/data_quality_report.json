@@ -1,11 +1,9 @@
 {
-  "timestamp": "2026-12-05T21:22:55.469039+00:00",
-  "overall_status": "error",
-  "total_issues": 2,
-  "datasets_collected": 23,
-  "datasets_missing": [
-    "air_quality_buurt"
-  ],
+  "timestamp": "2026-12-06T21:24:05.701319+00:00",
+  "overall_status": "warning",
+  "total_issues": 1,
+  "datasets_collected": 24,
+  "datasets_missing": [],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -85,6 +83,16 @@
       "status": "info",
       "data_points": 752,
       "checks_passed": 5,
+      "checks_failed": 0,
+      "issues": []
+    },
+    {
+      "dataset_name": "air_quality_buurt",
+      "data_type": "air",
+      "source": "Luchtmeetnet API",
+      "status": "info",
+      "data_points": 24,
+      "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
     },
@@ -211,29 +219,18 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "error",
-      "data_points": 56,
-      "checks_passed": 3,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "staleness",
-          "severity": "error",
-          "message": "Newest data is 6261.4h old (threshold: 96h)",
-          "details": {
-            "newest_timestamp": "2026-03-20T00:00:00+00:00",
-            "age_hours": 6261.4,
-            "threshold_hours": 96
-          }
-        }
-      ]
+      "status": "info",
+      "data_points": 26,
+      "checks_passed": 4,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "market_history",
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 139,
+      "data_points": 138,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
