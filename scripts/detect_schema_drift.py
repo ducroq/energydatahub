@@ -14,7 +14,7 @@ Exit codes:
       shape change — see "Catalog vs shape drift" below — OR the only
       within-feed drift was on volatile feeds, OR on declared member-mapped
       feeds whose member set changed but whose shape did not (see "Member
-      drift" below).
+      drift" below), OR only field drift (see "Field drift" below).
   1 — within-feed shape drift AND schema_version did NOT change. The
       pipeline shipped a new shape without bumping the version — exactly
       the class of bug this tripwire exists to catch.
@@ -47,7 +47,7 @@ Diagnostic-key churn (a collector reporting its own degradation):
   a run whose only diff is the diagnostic key ends clean rather than merely
   warned. Anything else in the diff survives the prune and enforces normally —
   the 2026-09-20 `load_forecast` failure had a real field loss underneath the
-  key and still fails (#79). Generalised from `classify_data_member_drift` on
+  key, which this rule does not excuse (field drift, below, now does: #79). Generalised from `classify_data_member_drift` on
   2026-09-21 (#45, hypothesis-log H7) after that failure measured the second
   shape flip the narrow version could not reach.
 
@@ -64,11 +64,22 @@ Member drift (a location dropping out of one feed):
        change, with every member on both sides sharing one shape.
 
   Narrower than declaring the feed volatile (which ignores the hash outright),
-  so a member gaining or losing a field still fails. Member drift is classified
+  so a member gaining or losing a field still fails here (field drift, below,
+  is the separate rule for that). Member drift is classified
   BEFORE volatility, and MEMBER_MAPPED_FEEDS are excluded from derived
   volatility, so the blunt rule cannot pre-empt the precise one. CRITICAL_FEEDS
   are exempt and always enforce. Added 2026-08-14 after a single dropped buurt
   location blocked the publish of 18 healthy feeds.
+
+Field drift (a member losing whole fields its sibling still carries, #79):
+  ENTSO-E publishing no actual load for one zone drops actual-load fields from
+  that zone only (2026-09-20 DE_LU: `load_actual` + `forecast_error`;
+  2026-11-17 NL: `forecast_error`). `classify_member_field_drift()` warns when
+  every changed member's records differ purely by removed (or restored) fields
+  and an unchanged sibling still carries exactly the full shape. On
+  CRITICAL_FEEDS it applies only per FIELD_DRIFT_CRITICAL_EXCEPTIONS
+  (`load_forecast`'s actuals, which Augur does not read). A scheduled run with
+  field drift files a `field-drift` issue. Added 2026-12-08.
 
 Volatile feeds (within-feed data-driven churn):
   Some feeds legitimately change their within-feed shape day-to-day because
@@ -112,6 +123,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from utils.shape_signature import (  # noqa: E402
     classify_data_member_drift,
+    classify_member_field_drift,
     diff_signatures,
     load_shape_observations,
     prune_diagnostic_keys,
@@ -468,7 +480,8 @@ def derive_volatile_feeds(
 
 def _emit_summary(report: Dict[str, Any], current_path: Path,
                   effective_volatile: frozenset = frozenset(),
-                  member_drift_feeds: frozenset = frozenset()) -> None:
+                  member_drift_feeds: frozenset = frozenset(),
+                  field_drift_feeds: frozenset = frozenset()) -> None:
     """Human-readable summary for the Actions run log."""
     print(f"Schema-drift report (current sidecar: {current_path})")
     print(f"  previous schema_version: {report['previous_schema_version']!r}")
@@ -495,10 +508,14 @@ def _emit_summary(report: Dict[str, Any], current_path: Path,
             # untagged while being treated as volatile, and the CHANGED
             # list stops reconciling with the ::error:: count, which is
             # the one thing this tag exists to do.
-            if c["feed"] in effective_volatile:
-                tag = " [volatile]"
-            elif c["feed"] in member_drift_feeds:
+            # Precise verdicts first: they are classified before volatility,
+            # and a feed can be both (ned_production on the real history).
+            if c["feed"] in member_drift_feeds:
                 tag = " [member-drift]"
+            elif c["feed"] in field_drift_feeds:
+                tag = " [field-drift]"
+            elif c["feed"] in effective_volatile:
+                tag = " [volatile]"
             else:
                 tag = ""
             print(
@@ -513,6 +530,20 @@ def _emit_summary(report: Dict[str, Any], current_path: Path,
                     print(f"        - collectors: {sd['removed']}")
     else:
         print("  feeds CHANGED:  (none)")
+
+
+def _set_output(name: str, value: str) -> None:
+    """Write a step output when running under Actions; a no-op locally."""
+    path = os.environ.get("GITHUB_OUTPUT")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            # Line-based format: a newline in an upstream field name must not
+            # inject a second output or corrupt the file.
+            fh.write(f"{name}={' '.join(value.splitlines())}\n")
+    except OSError as exc:
+        print(f"::warning::could not write step output {name}: {exc}")
 
 
 def _partition_diagnostic_only(feeds_changed, previous, current):
@@ -533,7 +564,8 @@ def _partition_diagnostic_only(feeds_changed, previous, current):
     difference matters:
 
       - Volatility and member drift say "this IS drift, but an operational
-        kind" and warn. They deliberately exclude `CRITICAL_FEEDS`, because on
+        kind" and warn. They exclude `CRITICAL_FEEDS` (field drift, too, but
+        for FIELD_DRIFT_CRITICAL_EXCEPTIONS), because on
         the feeds Augur depends on a wrong heuristic turns a hard failure into
         a warning nobody reads.
       - This says the diff is not drift AT ALL, so there is nothing to
@@ -544,7 +576,8 @@ def _partition_diagnostic_only(feeds_changed, previous, current):
 
     Anything else in the diff survives the prune and is enforced normally: the
     2026-09-20 `load_forecast` failure (#79) had a real field loss underneath
-    the diagnostic key and still fails here, by design. The prune buys a
+    the diagnostic key, which this partition does not excuse, by design (field
+    drift may, since #79). The prune buys a
     legible diff, not a pass.
 
     A feed missing its `shape_signature` on either side (an older sidecar than
@@ -641,6 +674,74 @@ def _partition_member_drift(
         else:
             member_drift.append({**c, "member_drift": verdict})
     return member_drift, enforced
+
+
+# The only CRITICAL_FEED field drift may downgrade, and the only fields it may
+# excuse there (#79, decided 2026-12-08). Augur reads just NL's `load_forecast`
+# field of this feed (augur ml/data/consolidate.py::parse_load_file, read
+# 2026-12-08) and never the actuals that upstream outages remove. Losing
+# `load_forecast` itself still fails. The other critical feeds carry fields
+# Augur does read, so they keep enforcing. Adding an entry needs the same
+# downstream check.
+FIELD_DRIFT_CRITICAL_EXCEPTIONS = {
+    'load_forecast.json': frozenset({'load_actual', 'forecast_error'}),
+}
+
+
+def _partition_field_drift(
+    feeds_changed,
+    previous,
+    current,
+    protected: frozenset = CRITICAL_FEEDS,
+    exceptions: Dict[str, frozenset] = FIELD_DRIFT_CRITICAL_EXCEPTIONS,
+):
+    """Split changed feeds into ``(field_drift, enforced)`` (#79).
+
+    A feed lands in ``field_drift`` when some members lost (or regained) whole
+    fields that an unchanged sibling member still carries in exactly that
+    shape — see `classify_member_field_drift()`. Each entry carries a
+    ``field_drift`` key naming the members and fields.
+
+    No eligibility registry: the sibling-carries-it guard is what keeps a
+    genuine field removal failing, since that takes the field from every member.
+    A ``protected`` (critical) feed is excused only if it is in ``exceptions``
+    AND every field that moved is one that entry allows: the incidents that
+    cost a publish (2026-09-20, 2026-11-17) were actuals leaving
+    `load_forecast`, a critical feed, so excusing exactly that is the point.
+    Every other critical feed or field still enforces, for the reason
+    `_partition_member_drift` gives.
+
+    On a non-critical feed any field may move, provided a sibling still
+    carries it; so a field removed from SOME members (5 of 6 locations, say)
+    is excused there, and only a removal from all of them fails.
+
+    The observation log is not touched. It is written before this gate runs
+    and records the raw hash either way, so the evidence derived volatility
+    sees is the same as before; and derived volatility is never applied to a
+    critical feed.
+    """
+    prev_feeds = (previous.get("feeds") or {}) if isinstance(previous, dict) else {}
+    curr_feeds = (current.get("feeds") or {}) if isinstance(current, dict) else {}
+    field_drift, enforced = [], []
+    for c in feeds_changed:
+        name = c["feed"]
+        if name in protected and name not in exceptions:
+            enforced.append(c)
+            continue
+        verdict = classify_member_field_drift(
+            (prev_feeds.get(name) or {}).get("shape_signature"),
+            (curr_feeds.get(name) or {}).get("shape_signature"),
+        )
+        if verdict is not None and name in protected:
+            moved = {f for change in verdict["members"].values()
+                     for fields in change.values() for f in fields}
+            if not moved <= exceptions[name]:
+                verdict = None
+        if verdict is None:
+            enforced.append(c)
+        else:
+            field_drift.append({**c, "field_drift": verdict})
+    return field_drift, enforced
 
 
 def main() -> int:
@@ -774,7 +875,8 @@ def main() -> int:
     # observed churn, and on the feeds Augur depends on, a wrong heuristic turns
     # a hard failure into a warning nobody reads. Declaring one volatile stays
     # possible, but it must be a human edit to VOLATILE_SHAPE_FEEDS — which the
-    # assert above already forbids, so in practice a critical feed always fails.
+    # assert above already forbids, so in practice derivation never downgrades a
+    # critical feed (field drift's narrow exception is separate: #79).
     # A MEMBER_MAPPED_FEED is never auto-downgraded to blunt volatility either.
     # Its member-set churn is exactly what the precise classifier below handles,
     # so letting derivation mark it volatile would ignore its shape hash
@@ -796,8 +898,13 @@ def main() -> int:
     member_changed, remaining_changed = _partition_member_drift(
         report["feeds_changed"], previous, current
     )
+    # Field drift next, also before volatility and for the same reason: it is
+    # narrower and names what moved. It runs on critical feeds too (#79).
+    field_changed, remaining_changed = _partition_field_drift(
+        remaining_changed, previous, current
+    )
 
-    # Partition what member drift did not explain: volatile feeds (data-driven
+    # Partition what member and field drift did not explain: volatile feeds (data-driven
     # shape churn) warn but never fail; everything else is an enforced shape
     # diff that must be versioned.
     volatile_changed, enforced_changed = _partition_within_feed_drift(
@@ -805,10 +912,11 @@ def main() -> int:
     )
 
     # Summary is emitted here, after classification, so each CHANGED line can
-    # carry its [volatile] / [member-drift] tag and the list reconciles with
+    # carry its [volatile] / [member-drift] / [field-drift] tag and the list reconciles with
     # the ::error:: count below.
     _emit_summary(report, current_path, effective_volatile,
-                  frozenset(c["feed"] for c in member_changed))
+                  frozenset(c["feed"] for c in member_changed),
+                  frozenset(c["feed"] for c in field_changed))
 
     if auto_only:
         print(
@@ -829,6 +937,24 @@ def main() -> int:
             "Member-set change in the data block — treated as operational "
             "(a per-member fetch failure or recovery), not a schema change."
         )
+
+    field_lines = []
+    for c in field_changed:
+        fd = c["field_drift"]
+        parts = []
+        for member, change in sorted(fd["members"].items()):
+            for kind, fields in change.items():
+                parts.append(f"{member} {kind} {', '.join(fields)}")
+        field_lines.append(
+            f"{c['feed']}: {'; '.join(parts)} (still carried by "
+            f"{', '.join(fd['intact'])})")
+        print(
+            f"::warning::{field_lines[-1]} — upstream published less for that "
+            "member, not a schema change (#79)."
+        )
+    # The excuse must outlive the step log: the workflow files it as an issue
+    # (end-to-end review, 2026-12-08). One line; GITHUB_OUTPUT is line-based.
+    _set_output("field_drift", " | ".join(field_lines))
 
     if volatile_changed:
         names = ", ".join(c["feed"] for c in volatile_changed)
