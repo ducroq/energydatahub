@@ -444,6 +444,20 @@ DATASET_MISSING_SEVERITY: Dict[str, str] = {
     # run republishes yesterday's file to docs/, and that must be visible in the
     # report rather than sitting at the implicit 'info'.
     'ned_production':                  'warning',
+    # #91: every quality_datasets key needs an entry, or a missing feed never
+    # reaches the report while docs/ republishes yesterday's file
+    # (tests/unit/test_published_feed_registries.py enforces it). 'warning' =
+    # Augur reads it (consolidate.py: load, wind generation + 80m wind, TTF gas);
+    # 'info' = it doesn't. Not 'critical' without telling Augur first.
+    'load_forecast':       'warning',
+    'wind_forecast':       'warning',
+    'market_proxies':      'warning',
+    'cross_border_flows':  'info',
+    'gas_flows':           'info',
+    'gas_storage':         'info',
+    'generation_forecast': 'info',
+    'generation_mix':      'info',
+    'market_history':      'info',
 }
 
 # Back-compat shims: derive the three named lists from the dict so any
