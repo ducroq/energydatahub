@@ -133,3 +133,9 @@ Nothing else here needs revisiting. If a future audit surfaces repo size again w
 
 **Status**: Open, position unchanged, counter-position strengthened. **Review by**: 2026-10-01, or immediately when #49 is built — which is the event that settles it.
 **Status 2026-10-06: DORMANT** (maintainer decision). There are no more review dates. It reopens when #49 is built, which is the event that settles it.
+
+### H11 (slot-date, 2026-11-24) — [RESOLVED 2026-12-08 — position holds for correctness; lag not fixed] Slot-date anchoring + an earlier, off-hour cron ends half-size day-ahead publishes (2026-11-24)
+**Position**: the 96-point entsoe publishes come from a run collecting the wrong day; anchoring COLLECTION_DATE to the cron slot (now − cron hh:mm) fixes that for any lag < 24h, and moving `0 16` → `23 13` lowers the lag. **Counter**: GitHub lag is unbounded (11-23: 10.7h, growing since Oct); some 96-point days (11-20, 11-22) may have other causes (#74 conflated two).
+**Method**: for each scheduled run from 11-24: start lag (`createdAt` − 13:23Z), the `COLLECTION_DATE=` log line, entsoe point count, and any span-shortfall issue on `wind_forecast`/`generation_forecast` (ENTSO-E A69/A71 day-ahead forecasts are due only by 18:00 Brussels — an ON-TIME 13:23Z run can precede them; if so, move the cron to ~`23 16`). Settled-yes: 7 runs, all 192 points, none crossing a wrong date. Settled-no: a 96 with the correct slot date → separate cause; lag > 24h → off-host dispatch (#67) is required, not optional.
+**Review by**: 2026-12-01. Augur (session `augur-0a`) is told the outcome.
+**Outcome 2026-12-08**: 13 scheduled runs 11-24 → 12-08, all entsoe 192 points, all on the correct slot date, including a 22h29m-late run (12-01 slot ran 12-02 11:52Z, run `46875513072`). Lag was NOT lowered: 2h33m–22h29m. The 12-07 slot published 03:05Z on 12-08, after Augur's 03:00Z gate. Follow-up: three crons + `slot-guard` (`749fb233`), tracked as H12.

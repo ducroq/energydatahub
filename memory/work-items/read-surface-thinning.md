@@ -38,28 +38,9 @@ Open hypotheses thinned: `memory/hypothesis-log.md` 24,013 → ~3.7k chars, date
 
 **Pass 4, 2026-11-24:** Promoted table thinned to pattern + count + destination (full cells → `memory/archive/gotcha-promoted-history-2026-11-24.md`); 3 promoted 09-21 gotchas retired; dormant `present-empty-guard-rollout.md` (9.4k) archived. Gotcha log 12.8k → ~5.8k chars; `memory/` excl. archive 56.7k → 40394 chars.
 
-**Next action**: (1) `memory/project_active_decisions.md` (11.7k, now the largest topic file): retire decisions a test enforces, thin the rest to rule + pointer; (2) CLAUDE.md (14.0k): the Before You Start rows for CI/CD, data quality and the hook are still paragraphs — cut to pointer + one "do not"; (3) mechanize: hoist `buurt_locations` so `scripts/backfill_missed_run.py` imports it (or a test asserting they match). Pass 2 plan, kept for the record:
-1. **Architecture block (~18.8k)** is per-file narrative: incident history, dates, run IDs.
-   Cut each entry to *what the file is + the one rule you must not break*; move the history
-   to the module docstrings (most already carry it) or `memory/archive/`. Do not lose any
-   Hard Constraint clause, or any fact a `<!-- verify: -->` probe reads — list them first,
-   `grep -F` each one after (curate Step 0.6 survival check).
-2. **Before You Start table (~8.5k)**: the CI/CD, data-quality and review rows are
-   paragraphs. Keep the pointer + the single "do not" sentence; the rest is in the files
-   they point to.
-3. **Key Paths** duplicates Architecture — merge into one.
+**Pass 4b, 2026-12-08 (curate):** H11 → archive; 2 gotchas retired (one resolved, one now a verify-runner check); MEMORY.md handoff block rewritten (7.5k → ~6.7k); this file's finished pass-2 plan deleted (it is in git history). `memory/` excl. archive: 41,870 chars before this pass.
 
-**Then mechanize** (replace prose that asks the agent to remember with a check that fails):
-- The 8-touchpoint published-dataset checklist → a unit test asserting every feed in
-  `DATASET_MISSING_SEVERITY` appears in the workflow's publish list and `data_fetcher` save set.
-- "Open issues: N" style counts → only as `<!-- verify -->` probes, never bare prose.
-- Duplicated location/collector config (`scripts/backfill_missed_run.py` copies
-  `data_fetcher.main()`'s `buurt_locations` + collector args) → hoist to module constants
-  and import, or a test asserting they match.
-
-**Then retire**: gotcha entries older than ~60 days whose lesson is now a check or a
-promoted pattern; hypotheses that stay open past two review dates with no movement
-(decide, or mark dormant).
+**Next action**: (1) `memory/project_active_decisions.md` (11.6k, the largest topic file): retire decisions a test enforces, thin the rest to rule + pointer; survival check + fresh-reader comparison per curate Step 0.6; (2) CLAUDE.md (14.1k): the Before You Start rows for CI/CD, data quality and the hook are still paragraphs; cut to pointer + one "do not"; (3) mechanize: hoist `buurt_locations` so `scripts/backfill_missed_run.py` imports it (or a test asserting they match); (4) retire: gotcha entries > 60 days whose lesson is promoted or a check; hypotheses open past two review dates (H7) → decide or dormant.
 
 ## Decisions
 

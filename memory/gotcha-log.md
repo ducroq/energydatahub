@@ -41,11 +41,9 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 The first storm-replay test advanced one shared fake clock by every `asyncio.sleep`. Twenty-five concurrent locations therefore added their sleeps end to end and "outlasted" a 61 s storm under the OLD 3 s retry budget too. It passed on the pre-fix code, and only the deliberate run against `git show HEAD:` caught it. Rewritten on the real clock with every delay scaled down 100×.
 **Lesson**: a fake clock is sound for ONE task. For concurrent tasks, scale real time instead, and always run a regression test against the unfixed code before trusting it.
 
-### A late cron rolls the collection window past the slot's day (2026-10-06, again 2026-11-24)
-GitHub starts the scheduled cron hours late. 10-05: 22:16Z = past Amsterdam midnight → `generation_forecast` empty, publish lost (`37381385635`); fixed with `COLLECTION_DATE` = UTC date at start. 11-23 slot: started 02:42Z on 11-24 → past UTC midnight too, so that fix collected 11-24..11-25 and entsoe published 96 points (`45314302508`, #100). Now `COLLECTION_DATE` = UTC date of (now − cron hh:mm), parsed from `github.event.schedule` in the `slot-guard` job (since 2026-12-08; three crons, dispatch = date(now − 13:23)); holds for lag < 24h (H11). Check `grep 'COLLECTION_DATE=' ` in the run log first.
-
-### An index row describing a file is a state claim (2026-10-06)
-`memory/MEMORY.md` said the gotcha log held "Promoted/Mechanized tables"; it never had a Mechanized table, and no check reads index descriptions. Found only by the drift triage's by-eye comparison. When an index row names a section of another file, either give it a `<!-- verify -->` grep or name the file only.
-
 ### Turning a checklist into a test inherits the checklist's blind spots (2026-10-28)
 The #85 test first checked the lists the prose checklist named, and missed the one `docs/` actually reads: the copy to `data/<feed>.json`. The shrunk checklist also kept two steps that never existed in the code (`tasks.append`, a `fixed_count` unpack). Both were found by review, not by the test's own ablations, which only removed entries from lists already modelled. When mechanizing prose, trace from the consumer (what `docs/` copies) backwards, not from the prose forwards, and check every surviving prose step against the code.
+
+### Peer sessions acted on a decision before it was final (2026-12-08)
+**Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated".
+**Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message.
