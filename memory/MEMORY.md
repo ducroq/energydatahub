@@ -46,7 +46,7 @@
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
 - **NEXT SESSION STARTS HERE (2026-12-08 evening handoff).** On "continue", in order:
-  1. **Key leak, accepted**: the public Pages log exposed the ENTSO-E and Alpha Vantage keys (both free, read-only). Publishing stopped `7f17aae7`; `gh-pages` deleted. Jeroen declined rotation 2026-12-08, so do not ask again. If ENTSO-E or Alpha Vantage collectors start getting unexplained 401/429 errors, suspect the leaked key and rotate then. Verify after the 13:23 run that `energy_data_fetcher.log` returns 404 on Pages.
+  1. **Key rotation, Jeroen does it this session**: the public Pages log exposed the ENTSO-E and Alpha Vantage keys (both free, read-only). Publishing stopped `7f17aae7`; `gh-pages` deleted. Remind Jeroen first thing: new keys go in GH secrets `ENTSOE_API_KEY`, `ALPHA_VANTAGE_API_KEY` + local `secrets.ini` (never print them). Then confirm the next run's entsoe and market_proxies collectors succeed. Also verify `energy_data_fetcher.log` returns 404 on Pages.
   2. **H12 check** (3 crons + `slot-guard`): run its Method on the slots so far; review-by 12-15. Tell Augur (`ListAgents`, else Jeroen) about the guard AND that #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes). Tell infra if a slot misses (timer decision ~12-14).
   3. **First run with #79 + the log removal**: confirm the drift step's `field_drift` output and no `*.log` under the deployed site.
   4. **PR #76** (Dependabot): breaking changes read 2026-12-08, none apply; merge right AFTER a scheduled run publishes, watch the next run's `git push`. Stale remote branches: ask before deleting.
