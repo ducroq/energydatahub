@@ -189,3 +189,14 @@ def test_every_quality_dataset_has_a_missing_severity():
     )
     stale = set(DATASET_MISSING_SEVERITY) - quality
     assert not stale, f'severity entries for datasets no longer collected: {sorted(stale)}'
+
+
+def test_docs_step_publishes_no_log_file():
+    """The run log carries third-party DEBUG lines with request params, API keys
+    included; its public copy leaked the ENTSO-E and Alpha Vantage keys until
+    2026-12-08. docs/ is the public Pages root."""
+    script = _workflow_step_script('Prepare docs folder with only current data')
+    code = [ln for ln in script.splitlines() if not ln.strip().startswith('#')]
+    assert code, 'docs step parsed empty'
+    assert not any('.log' in ln for ln in code), (
+        'the docs step copies a log file into the public Pages root')
