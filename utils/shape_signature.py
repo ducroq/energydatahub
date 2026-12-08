@@ -24,8 +24,9 @@ return — which made the fingerprint one record deep and order-dependent. On
 2026-08-23 ENTSO-E published no actual load for DE_LU: its FIRST record lacked
 `load_actual`/`forecast_error` while many later records carried them, the
 signature read "fields removed", and the tripwire aborted the publish of all
-20 feeds. `load_forecast` is in CRITICAL_FEEDS and so is exempt from every
-downgrade path, meaning its hash has to be stable on its own. NL survived the
+20 feeds. `load_forecast` is in CRITICAL_FEEDS and so was exempt from every
+downgrade path then, meaning its hash had to be stable on its own (since #79,
+`classify_member_field_drift` excuses a whole-window actuals loss for one zone). NL survived the
 same run purely because its 00:00 record happened to be complete.
 
 That run failed on TWO feeds, and the merge addresses only one of them.
@@ -528,7 +529,8 @@ def classify_data_member_drift(
     hash ignored outright, whereas this returns non-None ONLY when the members
     that SURVIVED are structurally identical. A member gaining or losing a
     field, or the envelope changing anywhere outside the data block, still
-    reads as a real break and still fails.
+    reads as a real break HERE (a field change alone may still be excused by
+    `classify_member_field_drift`, #79).
 
     Both signatures are passed through `prune_diagnostic_keys` first, so every
     condition below is evaluated on the structure a healthy run would have
@@ -647,6 +649,132 @@ def classify_data_member_drift(
         return None
 
     return {"added": added, "removed": removed, "retained": sorted(retained)}
+
+
+def _member_fields(node: Any) -> Optional[Dict[str, Any]]:
+    """The per-record field map of a timestamp-map member, or None.
+
+    Only `{ts: {field: ...}}` members qualify (`load_forecast`'s NL: fields in
+    `value_shape.keys`). A plain-dict member does NOT: in `energy_price_forecast`
+    its keys are whole sub-envelopes (`data`, `metadata`), and losing one of
+    those is not a per-record field gap. A scalar-valued timestamp map has no
+    field set at all.
+    """
+    if not isinstance(node, dict) or node.get("_kind") != "timestamp_map":
+        return None
+    vs = node.get("value_shape")
+    if _is_dict_signature(vs) and isinstance(vs.get("keys"), dict):
+        return vs["keys"]
+    return None
+
+
+def _without_fields(node: Dict[str, Any], keep: Dict[str, Any]) -> Dict[str, Any]:
+    """Timestamp-map `node` with its record field map replaced by `keep`."""
+    return {**node, "value_shape": {**node["value_shape"], "keys": keep}}
+
+
+def classify_member_field_drift(
+    previous_signature: Any,
+    current_signature: Any,
+    container_key: str = "data",
+) -> Optional[Dict[str, Any]]:
+    """Classify a shape diff as some members losing (or regaining) whole fields
+    that a sibling member still carries (#79).
+
+    The case: ENTSO-E publishes less actual load for ONE zone, so actual-load
+    fields leave that zone's merged `value_shape` while the other zone keeps
+    them. 2026-09-20 DE_LU lost `load_actual` and `forecast_error`; 2026-11-17
+    NL lost only `forecast_error`, keeping `load_actual` in some record (which
+    is why the collector's any-actuals check stayed silent). Both cost a whole
+    day's publish; both signatures are in
+    tests/fixtures/load_forecast_field_drift.json. It is the field-level twin of
+    `classify_data_member_drift`: upstream published less for one member.
+
+    Returns None (→ enforce normally) unless ALL of:
+      - envelopes are plain dicts with the same keys, and every key outside
+        `container_key` is identical (after `prune_diagnostic_keys`);
+      - the member SET is unchanged (a member set change is the other
+        classifier's case, never both at once);
+      - each changed member is a timestamp map whose records differ ONLY in
+        their field set, by pure removal or
+        pure addition — no field retyped, nothing else in the node moved;
+      - the FULL side of each changed member (before a loss, after a recovery)
+        is identical to the current signature of some unchanged member.
+
+    The last rule is the guard. A field is only excused if a sibling still
+    carries it in exactly that shape, so the field demonstrably still exists in
+    the feed's schema — a genuine removal takes it from every member and fails.
+    It stands in for both the `MEMBER_MAPPED_FEEDS` registry (a field-keyed feed like
+    `grid_imbalance` has scalar timestamp maps with no field set, so it never
+    qualifies) and a check on the collector's own quality issue: the 11-17
+    failing hash reproduces from a payload with NO `collector_quality_issues`,
+    so keying on it would have been inert on the real incident.
+
+    Recovery has to pass too: a degraded run that passes advances the baseline,
+    so the next healthy run is a field GAIN against it.
+
+    KNOWN LIMIT — duration. A zone that never recovers is excused once and then
+    compares shrunk-to-shrunk with no drift. The same unbounded tail exists for
+    member drift (#47).
+
+    Returns:
+        `{"members": {name: {"dropped": [...]} | {"restored": [...]}},
+          "intact": [...]}` or None.
+    """
+    previous_signature = prune_diagnostic_keys(previous_signature)
+    current_signature = prune_diagnostic_keys(current_signature)
+    if not (_is_dict_signature(previous_signature)
+            and _is_dict_signature(current_signature)):
+        return None
+    prev_keys = previous_signature.get("keys")
+    curr_keys = current_signature.get("keys")
+    if not isinstance(prev_keys, dict) or not isinstance(curr_keys, dict):
+        return None
+    if set(prev_keys) != set(curr_keys) or container_key not in prev_keys:
+        return None
+    if any(prev_keys[k] != curr_keys[k] for k in prev_keys if k != container_key):
+        return None
+
+    prev_data, curr_data = prev_keys[container_key], curr_keys[container_key]
+    if not (_is_dict_signature(prev_data) and _is_dict_signature(curr_data)):
+        return None
+    prev_members, curr_members = prev_data.get("keys"), curr_data.get("keys")
+    if not isinstance(prev_members, dict) or not isinstance(curr_members, dict):
+        return None
+    if set(prev_members) != set(curr_members):
+        return None
+
+    changed = sorted(m for m in prev_members if prev_members[m] != curr_members[m])
+    intact = sorted(m for m in prev_members if prev_members[m] == curr_members[m])
+    if not changed:
+        return None
+    # No separate "some member is intact" check: the sibling rule below needs
+    # an intact member to match, so it already rejects that case.
+    intact_sigs = [curr_members[m] for m in intact]
+
+    verdict: Dict[str, Dict[str, List[str]]] = {}
+    for m in changed:
+        p, c = prev_members[m], curr_members[m]
+        pf, cf = _member_fields(p), _member_fields(c)
+        if pf is None or cf is None:
+            return None
+        if set(cf) < set(pf):
+            small, full, fields, key = c, p, set(pf) - set(cf), "dropped"
+        elif set(pf) < set(cf):
+            small, full, fields, key = p, c, set(cf) - set(pf), "restored"
+        else:
+            return None
+        full_fields = _member_fields(full)
+        # Nothing but the field set may differ: the small side must be the full
+        # side with exactly those fields removed.
+        kept = {k: v for k, v in full_fields.items() if k not in fields}
+        if _without_fields(full, kept) != small:
+            return None
+        if full not in intact_sigs:
+            return None
+        verdict[m] = {key: sorted(fields)}
+
+    return {"members": verdict, "intact": intact}
 
 
 def signature_hash(signature: Union[Dict[str, Any], str]) -> str:

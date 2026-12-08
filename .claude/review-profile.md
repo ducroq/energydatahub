@@ -82,10 +82,12 @@ Check it in this direction: read each entry, then find its tier above.
   memory/project_published_dataset_checklist.md.
 - .github/workflows/collect-data.yml: completeness tripwire, schema-drift tripwire, quality
   gate, and the Pages deploy job all still run and still fail loudly. Actions stay SHA-pinned.
-- scripts/detect_schema_drift.py: within-feed drift fails, catalog drift warns, removed
-  CRITICAL_FEEDS escalate, and a diff consisting ONLY of
-  `metadata.collector_quality_issues` is excused entirely (2026-09-21) — four outcomes,
-  not three. Volatile membership stays derived from history, not hand-listed.
+- scripts/detect_schema_drift.py: within-feed drift fails; catalog drift warns; removed
+  CRITICAL_FEEDS escalate; a diff consisting ONLY of `metadata.collector_quality_issues`
+  is excused entirely (2026-09-21); volatile and member drift warn but never on
+  CRITICAL_FEEDS; field drift warns, and on a critical feed only for the fields
+  FIELD_DRIFT_CRITICAL_EXCEPTIONS names (#79, 2026-12-08), filing a `field-drift` issue.
+  Volatile membership stays derived from history, not hand-listed.
 - All timestamps normalized to Europe/Amsterdam.
 
 ## Test baseline

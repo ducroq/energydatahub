@@ -1067,7 +1067,8 @@ class TestPartitionDiagnosticOnly:
 
     def test_field_loss_under_the_quality_issue_is_still_enforced(self):
         """The 2026-09-20 failure itself. The prune buys a legible diff, not
-        a pass: DE_LU's vanished actuals survive it and still fail (#79)."""
+        a pass: DE_LU's vanished actuals survive it and are not excused HERE
+        (field drift may excuse them later in main(), since #79)."""
         prev, curr = self._sidecars(
             _load_payload(),
             _load_payload(actual_zones=("NL",), issues=True),
@@ -1128,13 +1129,30 @@ class TestDiagnosticOnlyEndToEnd:
         assert "feeds unchanged: 1" in result.stdout
         assert "feeds CHANGED:  (none)" in result.stdout
 
-    def test_field_loss_under_the_key_still_exits_1(self, tmp_path):
+    def test_field_loss_under_the_key_is_field_drift_not_diagnostic(self, tmp_path):
+        """The prune must not launder a real field loss as diagnostic churn.
+        Since #79 (2026-12-08) one zone losing fields its sibling still carries
+        is excused as FIELD drift — named and tagged — never as diagnostic-only."""
         prev = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _sig_feed(_load_payload(), "h1",
                                             "load_forecast")})
         curr = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _sig_feed(
                 _load_payload(actual_zones=("NL",), issues=True), "h2",
+                "load_forecast")})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        result = _run_script(repo)
+        assert result.returncode == 0, result.stdout
+        assert "load_forecast.json [field-drift]" in result.stdout
+        assert "[diagnostic-only]" not in result.stdout
+
+    def test_field_loss_from_every_zone_under_the_key_still_exits_1(self, tmp_path):
+        prev = _sidecar_with_feeds("2.4", {
+            "load_forecast.json": _sig_feed(_load_payload(), "h1",
+                                            "load_forecast")})
+        curr = _sidecar_with_feeds("2.4", {
+            "load_forecast.json": _sig_feed(
+                _load_payload(actual_zones=(), issues=True), "h2",
                 "load_forecast")})
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
@@ -1236,3 +1254,132 @@ class TestDiagnosticOnlyAlongsideCatalogDrift:
         result = _run_script(repo)
         assert result.returncode == 1, result.stdout
         assert "Critical feed(s) removed" in result.stdout
+
+
+_LF_FIXTURE = json.loads((REPO_ROOT / "tests" / "fixtures"
+                          / "load_forecast_field_drift.json").read_text())
+
+
+def _lf_feed(key):
+    entry = _LF_FIXTURE[key]
+    return {"shape_hash": entry["hash"], "data_type": "load_forecast",
+            "sources": None, "shape_signature": entry["signature"]}
+
+
+class TestFieldDriftEndToEnd:
+    """#79 on the real incident signatures, through the CLI."""
+
+    @pytest.mark.parametrize("incident,member", [
+        ("incident_2026_09_20_de_lu", "DE_LU"),
+        ("incident_2026_11_17_nl", "NL"),
+    ])
+    def test_incident_now_exits_0_with_a_named_warning(self, tmp_path, incident, member):
+        assert "load_forecast.json" in detect_schema_drift.CRITICAL_FEEDS
+        prev = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed("baseline")})
+        curr = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed(incident)})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        result = _run_script(repo)
+        assert result.returncode == 0, result.stdout
+        assert "load_forecast.json [field-drift]" in result.stdout
+        assert f"::warning::load_forecast.json: {member} dropped" in result.stdout
+        assert "::error::" not in result.stdout
+
+    @pytest.mark.parametrize("incident,expect", [
+        ("incident_2026_11_17_nl", "load_forecast.json: NL dropped forecast_error (still carried by DE_LU)"),
+        ("baseline", ""),
+    ])
+    def test_verdict_reaches_the_step_output(self, tmp_path, incident, expect):
+        """The excuse must leave the step log: the workflow's alert step reads
+        this output (end-to-end review, 2026-12-08)."""
+        prev = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed("baseline")})
+        curr_feed = _lf_feed(incident)
+        if incident == "baseline":
+            curr_feed = {**curr_feed, "shape_hash": "other"}   # changed hash, same shape
+        curr = _sidecar_with_feeds("2.4", {"load_forecast.json": curr_feed})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        out = tmp_path / "gh_output"
+        out.write_text("")
+        result = subprocess.run(
+            [sys.executable, str(repo / "scripts" / "detect_schema_drift.py")],
+            cwd=repo, capture_output=True, text=True,
+            env={**os.environ, "GITHUB_OUTPUT": str(out)})
+        written = out.read_text()
+        if expect:
+            assert result.returncode == 0, result.stdout
+            assert f"field_drift={expect}\n" == written
+        else:
+            assert "field_drift=" not in written or written.endswith("field_drift=\n")
+
+    def test_recovery_exits_0(self, tmp_path):
+        prev = _sidecar_with_feeds("2.4", {
+            "load_forecast.json": _lf_feed("incident_2026_11_17_nl")})
+        curr = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed("baseline")})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        result = _run_script(repo)
+        assert result.returncode == 0, result.stdout
+        assert "NL restored forecast_error" in result.stdout
+
+    def test_field_drift_does_not_mask_a_real_break(self, tmp_path):
+        prev = _sidecar_with_feeds("2.4", {
+            "load_forecast.json": _lf_feed("baseline"),
+            "gas_storage.json": _feed("g1")})
+        curr = _sidecar_with_feeds("2.4", {
+            "load_forecast.json": _lf_feed("incident_2026_11_17_nl"),
+            "gas_storage.json": _feed("g2")})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        result = _run_script(repo)
+        assert result.returncode == 1
+        assert "Within-feed shape drift on 1 feed(s)" in result.stdout
+
+    def test_losing_the_field_augur_reads_still_exits_1(self, tmp_path):
+        """Adversarial lens, 2026-12-08: the critical-feed exception covers the
+        actuals only. NL losing `load_forecast` itself must still fail."""
+        curr_sig = json.loads(json.dumps(_LF_FIXTURE["baseline"]["signature"]))
+        del curr_sig["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]["load_forecast"]
+        prev = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed("baseline")})
+        curr = _sidecar_with_feeds("2.4", {"load_forecast.json": {
+            **_lf_feed("baseline"), "shape_hash": "h2", "shape_signature": curr_sig}})
+        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
+        result = _run_script(repo)
+        assert result.returncode == 1, result.stdout
+        assert "[field-drift]" not in result.stdout
+
+
+class TestPartitionFieldDriftScope:
+    """Guarantee + adversarial lenses, 2026-12-08: no critical feed but the
+    excepted one is downgraded, and there only for the excepted fields."""
+
+    @staticmethod
+    def _two_locations(fields_a):
+        def payload(fa):
+            rec = lambda fs: {"2026-12-08T00:00:00+01:00": {f: 1.0 for f in fs}}
+            return {"metadata": {"data_type": "weather_forecast"},
+                    "data": {"A": rec(fa), "B": rec(("temperature", "wind_speed"))}}
+        return compute_shape_signature(payload(fields_a))
+
+    def _run(self, feed, prev_sig, curr_sig):
+        prev = {"feeds": {feed: {"shape_signature": prev_sig}}}
+        curr = {"feeds": {feed: {"shape_signature": curr_sig}}}
+        return detect_schema_drift._partition_field_drift(
+            [{"feed": feed}], prev, curr)
+
+    def test_other_critical_feed_is_not_downgraded(self):
+        feed = "weather_forecast_multi_location.json"
+        assert feed in detect_schema_drift.CRITICAL_FEEDS
+        full = self._two_locations(("temperature", "wind_speed"))
+        short = self._two_locations(("temperature",))
+        field, enforced = self._run(feed, full, short)
+        assert not field and len(enforced) == 1
+
+    def test_same_drift_on_a_non_critical_feed_is_downgraded(self):
+        full = self._two_locations(("temperature", "wind_speed"))
+        short = self._two_locations(("temperature",))
+        field, enforced = self._run("solar_forecast.json", full, short)
+        assert len(field) == 1 and not enforced
+
+    def test_excepted_critical_feed_with_excepted_fields_is_downgraded(self):
+        field, enforced = self._run(
+            "load_forecast.json",
+            _LF_FIXTURE["baseline"]["signature"],
+            _LF_FIXTURE["incident_2026_09_20_de_lu"]["signature"])
+        assert len(field) == 1 and not enforced
