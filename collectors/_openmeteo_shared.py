@@ -86,8 +86,38 @@ the old one — do NOT reload this module inside tests or notebooks. The
 
 import asyncio
 import logging
+import os
 import random
 import time
+from typing import Any, Dict, Tuple
+
+FREE_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+CUSTOMER_FORECAST_URL = "https://customer-api.open-meteo.com/v1/forecast"
+API_KEY_ENV = "OPENMETEO_API_KEY"
+
+
+def forecast_request(params: Dict[str, Any]) -> Tuple[str, Dict[str, Any]]:
+    """URL and query params for one forecast call: keyed if a key is set (H10).
+
+    The free tier's quota is shared by every client behind an IP, so a daily
+    quota spent by other tenants of a GitHub-hosted runner 429'd every location
+    on 2026-11-20. A subscription key moves the calls to the customer endpoint
+    with its own quota; Open-Meteo documents the syntax as identical apart from
+    the `customer-` host prefix and `apikey`. With `OPENMETEO_API_KEY` unset or
+    empty, this returns the free endpoint and the params unchanged.
+
+    Read per call, not at import, so a test or a run can set it late. The key
+    travels in the query string, and some aiohttp errors (`ContentTypeError`)
+    print the full URL, which the collectors log. That log must therefore never
+    be published: the workflow stopped copying it to docs/ on 2026-12-08, and
+    tests/unit/test_published_feed_registries.py keeps it that way. Actions
+    masks the secret in step output.
+    """
+    key = os.environ.get(API_KEY_ENV, "").strip()
+    if not key:
+        return FREE_FORECAST_URL, params
+    return CUSTOMER_FORECAST_URL, {**params, "apikey": key}
+
 
 OPENMETEO_SEMAPHORE_CAP: int = 6
 OPENMETEO_GAP_SECONDS: float = 0.5

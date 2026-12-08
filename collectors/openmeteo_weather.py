@@ -49,6 +49,7 @@ import aiohttp
 
 from collectors.base import BaseCollector, RetryConfig, CircuitBreakerConfig
 from collectors._openmeteo_shared import (
+    forecast_request,
     OPENMETEO_SEMAPHORE,
     OPENMETEO_GAP_SECONDS,
     fetch_location_with_retry,
@@ -113,7 +114,6 @@ class OpenMeteoWeatherCollector(BaseCollector):
     instances in the orchestrator.
     """
 
-    BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
     # Weather variables for demand prediction + general atmospheric context.
     # Extended 2026-06-05 to give field parity with the (retired) Google
@@ -197,7 +197,8 @@ class OpenMeteoWeatherCollector(BaseCollector):
         }
 
         try:
-            async with session.get(self.BASE_URL, params=params) as response:
+            url, params = forecast_request(params)
+            async with session.get(url, params=params) as response:
                 if response.status != 200:
                     error_text = await response.text()
                     self.logger.warning(
