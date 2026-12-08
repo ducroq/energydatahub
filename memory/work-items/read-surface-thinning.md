@@ -40,7 +40,9 @@ Open hypotheses thinned: `memory/hypothesis-log.md` 24,013 → ~3.7k chars, date
 
 **Pass 4b, 2026-12-08 (curate):** H11 → archive; 2 gotchas retired (one resolved, one now a verify-runner check); MEMORY.md handoff block rewritten (7.5k → ~6.7k); this file's finished pass-2 plan deleted (it is in git history). `memory/` excl. archive: 41,870 chars before this pass.
 
-**Next action**: (1) `memory/project_active_decisions.md` (11.6k, the largest topic file): retire decisions a test enforces, thin the rest to rule + pointer; survival check + fresh-reader comparison per curate Step 0.6; (2) CLAUDE.md (14.1k): the Before You Start rows for CI/CD, data quality and the hook are still paragraphs; cut to pointer + one "do not"; (3) mechanize: hoist `buurt_locations` so `scripts/backfill_missed_run.py` imports it (or a test asserting they match); (4) retire: gotcha entries > 60 days whose lesson is promoted or a check; hypotheses open past two review dates (H7) → decide or dormant.
+**Pass 5, 2026-12-08:** `project_active_decisions.md` 11.6k → ~5.5k (rule + pointer; original verbatim in `memory/archive/project_active_decisions-2026-12-08.md`; fresh reader: 0 lost/weakened). CLAUDE.md CI/CD + data-quality rows and the three test/hook Hard Constraints thinned, 14.4k → ~13.7k (fresh reader: 1 weakened, restored). `BUURT_LOCATIONS` hoisted to `data_fetcher.py` module level and imported by `scripts/backfill_missed_run.py` (duplicate gone). H7 → dormant. Two gotchas > 60 days (09-21, 10-05) kept: lessons not promoted anywhere.
+
+**Next action**: (1) CLAUDE.md is still 13.7k against a ~6k template: the Architecture block (~4k) duplicates module docstrings — cut to the directory map + one line per non-obvious file; (2) `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 is decided; (3) promote or retire the 09-21 and 10-05 gotchas (both are testing/debugging methods — candidates for `project_active_decisions.md` § guards).
 
 ## Decisions
 

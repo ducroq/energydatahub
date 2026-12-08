@@ -18,10 +18,6 @@
 **Last run**: 2026-11-18. Last 30 scheduled runs (10-19 → 11-17): 1 failure, drift class (1 of 30 = 3%): `load_forecast` NL lost all A67 actuals for the window, which is #79, cause known (run `44197847187`). 10-28 → 11-17: 20 of 21 published.
 **Review by**: 2026-12-18, same Method; immediately if a third #79-shaped loss lands before #79 is decided.
 
-### H7 — The diagnostic-key exemption must apply across the tripwire, not only member drift (#45)
-**Status**: shipped 2026-09-21 (`prune_diagnostic_keys`, `_partition_diagnostic_only`, diagnostic-blind observation records `pruned_hashes` + `feeds_pruned`). Blind evidence applies per feed only once every record in the 60-run window carries it; until then the old raw-hash behaviour stands.
-**Review by**: 2026-11-20 — confirm `grid_imbalance` survived a TenneT wobble without being classified volatile. Precondition for H6's registration and #79.
-
 ### H10 — Open-Meteo 429 storms are shared-runner-IP contention, not our concurrency (#58)
 **Position**: our cap (6) is not the cause; 10-04's storm refused our very first request. **Counter**: storms come with "Too many concurrent requests" and sometimes 5xx; a 6-wide unpaced burst did 429 locally once.
 **Method**: `scripts/probe_openmeteo_concurrency.py` via `.github/workflows/openmeteo-probe.yml` plus a local run close in time; both-clean is INCONCLUSIVE. Never dispatch while a collection run is in flight.
@@ -37,6 +33,7 @@
 
 - **H6** — `MEMBER_MAPPED_FEEDS` + member homogeneity suffices for member drift (#44). **Reopens when a new per-location feed is added.**
 - **H8** — merging all timestamp-map records ends the sampled-record false-positive class. **Reopens when #49 is built.**
+- **H7** — the diagnostic-key exemption applies across the tripwire (#45). Mechanism live (60/60 window records blind, 2026-12-08), never exercised: no `grid_imbalance` wobble in the window. **Reopens on the next `grid_imbalance` diagnostic-key flip.**
 
 Dated reviews behind H2, H7 and H10: `memory/archive/hypothesis-history-2026-10-28.md`.
 
