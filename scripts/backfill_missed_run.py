@@ -61,7 +61,7 @@ from collectors import (  # noqa: E402
     TennetCollector,
 )
 from collectors.base import RetryConfig  # noqa: E402
-from data_fetcher import assemble_buurt_air_envelope  # noqa: E402
+from data_fetcher import BUURT_LOCATIONS, assemble_buurt_air_envelope  # noqa: E402
 from utils.data_quality import _count_data_points  # noqa: E402
 from utils.helpers import load_secrets, load_settings, save_data_file  # noqa: E402
 from utils.secure_data_handler import SecureDataHandler  # noqa: E402
@@ -69,14 +69,6 @@ from utils.timezone_helpers import get_timezone_and_country  # noqa: E402
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_DIR = os.path.join(PROJECT_DIR, 'data')
-
-# Mirrors data_fetcher.main(). Keep in step with it — this list is duplicated
-# here because the orchestrator builds it inline.
-BUURT_LOCATIONS = [
-    {"name": "Elsweide_Arnhem_NL",  "lat": 51.98955, "lon": 5.95470},
-    {"name": "Elderveld_Arnhem_NL", "lat": 51.96069, "lon": 5.86010},
-]
-
 
 def build_collectors(secrets):
     """The six one-day collectors, configured exactly as data_fetcher.main() does."""
