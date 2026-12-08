@@ -45,13 +45,14 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-08 late handoff).** On "continue", in order:
-  1. **H12 check** (3 crons + `slot-guard`, `749fb233`): run its Method on the slots so far; review-by 12-15. Tell the next Augur session (`ListAgents`), else Jeroen, that the guard merged. Tell infra if a slot misses (timer decision ~12-14).
-  2. **PR #76** (Dependabot actions bumps): breaking changes read 2026-12-08 — none apply (no `pull_request_target`/`workflow_run`, no setup-python `pip-install`; its Tests run passed). Only untested path: collect-data's `git push`. Merge right AFTER a scheduled run publishes, then watch the next run's push. Stale remote branches: confirm merged, ask before deleting.
-  3. **H10 decision** (overdue since 11-28): keyed/paid Open-Meteo vs grace the weather feeds on a quota-429. Jeroen's call; put it to him.
-  4. **Read-surface pass 6** → `memory/work-items/read-surface-thinning.md` Next action.
-  5. **#79** (2 lost publishes), **#91** (9 feeds lack a severity).
-- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–5 done, pass 5 on 2026-12-08].
+- **NEXT SESSION STARTS HERE (2026-12-08 evening handoff).** On "continue", in order:
+  1. **KEY LEAK (found 2026-12-08)**: the public Pages `energy_data_fetcher.log` carried the ENTSO-E `securityToken` (entsoe-py DEBUG params) and the Alpha Vantage `apikey`; old `gh-pages` deploy commits hold logs too. Publishing stopped in `7f17aae7` (the live copy disappears on the next deploy). Ask Jeroen whether both keys are rotated and the GH secrets + `secrets.ini` updated; whether `gh-pages` (stale since the 07-06 switch to workflow deploys) may be deleted.
+  2. **H12 check** (3 crons + `slot-guard`): run its Method on the slots so far; review-by 12-15. Tell Augur (`ListAgents`, else Jeroen) about the guard AND that #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes). Tell infra if a slot misses (timer decision ~12-14).
+  3. **First run with #79 + the log removal**: confirm the drift step's `field_drift` output and no `*.log` under the deployed site.
+  4. **PR #76** (Dependabot): breaking changes read 2026-12-08, none apply; merge right AFTER a scheduled run publishes, watch the next run's `git push`. Stale remote branches: ask before deleting.
+  5. **H10**: keyed endpoint built (`1445bb88`), inert until Jeroen adds secret `OPENMETEO_API_KEY`.
+  6. **Read-surface pass 7** → `memory/work-items/read-surface-thinning.md` Next action.
+- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–6 done 2026-12-08].
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
