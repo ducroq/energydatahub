@@ -2,7 +2,7 @@
 stack: Python 3.12, asyncio/aiohttp, pandas, GitHub Actions CI/CD
 status: Production (daily automated collection since Oct 2024)
 repo: github.com/ducroq/energydatahub
-framework: agent-ready-projects v1.50.0   # a NUMBER, not a status — never write "current" here; the framework's release cadence falsifies the adjective, not the pin
+framework: agent-ready-projects v1.57.0   # a NUMBER, not a status — never write "current" here; the framework's release cadence falsifies the adjective, not the pin
 ---
 
 # energyDataHub
@@ -30,6 +30,7 @@ Automated energy market data collection platform for electricity price predictio
 | Picking up work that spans sessions | `memory/work-items/` — create one at the *start* of anything spanning >2 sessions (`memory/work-items/README.md`) |
 | Before committing | Run `/review-changes` (user-global skill; this repo's half is `.claude/review-profile.md`) |
 | Bumping the published data schema | Run `/release` — stops before the run that publishes. User-typed only. |
+| A task is done, before clearing the context | Run `/savepoint` (block below). Lighter than `/curate`. |
 | Ending a session | Run `/curate` |
 | Monthly or after major restructuring | Run `/audit-context` |
 
@@ -168,3 +169,11 @@ Imperative mood, concise. Examples from history:
 - `Add data quality framework, schema registry, and DST-aware calendar features`
 - `Update energy data`
 - `Fix EnergyZero hour-00 edge case`
+
+## Savepoint
+- Handoff: memory/MEMORY.md § In flight (cap 2500 bytes)
+- Handoff lives in: this repo's git
+- Commit route: direct
+- Blocking checks: none
+- Preserve: the "Read-surface thinning" and "Present-empty guard rollout" work-item lines
+- Mandatory steps: none
