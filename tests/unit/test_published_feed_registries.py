@@ -12,9 +12,13 @@ Python is parsed with `ast`, never grepped: a substring grep false-passed on a
 collision with the `quality_datasets` map on 2026-09-10. The workflow lists are
 regexes over one named step each; a renamed step fails loudly.
 
-Not covered: `DATASET_MISSING_SEVERITY`, which lacks 9 published feeds (a
-missing one never reaches the quality report), and opt-in lists such as
-`CRITICAL_FEEDS` and `scripts/backfill_missed_run.py`'s `FEED_FILES`.
+`DATASET_MISSING_SEVERITY` must hold every `quality_datasets` key (#91): the
+missing-dataset loop iterates only the registry, so an unlisted feed that
+collects `None` never reaches the quality report while the docs step
+republishes yesterday's file.
+
+Not covered: opt-in lists such as `CRITICAL_FEEDS` and
+`scripts/backfill_missed_run.py`'s `FEED_FILES`.
 """
 import ast
 import re
@@ -22,7 +26,7 @@ from pathlib import Path
 
 import yaml
 
-from utils.data_quality import EXPECTED_DATA_TYPE
+from utils.data_quality import DATASET_MISSING_SEVERITY, EXPECTED_DATA_TYPE
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / '.github' / 'workflows' / 'collect-data.yml'
@@ -173,3 +177,15 @@ def test_every_quality_dataset_is_type_pinned():
     assert not unpinned, (
         f'quality datasets lacking an EXPECTED_DATA_TYPE pin (CWE-20): {sorted(unpinned)}'
     )
+
+
+def test_every_quality_dataset_has_a_missing_severity():
+    quality = _quality_dataset_keys(_main_function())
+    assert len(quality) >= 10, f'parsed only {len(quality)} quality datasets'
+    unregistered = quality - set(DATASET_MISSING_SEVERITY)
+    assert not unregistered, (
+        f'quality datasets with no DATASET_MISSING_SEVERITY entry; a missing one '
+        f'is never reported (#91): {sorted(unregistered)}'
+    )
+    stale = set(DATASET_MISSING_SEVERITY) - quality
+    assert not stale, f'severity entries for datasets no longer collected: {sorted(stale)}'
