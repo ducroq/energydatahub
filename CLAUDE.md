@@ -48,62 +48,45 @@ Automated energy market data collection platform for electricity price predictio
 
 ## Architecture
 
-Module docstrings carry the detail and the history; this is the map.
+The map plus what a file name won't tell you; module docstrings carry the rest. Unlisted files are one-per-source collectors or plain utilities.
 
 ```
 data_fetcher.py              # Orchestrator: collectors via async gather, save, shape-signature sidecar
 collectors/
-  base.py                    # BaseCollector: retry, circuit breaker, validation. NonRetryableError
-                             # (permanent), UpstreamNoDataError (source healthy, no data — no breaker
-                             # trip). Use `_add_quality_issue()`; don't roll your own.
+  base.py                    # BaseCollector. NonRetryableError = permanent; UpstreamNoDataError = source
+                             # healthy, no data (no breaker trip). Use `_add_quality_issue()`.
   _host_breaker.py           # Process-wide breaker keyed by HOST (#52), opt-in via host_breaker_key
   _http_classifier.py        # raise_if_permanent: 422/400/401/403/404 → NonRetryableError
-  _entsoe_shared.py          # Per-zone delivery tracking, measured on PARSED data → zone_completeness
-  _openmeteo_shared.py       # Shared semaphore, per-location retry, 429 budget + module-wide cooldown;
-                             # metadata publishes DELIVERED locations, never configured ones
-  entsoe*.py                 # ENTSO-E family (prices, wind, flows, load, generation, hydro)
-  energyzero.py / epex.py / elspot.py   # Day-ahead prices
-  tennet.py / ned.py / market_proxies.py / gie_storage.py / entsog_flows.py / luchtmeetnet.py
-  openmeteo_weather.py / openmeteo_solar.py / openmeteo_offshore_wind.py
+  _entsoe_shared.py / _openmeteo_shared.py   # Metadata publishes DELIVERED zones/locations (measured on
+                             # PARSED data), never configured ones; Open-Meteo also: shared semaphore,
+                             # 429 budget, module-wide cooldown
   googleweather.py / openweather.py / meteoserver.py   # RETIRED — kept for cold revert
 utils/
-  data_types.py              # EnhancedDataSet / CombinedDataSet — the {metadata, data} envelope
-  data_quality.py            # FMEA validation; severity registry; present-empty grace
-  schema_registry.py         # Version detection + migration chain (currently v2.4)
-  shape_signature.py         # STRUCTURE fingerprint + append-only observation log. The sidecar is the
-                             # BASELINE (advances on pass); the .jsonl is HISTORY (every run). Don't conflate.
+  data_types.py              # {metadata, data} envelope
+  shape_signature.py         # STRUCTURE fingerprint. The sidecar is the BASELINE (advances on pass);
+                             # the .jsonl is HISTORY (every run). Don't conflate.
   span_signature.py          # SPAN fingerprint: per-member day counts, shortfall-only, reports its denominator
-  secure_data_handler.py     # AES-CBC + HMAC-SHA256
-  calendar_features.py       # Holiday/DST features
 scripts/
-  detect_schema_drift.py     # Drift tripwire. Within-feed drift fails; catalog drift, volatile feeds and
-                             # member drift (MEMBER_MAPPED_FEEDS) warn; CRITICAL_FEEDS never downgrade;
-                             # diagnostic-only diffs are not drift
+  detect_schema_drift.py     # Drift tripwire. Within-feed drift fails; catalog, volatile and member drift
+                             # (MEMBER_MAPPED_FEEDS) warn; CRITICAL_FEEDS never downgrade; diagnostic-only
+                             # diffs are not drift
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
-  backfill_missed_run.py     # Re-collect the six one-day feeds of an unpublished run (`git add -f` output)
   backfill_entsoe.py         # BROKEN on v2.2+ files (#57) — dry-run only
-  archive_to_monthly.py / backfill_gas_storage.py / sample_observed_ranges.py
-  decrypt_file.py / batch_decrypt.py / visualize_data.py   # local decrypt + plotting utilities
   smoketest_alerting.sh      # Six-link alerting smoke test against the real repo, self-cleaning
   probe_*.py                 # One-shot diagnostics; probe_openmeteo_concurrency.py goes with H10
-data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars:
-                             # _shape_signatures.json, _shape_observations.jsonl,
-                             # _upstream_empty_streak.json, _span_shortfalls.json
+data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
+                             # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls)
 docs/                        # GitHub Pages PUBLISH ROOT — served verbatim. No internal notes here.
 storage/                     # UNWIRED Google Drive archiver — nothing imports it; do not assume it works
 legacy/                      # Retired code kept for cold revert
-memory/                      # Tracked agent memory: MEMORY.md index, gotcha/hypothesis logs, topic
-                             # files, work-items/, archive/ (not read by default)
-.claude/                     # settings.json (hook wiring), hooks/verify_edit.py, review-profile.md,
-                             # skills/release/. review-changes, curate, audit-context, update-drift
-                             # are user-global.
-.github/
-  dependabot.yml             # Weekly bumps for the SHA-pinned actions
+memory/                      # Tracked agent memory; archive/ is not read by default
+.claude/                     # hooks/verify_edit.py + settings.json wiring, review-profile.md, skills/release/.
+                             # Every other skill named here is user-global.
+.github/                     # dependabot.yml: weekly bumps; every action is SHA-pinned — keep it so
   workflows/
-    collect-data.yml         # slot-guard (slot date; scheduled run skips a slot already published) →
-                             # daily collect → completeness → quality gate → observation commit →
-                             # drift gate → span check → publish → Pages deploy (3-attempt retry) → alert
-    test.yml                 # PR/push tests (Python 3.12)
+    collect-data.yml         # slot-guard (scheduled run skips a slot already published) → collect →
+                             # completeness → quality gate → observation commit → drift gate → span check →
+                             # publish → Pages deploy (3-attempt retry) → alert
     alerting-selfcheck.yml   # Manual: smoketest with secrets.PAT. Run after rotating the PAT.
     openmeteo-probe.yml      # Manual H10 probe. Not while a collection run is in flight. Delete with H10.
 ```
@@ -124,9 +107,6 @@ memory/                      # Tracked agent memory: MEMORY.md index, gotcha/hyp
 # Run all tests
 venv/bin/python -m pytest tests/ -x
 
-# Run specific test file
-venv/bin/python -m pytest tests/unit/test_base_collector.py -v
-
 # Run data collection locally (needs secrets.ini)
 venv/bin/python data_fetcher.py
 
@@ -141,9 +121,6 @@ venv/bin/python tests/backtest_data_quality.py
 
 # Check schema drift locally (after a `venv/bin/python data_fetcher.py` run)
 venv/bin/python scripts/detect_schema_drift.py --previous-ref HEAD --warn-only
-
-# Check GitHub Actions status
-gh run list --limit 5
 
 # Trigger a manual collection run.
 # ⚠️ NOT before ~midday UTC: tomorrow's day-ahead auction has not cleared, so `entsoe`
