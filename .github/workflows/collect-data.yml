@@ -2,27 +2,128 @@ name: Collect and Publish Data
 
 on:
   schedule:
-    # Off the top of the hour (the most congested slot in GitHub's best-effort
-    # queue) and early: day-ahead clears ~12:00 UTC, and GitHub starts this
-    # cron hours late (Nov 2026: 4-11h). The slot date is derived from this
-    # expression (single numeric minute and hour only; anything else fails the run).
-    - cron: '23 13 * * *'  # 13:23 UTC daily
+    # GitHub runs scheduled workflows best-effort and starts these hours late
+    # (Nov-Dec 2026: 2.5-11h; the 12-07 slot ran 03:02Z on 12-08 and Augur's
+    # gate had given up at 03:00Z). Three independent crons for ONE daily slot:
+    # whichever starts first publishes, and slot-guard makes the others skip.
+    # All after the ~12:00 UTC day-ahead clear, all off the top of the hour
+    # (the most congested slot in GitHub's queue). Each line's slot date is
+    # derived from its own expression (single numeric minute and hour only;
+    # anything else fails the run). Chosen over an off-host dispatch timer
+    # (#67) on 2026-12-08: nothing new to host; revisit if all three lag.
+    - cron: '23 13 * * *'  # 13:23 UTC
+    - cron: '47 14 * * *'  # 14:47 UTC
+    - cron: '11 16 * * *'  # 16:11 UTC
   workflow_dispatch:  # Allows manual triggering
 
 # Serialize Pages deployments so a retrying deploy never races a later run.
 # cancel-in-progress: false — never kill an in-flight data collection.
+# GitHub keeps one PENDING run per group: a cron queued behind a running one
+# replaces (cancels) an earlier pending cron. Harmless: the survivor runs the
+# same guard, and a cancelled run is not a failed publish.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  # Same-slot guard. A scheduled run exits here, without publishing, when the
+  # committed report already holds a COMPLETE publish of its slot: `slot_date`
+  # equal to its slot and entsoe at full size. A second publish of a complete
+  # slot would only replace the first and advance _upstream_empty_streak.json
+  # again, shortening the escalation grace. A short publish (entsoe below 184
+  # points) does not count, so a later cron can still fix it.
+  # This job also owns the slot-date derivation, so it exists exactly once.
+  # Reads `main`, not github.sha: a cron event can predate an earlier run's
+  # push; the `pages` group means it starts only after that run is done.
+  # Manual dispatches never skip: a dispatch is a deliberate re-collect.
+  # Accepted: a slot that is short UPSTREAM is published by every cron (up to
+  # 3x a day), each advancing _upstream_empty_streak.json, so its 3-run
+  # escalation can trip within one day instead of three, and alerts repeat.
+  # Accepted: a run that pushed a complete slot but then failed the Pages
+  # deploy is not backstopped by the later crons (the report already names the
+  # slot); the alert fires, and re-running the failed deploy job recovers it.
+  slot-guard:
+    runs-on: ubuntu-latest
+    outputs:
+      collection_date: ${{ steps.slot.outputs.collection_date }}
+      skip: ${{ steps.slot.outputs.skip }}
+    steps:
+    - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd  # v5.0.1
+      with:
+        ref: main
+        sparse-checkout: data/data_quality_report.json
+        sparse-checkout-cone-mode: false
+
+    # Runs collect for the SLOT's UTC date, not the wall-clock date: GitHub
+    # starts the cron hours late. Past 22:00/23:00 UTC the Amsterdam day has
+    # rolled (run 37381385635), and past 00:00 UTC so has the UTC day: the
+    # 2026-11-23 slot fired at 02:42Z on 11-24 (run 45314302508), collected
+    # 11-24..11-25, and entsoe published 96 points. Subtracting the cron's own
+    # hh:mm from now gives the slot's date for any lag under 24h.
+    # Manual dispatches use the first cron's rule, date(now - 13:23 UTC): a
+    # rescue dispatch after midnight then collects the previous slot at full
+    # size instead of tomorrow's half-size one (#74, augur#46), and one at
+    # 13:30Z collects today's.
+    - name: Derive slot date and check whether it is already published
+      id: slot
+      run: |
+        collection_date="$(date -u -d "-13 hours -23 minutes" +%F)"
+        skip=false
+        if [ "${{ github.event_name }}" = "schedule" ]; then
+          read -r cron_min cron_hour _ <<< "${{ github.event.schedule }}"
+          # Fail loudly: an unparsable slot would silently fall back to the
+          # wall-clock date, which is the bug this replaces. (A failed guard
+          # skips collection, and the alert job reports it.)
+          if ! [[ "$cron_min" =~ ^[0-9]+$ && "$cron_hour" =~ ^[0-9]+$ ]]; then
+            echo "::error::cannot derive slot date from schedule '${{ github.event.schedule }}' (single numeric minute and hour only)"
+            exit 1
+          fi
+          collection_date="$(date -u -d "-${cron_hour} hours -${cron_min} minutes" +%F)"
+          echo "Scheduled run (slot ${cron_hour}:${cron_min} UTC): COLLECTION_DATE=${collection_date}"
+          # Complete = entsoe covers D and D+1: 192 quarter-hours, 188 or 196
+          # across a DST switch. One day is at most 100, so 184 separates them.
+          # Fail open: a missing or unreadable report means collect, but an
+          # unreadable one is said out loud.
+          report=data/data_quality_report.json
+          published=""
+          if [ -f "$report" ] && ! published="$(jq -r '"\(.slot_date // "none") \(first((.dataset_reports // [])[] | select(.dataset_name == "entsoe") | .data_points) // 0)"' "$report")"; then
+            echo "::warning::${report} on main is unreadable; collecting anyway"
+            published=""
+          fi
+          read -r published_slot published_points <<< "${published:-x 0}"
+          # Never overwrite a NEWER slot with an older one: a cron ~22h late
+          # (D's 16:11 after D+1 published) would otherwise re-collect D over
+          # the current files. ISO dates compare correctly as strings.
+          if [[ "$published_slot" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$published_slot" > "$collection_date" ]]; then
+            echo "::warning::newer slot ${published_slot} is already published; skipping this run for slot ${collection_date}"
+            skip=true
+          elif [ "$published_slot" = "$collection_date" ]; then
+            if [ "${published_points:-0}" -ge 184 ]; then
+              echo "::notice::slot ${collection_date} is already published complete (entsoe ${published_points} points); skipping this scheduled run"
+              skip=true
+            else
+              echo "::warning::slot ${collection_date} was published SHORT (entsoe ${published_points} points); re-collecting"
+            fi
+          fi
+        else
+          echo "Manual dispatch: COLLECTION_DATE=${collection_date} (now - 13:23 UTC)"
+        fi
+        echo "collection_date=${collection_date}" >> "$GITHUB_OUTPUT"
+        echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+
   collect-and-publish:
+    needs: slot-guard
+    if: needs.slot-guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd  # v5.0.1
       with:
         fetch-depth: 0  # Fetch all history for all branches and tags
         token: ${{ secrets.PAT }}  # Personal Access Token (PAT) with repo scope
+        # The branch TIP, not github.sha: a late cron run's sha can predate a
+        # run that pushed while it queued, and its final push would then be
+        # rejected non-fast-forward, losing the fallback cron.
+        ref: ${{ github.ref }}
 
     - name: Set up Python
       uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405  # v6.2.0
@@ -51,28 +152,10 @@ jobs:
         NED_API_KEY: ${{ secrets.NED_API_KEY }}
         ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
         GIE_API_KEY: ${{ secrets.GIE_API_KEY }}
-
-      # Scheduled runs collect for the SLOT's UTC date, not the wall-clock
-      # date: GitHub starts the cron hours late. Past 22:00/23:00 UTC the
-      # Amsterdam day has rolled (run 37381385635), and past 00:00 UTC so has
-      # the UTC day: the 2026-11-23 slot fired at 02:42Z on 11-24 (run
-      # 45314302508), collected 11-24..11-25, and entsoe published 96 points.
-      # Subtracting the cron's own hh:mm from now gives the slot's date for any
-      # lag under 24h. Manual dispatches keep the wall-clock date.
-      run: |
-        if [ "${{ github.event_name }}" = "schedule" ]; then
-          read -r cron_min cron_hour _ <<< "${{ github.event.schedule }}"
-          # Fail loudly: an unparsable slot would silently fall back to the
-          # wall-clock date, which is the bug this replaces.
-          if ! [[ "$cron_min" =~ ^[0-9]+$ && "$cron_hour" =~ ^[0-9]+$ ]]; then
-            echo "::error::cannot derive slot date from schedule '${{ github.event.schedule }}' (single numeric minute and hour only)"
-            exit 1
-          fi
-          COLLECTION_DATE="$(date -u -d "-${cron_hour} hours -${cron_min} minutes" +%F)"
-          export COLLECTION_DATE
-          echo "Scheduled run (slot ${cron_hour}:${cron_min} UTC): COLLECTION_DATE=${COLLECTION_DATE}"
-        fi
-        python data_fetcher.py
+        # Slot date from the slot-guard job (scheduled: the cron slot's date;
+        # dispatch: date(now - 13:23 UTC)). data_fetcher anchors on it.
+        COLLECTION_DATE: ${{ needs.slot-guard.outputs.collection_date }}
+      run: python data_fetcher.py
 
     # Soft tripwire: warn (don't fail) when an expected output JSON is missing.
     # Surfaces silent collector dropouts in the Actions run summary without
@@ -402,8 +485,10 @@ jobs:
   # as 'cancelled', which is != 'success', so `always()` would file a false
   # alarm every time someone hits Cancel.
   alert:
-    needs: [collect-and-publish, deploy]
-    if: ${{ !cancelled() }}
+    # slot-guard too: a guard skip is a deliberate no-op, not a failure, while
+    # a guard that FAILED (skip unset) still alerts via the skipped collect job.
+    needs: [slot-guard, collect-and-publish, deploy]
+    if: ${{ !cancelled() && needs.slot-guard.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     permissions: {}          # authenticates with the PAT; GITHUB_TOKEN unused
     env:
