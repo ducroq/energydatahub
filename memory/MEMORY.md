@@ -45,13 +45,13 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-08 handoff).** On "continue", in order:
-  1. **Read-surface pass 5** → `memory/work-items/read-surface-thinning.md` Next action (thin `project_active_decisions.md`, CLAUDE.md Before-You-Start rows; mechanize `buurt_locations`). Jeroen wants prune/thin/mechanize/retire pushed hard.
-  2. **H12 check** (3 crons + `slot-guard`, `749fb233`): run its Method on the slots so far; review-by 12-15. Augur's session had ended before hearing of the merge: tell the next Augur session (`ListAgents`), else Jeroen. Tell infra if a slot misses (timer decision ~12-14).
-  3. **Overdue hypotheses**: H7 (since 11-20), H10 decision (keyed Open-Meteo vs quota-429 grace; since 11-28).
-  4. **PR #76** (Dependabot actions bumps): read checkout v6/v7 breaking changes, merge right AFTER a scheduled run publishes. Stale remote branches: confirm merged, ask before deleting.
+- **NEXT SESSION STARTS HERE (2026-12-08 late handoff).** On "continue", in order:
+  1. **H12 check** (3 crons + `slot-guard`, `749fb233`): run its Method on the slots so far; review-by 12-15. Tell the next Augur session (`ListAgents`), else Jeroen, that the guard merged. Tell infra if a slot misses (timer decision ~12-14).
+  2. **PR #76** (Dependabot actions bumps): breaking changes read 2026-12-08 — none apply (no `pull_request_target`/`workflow_run`, no setup-python `pip-install`; its Tests run passed). Only untested path: collect-data's `git push`. Merge right AFTER a scheduled run publishes, then watch the next run's push. Stale remote branches: confirm merged, ask before deleting.
+  3. **H10 decision** (overdue since 11-28): keyed/paid Open-Meteo vs grace the weather feeds on a quota-429. Jeroen's call; put it to him.
+  4. **Read-surface pass 6** → `memory/work-items/read-surface-thinning.md` Next action.
   5. **#79** (2 lost publishes), **#91** (9 feeds lack a severity).
-- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–3 done, gotcha retire done 2026-11-18].
+- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–5 done, pass 5 on 2026-12-08].
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
