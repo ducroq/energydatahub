@@ -112,6 +112,11 @@ Nothing else here needs revisiting. If a future audit surfaces repo size again w
 
 ## Dormant (moved 2026-10-06 — reopen on the trigger in each entry)
 
+### H7 — The diagnostic-key exemption must apply across the tripwire, not only member drift (#45)
+**Status**: shipped 2026-09-21 (`prune_diagnostic_keys`, `_partition_diagnostic_only`, diagnostic-blind observation records `pruned_hashes` + `feeds_pruned`). Blind evidence applies per feed only once every record in the 60-run window carries it; until then the old raw-hash behaviour stands.
+**Review by**: 2026-11-20 — confirm `grid_imbalance` survived a TenneT wobble without being classified volatile. Precondition for H6's registration and #79.
+**Dormant 2026-12-08**: the 60-run observation window (10-08 → 12-08) is now 60/60 diagnostic-blind (`pruned_hashes: true`), so blind evidence applies. `grid_imbalance` is not in `derive_volatile_feeds()`'s set; its raw and pruned hashes were each one value over 59 records (one run absent). No TenneT wobble occurred in the window, so the review's actual question (does it survive one?) stays unanswered in production; unit tests cover the mechanism. Reopen on the next `grid_imbalance` diagnostic-key flip.
+
 ### H6 — A declared `MEMBER_MAPPED_FEEDS` set plus member homogeneity is a sufficient discriminator for member drift (tracked: #44)
 **Position**: The member-drift downgrade (2026-08-14) is safely bounded by two gates: the feed must be declared member-mapped, and every member on both sides must share one signature. A feed that keys `data` by field name is rejected by either gate, so the tripwire keeps failing on real unversioned breaks while a dropped location warns.
 **Counter-position**: The declared set is a hand-maintained registry keyed on a feed identifier, and this repo has two recorded incidents of exactly that shape drifting out of sync (`DATASET_MISSING_SEVERITY`'s three parallel severity lists; `collect-data.yml`'s two publishable-feed lists, where `nordic_hydro` was added to one and not the other). A sixth member-mapped feed added later, and not registered, silently reverts to publish-blocking on its first dropout — the 2026-08-14 failure again, with the fix already in the tree. Homogeneity does not save it: it is a *necessary* condition that gates nothing on its own, since an unregistered feed never reaches it.
