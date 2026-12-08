@@ -68,8 +68,9 @@ utils/
   span_signature.py          # SPAN fingerprint: per-member day counts, shortfall-only, reports its denominator
 scripts/
   detect_schema_drift.py     # Drift tripwire. Within-feed drift fails; catalog, volatile and member drift
-                             # (MEMBER_MAPPED_FEEDS) warn; CRITICAL_FEEDS never downgrade; diagnostic-only
-                             # diffs are not drift
+                             # (MEMBER_MAPPED_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
+                             # on critical feeds only per FIELD_DRIFT_CRITICAL_EXCEPTIONS, and files an
+                             # issue; diagnostic-only diffs are not drift
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
   backfill_entsoe.py         # BROKEN on v2.2+ files (#57) — dry-run only
   smoketest_alerting.sh      # Six-link alerting smoke test against the real repo, self-cleaning

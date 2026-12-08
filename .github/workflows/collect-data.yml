@@ -258,10 +258,47 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.PAT }}
 
     - name: Schema-drift tripwire
+      id: drift
       if: success()
       run: |
         python scripts/detect_schema_drift.py \
           --previous-ref HEAD
+
+    # Field drift (#79) downgrades a fail to a warning, so it must leave a
+    # record the step log does not: one open issue, commented per occurrence.
+    # Not auto-closed — the baseline advances on a pass, so "no field drift
+    # today" does not mean recovered; a "restored" comment does.
+    - name: Alert on field drift
+      # Every trigger, unlike the span alert: field drift has no pre-auction
+      # artefact, and a passing manual run advances the baseline too.
+      if: always() && steps.drift.outputs.field_drift != ''
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ secrets.PAT }}
+        GH_REPO: ${{ github.repository }}
+        FD_LABEL: field-drift
+        FD_TITLE: 'A feed member lost or regained fields (field drift, #79)'
+        SUMMARY: ${{ steps.drift.outputs.field_drift }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        body=$(printf '%s\n' \
+          "The drift tripwire excused field drift (whether this run then published is in the run log):" \
+          "" "\`${SUMMARY}\`" "" "Run: ${RUN_URL}" "" \
+          "A 'dropped' line means upstream published less for that member; the baseline now carries the shorter shape, so later runs stay quiet until a 'restored' line. Close this issue after a 'restored' comment.")
+        gh label create "$FD_LABEL" --description "Automated: field drift excused by the drift tripwire (#79)" --color FBCA04 2>/dev/null || true
+        existing=$(gh issue list --state open --limit 200 --json number,labels \
+          --jq "[.[] | select(any(.labels[]; .name == env.FD_LABEL))] | .[0].number // empty") \
+          || { echo "::error::field-drift alerting: could not query issues"; exit 1; }
+        if [ -n "$existing" ]; then
+          gh issue comment "$existing" --body "$body" \
+            || { echo "::error::field-drift alerting: could not comment on #${existing}"; exit 1; }
+          echo "::warning::Field drift excused — commented on issue #${existing}"
+        else
+          url=$(gh issue create --title "$FD_TITLE" --body "$body" --label "$FD_LABEL") \
+            || { echo "::error::field-drift alerting: could not open the issue"; exit 1; }
+          echo "::warning::Field drift excused — opened ${url}"
+        fi
 
     # Span (time-extent) check (#53; the incident that exposed it is #51).
     # NOT a gate — always exits 0, and runs

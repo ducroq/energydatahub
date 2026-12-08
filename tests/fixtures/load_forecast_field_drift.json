@@ -1,0 +1,250 @@
+{
+ "_about": "Shape signatures (no values) of load_forecast.json. Each incident signature hashes byte-exactly to the hash the failed run recorded in data/_shape_observations.jsonl (#79). Reconstructed 2026-12-08.",
+ "baseline": {
+  "hash": "fac9d3f0e1b94e116f2ddb4b52978908",
+  "signature": {
+   "_kind": "dict",
+   "keys": {
+    "data": {
+     "_kind": "dict",
+     "keys": {
+      "DE_LU": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "forecast_error": "float",
+         "load_actual": "float",
+         "load_forecast": "float"
+        }
+       }
+      },
+      "NL": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "forecast_error": "float",
+         "load_actual": "float",
+         "load_forecast": "float"
+        }
+       }
+      }
+     }
+    },
+    "metadata": {
+     "_kind": "dict",
+     "keys": {
+      "api_version": "str",
+      "collector": "str",
+      "country_codes": {
+       "_kind": "list",
+       "value_shape": "str"
+      },
+      "data_type": "str",
+      "description": "str",
+      "end_time": "str",
+      "forecast_type": "str",
+      "include_actual": "bool",
+      "resolution": "str",
+      "schema_changelog_entry": {
+       "_kind": "dict",
+       "keys": {
+        "changes": {
+         "_kind": "list",
+         "value_shape": "str"
+        },
+        "date": "str",
+        "description": "str"
+       }
+      },
+      "schema_version": "str",
+      "source": "str",
+      "start_time": "str",
+      "units": "str",
+      "zones": {
+       "_kind": "dict",
+       "keys": {
+        "DE_LU": "str",
+        "NL": "str"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "incident_2026_09_20_de_lu": {
+  "hash": "a6b33dba336f775de55865c3f89d46e7",
+  "signature": {
+   "_kind": "dict",
+   "keys": {
+    "data": {
+     "_kind": "dict",
+     "keys": {
+      "DE_LU": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "load_forecast": "float"
+        }
+       }
+      },
+      "NL": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "forecast_error": "float",
+         "load_actual": "float",
+         "load_forecast": "float"
+        }
+       }
+      }
+     }
+    },
+    "metadata": {
+     "_kind": "dict",
+     "keys": {
+      "api_version": "str",
+      "collector": "str",
+      "collector_quality_issues": {
+       "_kind": "list",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "check_name": "str",
+         "details": {
+          "_kind": "dict",
+          "keys": {
+           "missing_fields": {
+            "_kind": "list",
+            "value_shape": "str"
+           },
+           "zones_published": {
+            "_kind": "list",
+            "value_shape": "str"
+           },
+           "zones_without_actual": {
+            "_kind": "list",
+            "value_shape": "str"
+           }
+          }
+         },
+         "message": "str",
+         "severity": "str"
+        }
+       }
+      },
+      "country_codes": {
+       "_kind": "list",
+       "value_shape": "str"
+      },
+      "data_type": "str",
+      "description": "str",
+      "end_time": "str",
+      "forecast_type": "str",
+      "include_actual": "bool",
+      "resolution": "str",
+      "schema_changelog_entry": {
+       "_kind": "dict",
+       "keys": {
+        "changes": {
+         "_kind": "list",
+         "value_shape": "str"
+        },
+        "date": "str",
+        "description": "str"
+       }
+      },
+      "schema_version": "str",
+      "source": "str",
+      "start_time": "str",
+      "units": "str",
+      "zones": {
+       "_kind": "dict",
+       "keys": {
+        "DE_LU": "str",
+        "NL": "str"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "incident_2026_11_17_nl": {
+  "hash": "b67775c519fef0cc0ba27736ef7f99d7",
+  "signature": {
+   "_kind": "dict",
+   "keys": {
+    "data": {
+     "_kind": "dict",
+     "keys": {
+      "DE_LU": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "forecast_error": "float",
+         "load_actual": "float",
+         "load_forecast": "float"
+        }
+       }
+      },
+      "NL": {
+       "_kind": "timestamp_map",
+       "value_shape": {
+        "_kind": "dict",
+        "keys": {
+         "load_actual": "float",
+         "load_forecast": "float"
+        }
+       }
+      }
+     }
+    },
+    "metadata": {
+     "_kind": "dict",
+     "keys": {
+      "api_version": "str",
+      "collector": "str",
+      "country_codes": {
+       "_kind": "list",
+       "value_shape": "str"
+      },
+      "data_type": "str",
+      "description": "str",
+      "end_time": "str",
+      "forecast_type": "str",
+      "include_actual": "bool",
+      "resolution": "str",
+      "schema_changelog_entry": {
+       "_kind": "dict",
+       "keys": {
+        "changes": {
+         "_kind": "list",
+         "value_shape": "str"
+        },
+        "date": "str",
+        "description": "str"
+       }
+      },
+      "schema_version": "str",
+      "source": "str",
+      "start_time": "str",
+      "units": "str",
+      "zones": {
+       "_kind": "dict",
+       "keys": {
+        "DE_LU": "str",
+        "NL": "str"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

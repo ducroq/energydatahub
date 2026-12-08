@@ -22,6 +22,7 @@ from utils.shape_signature import (
     _is_dict_signature,
     _merge_signatures,
     classify_data_member_drift,
+    classify_member_field_drift,
     compute_shape_signature,
     prune_diagnostic_keys,
     signature_hash,
@@ -1221,3 +1222,123 @@ class TestPruneDiagnosticKeys:
                  "forecast_error": 0.0}}}}
         )
         assert prune_diagnostic_keys(degraded) != healthy
+
+
+# --- classify_member_field_drift (#79) ---------------------------------------
+
+import copy  # noqa: E402
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_LF = json.loads((Path(__file__).resolve().parents[1] / "fixtures"
+                  / "load_forecast_field_drift.json").read_text())
+
+
+def _lf(zone_fields, extra_meta=None):
+    """A load_forecast-shaped signature: zone -> the fields its records carry."""
+    payload = {"metadata": {"data_type": "load_forecast", **(extra_meta or {})},
+               "data": {z: {"2026-11-17T00:00:00+01:00": {f: 1.0 for f in fs}}
+                        for z, fs in zone_fields.items()}}
+    return compute_shape_signature(payload)
+
+
+FULL = ("load_forecast", "load_actual", "forecast_error")
+
+
+class TestClassifyMemberFieldDrift:
+    def test_fixture_hashes_are_the_recorded_incident_hashes(self):
+        """The fixture is only evidence if it IS the incident: each signature
+        must hash to what the failed run wrote to _shape_observations.jsonl."""
+        for key in ("baseline", "incident_2026_09_20_de_lu", "incident_2026_11_17_nl"):
+            assert signature_hash(_LF[key]["signature"]) == _LF[key]["hash"]
+        assert _LF["incident_2026_09_20_de_lu"]["hash"].startswith("a6b33dba")
+        assert _LF["incident_2026_11_17_nl"]["hash"].startswith("b67775c5")
+
+    def test_2026_09_20_de_lu_incident_is_field_drift(self):
+        v = classify_member_field_drift(_LF["baseline"]["signature"],
+                                        _LF["incident_2026_09_20_de_lu"]["signature"])
+        assert v == {"members": {"DE_LU": {"dropped": ["forecast_error", "load_actual"]}},
+                     "intact": ["NL"]}
+
+    def test_2026_11_17_nl_incident_is_field_drift(self):
+        """Only forecast_error left NL that night; load_actual survived in some
+        record, which is why the collector's own actual-delivery check stayed
+        silent and the signature carries no diagnostic key."""
+        v = classify_member_field_drift(_LF["baseline"]["signature"],
+                                        _LF["incident_2026_11_17_nl"]["signature"])
+        assert v == {"members": {"NL": {"dropped": ["forecast_error"]}}, "intact": ["DE_LU"]}
+
+    def test_recovery_is_field_drift_too(self):
+        """A passing degraded run advances the baseline, so the next healthy
+        run is a field GAIN against it and must not fail."""
+        v = classify_member_field_drift(_LF["incident_2026_11_17_nl"]["signature"],
+                                        _LF["baseline"]["signature"])
+        assert v == {"members": {"NL": {"restored": ["forecast_error"]}}, "intact": ["DE_LU"]}
+
+    def test_field_gone_from_every_member_is_not_excused(self):
+        """A genuine removal takes the field from every member."""
+        assert classify_member_field_drift(
+            _lf({"NL": FULL, "DE_LU": FULL}),
+            _lf({"NL": ("load_forecast",), "DE_LU": ("load_forecast",)})) is None
+
+    def test_second_member_following_a_degraded_baseline_is_not_excused(self):
+        """Baseline already degraded for NL; DE_LU now loses the same field.
+        The only intact member (NL) is the shrunk one, so nobody carries the
+        full shape and the loss is enforced."""
+        assert classify_member_field_drift(
+            _lf({"NL": ("load_forecast",), "DE_LU": FULL}),
+            _lf({"NL": ("load_forecast",), "DE_LU": ("load_forecast",)})) is None
+
+    def test_added_field_no_sibling_carries_is_not_excused(self):
+        assert classify_member_field_drift(
+            _lf({"NL": FULL, "DE_LU": FULL}),
+            _lf({"NL": FULL + ("new_field",), "DE_LU": FULL})) is None
+
+    def test_retyped_field_is_not_excused(self):
+        prev = _lf({"NL": FULL, "DE_LU": FULL})
+        curr = copy.deepcopy(prev)
+        curr["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]["load_forecast"] = "str"
+        assert classify_member_field_drift(prev, curr) is None
+
+    def test_drop_plus_retype_is_not_excused(self):
+        prev = _lf({"NL": FULL, "DE_LU": FULL})
+        curr = _lf({"NL": ("load_forecast", "load_actual"), "DE_LU": FULL})
+        curr["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]["load_actual"] = "int"
+        assert classify_member_field_drift(prev, curr) is None
+
+    def test_envelope_change_alongside_is_not_excused(self):
+        assert classify_member_field_drift(
+            _lf({"NL": FULL, "DE_LU": FULL}),
+            _lf({"NL": ("load_forecast",), "DE_LU": FULL}, {"new_meta": "x"})) is None
+
+    def test_diagnostic_key_alongside_is_pruned(self):
+        v = classify_member_field_drift(
+            _lf({"NL": FULL, "DE_LU": FULL}),
+            _lf({"NL": ("load_forecast",), "DE_LU": FULL},
+                {"collector_quality_issues": [{"check_name": "x"}]}))
+        assert v == {"members": {"NL": {"dropped": ["forecast_error", "load_actual"]}},
+                     "intact": ["DE_LU"]}
+
+    def test_member_set_change_is_not_field_drift(self):
+        assert classify_member_field_drift(
+            _lf({"NL": FULL, "DE_LU": FULL}), _lf({"NL": FULL})) is None
+
+    def test_scalar_member_maps_have_no_field_set(self):
+        """grid_imbalance-shaped: members are fields, values are scalars."""
+        def gi(keys):
+            return compute_shape_signature({"metadata": {}, "data": {
+                k: {"2026-11-17T00:00:00+01:00": 1.0} for k in keys}})
+        assert classify_member_field_drift(gi(["a", "b"]), gi(["a", "b"])) is None
+
+    def test_identical_signatures_are_not_drift(self):
+        sig = _lf({"NL": FULL, "DE_LU": FULL})
+        assert classify_member_field_drift(sig, copy.deepcopy(sig)) is None
+
+    def test_plain_dict_members_are_not_field_maps(self):
+        """energy_price_forecast-shaped: members are sub-envelopes. Losing a
+        whole `data` block is not a per-record field gap (adversarial lens)."""
+        def epf(with_data):
+            sub = {"metadata": {"source": "x"}, "data": {"2026-12-08T00:00:00+01:00": 1.0}}
+            a = dict(sub) if with_data else {"metadata": {"source": "x"}}
+            return compute_shape_signature({"metadata": {}, "data": {"a": a, "b": dict(sub)}})
+        assert classify_member_field_drift(epf(True), epf(False)) is None
