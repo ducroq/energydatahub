@@ -14,4 +14,4 @@ Run it with `venv/bin/python -m pytest tests/unit/test_published_feed_registries
 If it is a one-day feed, add it to `FEED_FILES` in `scripts/backfill_missed_run.py`. If Augur consumes it, consider `CRITICAL_FEEDS` in `scripts/detect_schema_drift.py`.
 
 **As cadence and validation need** (`utils/data_quality.py`; intentionally partial registries):
-`EXPECTED_MIN_POINTS`, `STALENESS_OVERRIDES`, `DATASET_MISSING_SEVERITY` (absent = a missing feed never reaches the quality report), `FIELD_RANGES_BY_TYPE`.
+`EXPECTED_MIN_POINTS`, `STALENESS_OVERRIDES`, `FIELD_RANGES_BY_TYPE`. (`DATASET_MISSING_SEVERITY` is no longer partial: the registry test requires an entry per `quality_datasets` key, #91. You still pick the severity: `warning` if Augur reads the feed, else `info`.)
