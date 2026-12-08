@@ -200,6 +200,19 @@ def quality_report_payload(report_dict: dict, collection_day: datetime) -> dict:
     return {'slot_date': collection_day.strftime('%Y-%m-%d'), **report_dict}
 
 
+# Buurt-level (Dutch neighbourhood) centroids for FyE B1 short-horizon
+# supply/demand forecasting at Lifeport Arnhem-Velp scale. Added 2026-06-05;
+# centroids computed from CBS Wijken en Buurten polygons in
+# FyE/data/external/{buurt}/2026-XX-XX/-wijkenbuurten.geojson. Elderveld is the
+# average of CBS-classified Elderveld-Noord and Elderveld-Zuid (both
+# Arnhem-Zuid); Open-Meteo's ~9 km ECMWF grid cannot distinguish them anyway.
+# Module-level so scripts/backfill_missed_run.py imports the same list.
+BUURT_LOCATIONS = [
+    {"name": "Elsweide_Arnhem_NL",  "lat": 51.98955, "lon": 5.95470},
+    {"name": "Elderveld_Arnhem_NL", "lat": 51.96069, "lon": 5.86010},
+]
+
+
 def assemble_buurt_air_envelope(buurt_locations, buurt_aq_data):
     """Combine per-location Luchtmeetnet datasets into one EnhancedDataSet.
 
@@ -425,17 +438,7 @@ async def main() -> None:
             {"name": "Antwerp_BE", "lat": 51.2194, "lon": 4.4025, "population": 530630},
         ]
 
-        # Buurt-level (Dutch neighbourhood) centroids for FyE B1 short-horizon
-        # supply/demand forecasting at Lifeport Arnhem-Velp scale. Added
-        # 2026-06-05; centroids computed from CBS Wijken en Buurten polygons
-        # in FyE/data/external/{buurt}/2026-XX-XX/-wijkenbuurten.geojson.
-        # Elderveld is the average of CBS-classified Elderveld-Noord and
-        # Elderveld-Zuid (both Arnhem-Zuid); Open-Meteo's ~9 km ECMWF grid
-        # cannot distinguish them anyway.
-        buurt_locations = [
-            {"name": "Elsweide_Arnhem_NL",  "lat": 51.98955, "lon": 5.95470},
-            {"name": "Elderveld_Arnhem_NL", "lat": 51.96069, "lon": 5.86010},
-        ]
+        buurt_locations = BUURT_LOCATIONS
 
         # Calculate day boundaries for proper day-ahead forecasting
         current_time = datetime.now(timezone)
