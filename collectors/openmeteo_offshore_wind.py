@@ -49,6 +49,7 @@ import aiohttp
 
 from collectors.base import BaseCollector, RetryConfig, CircuitBreakerConfig
 from collectors._openmeteo_shared import (
+    forecast_request,
     OPENMETEO_SEMAPHORE,
     OPENMETEO_GAP_SECONDS,
     fetch_location_with_retry,
@@ -63,7 +64,6 @@ class OpenMeteoOffshoreWindCollector(BaseCollector):
     ideal for offshore wind farm forecasting where Google Weather API fails.
     """
 
-    BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
     # Wind variables optimized for offshore wind power prediction
     # Multiple heights for wind shear analysis (turbines typically 80-150m hub height)
@@ -138,7 +138,8 @@ class OpenMeteoOffshoreWindCollector(BaseCollector):
         }
 
         try:
-            async with session.get(self.BASE_URL, params=params) as response:
+            url, params = forecast_request(params)
+            async with session.get(url, params=params) as response:
                 if response.status != 200:
                     error_text = await response.text()
                     self.logger.warning(

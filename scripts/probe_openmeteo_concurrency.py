@@ -73,6 +73,7 @@ if str(REPO_ROOT) not in sys.path:
 import aiohttp  # noqa: E402
 
 from collectors._openmeteo_shared import (  # noqa: E402
+    FREE_FORECAST_URL,
     MAX_RETRIES,
     OPENMETEO_GAP_SECONDS,
     OPENMETEO_SEMAPHORE_CAP,
@@ -235,7 +236,7 @@ async def _main() -> int:
     trial = await _trial(
         args.cap, args.gap, args.n, args.retries,
         ",".join(collector.WEATHER_VARIABLES), args.forecast_days,
-        collector.BASE_URL,
+        FREE_FORECAST_URL,  # the probe measures free-tier (shared-IP) contention
     )
     ip = _egress_ip()
 
