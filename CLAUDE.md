@@ -99,7 +99,8 @@ memory/                      # Tracked agent memory: MEMORY.md index, gotcha/hyp
 .github/
   dependabot.yml             # Weekly bumps for the SHA-pinned actions
   workflows/
-    collect-data.yml         # Daily collect → completeness → quality gate → observation commit →
+    collect-data.yml         # slot-guard (slot date; scheduled run skips a slot already published) →
+                             # daily collect → completeness → quality gate → observation commit →
                              # drift gate → span check → publish → Pages deploy (3-attempt retry) → alert
     test.yml                 # PR/push tests (Python 3.12)
     alerting-selfcheck.yml   # Manual: smoketest with secrets.PAT. Run after rotating the PAT.
