@@ -50,6 +50,7 @@ from zoneinfo import ZoneInfo
 import aiohttp
 
 from collectors._openmeteo_shared import (
+    forecast_request,
     OPENMETEO_SEMAPHORE,
     OPENMETEO_GAP_SECONDS,
     fetch_location_with_retry,
@@ -69,7 +70,6 @@ class OpenMeteoSolarCollector(BaseCollector):
     electricity price prediction (supply side - solar production).
     """
 
-    BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
     # Solar radiation variables to fetch
     SOLAR_VARIABLES = [
@@ -136,7 +136,8 @@ class OpenMeteoSolarCollector(BaseCollector):
         }
 
         try:
-            async with session.get(self.BASE_URL, params=params) as response:
+            url, params = forecast_request(params)
+            async with session.get(url, params=params) as response:
                 if response.status != 200:
                     error_text = await response.text()
                     self.logger.warning(

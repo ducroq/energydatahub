@@ -152,6 +152,9 @@ jobs:
         NED_API_KEY: ${{ secrets.NED_API_KEY }}
         ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
         GIE_API_KEY: ${{ secrets.GIE_API_KEY }}
+        # H10: unset/empty = free Open-Meteo endpoint (shared-IP quota);
+        # set = customer endpoint with its own quota. See forecast_request().
+        OPENMETEO_API_KEY: ${{ secrets.OPENMETEO_API_KEY }}
         # Slot date from the slot-guard job (scheduled: the cron slot's date;
         # dispatch: date(now - 13:23 UTC)). data_fetcher anchors on it.
         COLLECTION_DATE: ${{ needs.slot-guard.outputs.collection_date }}
