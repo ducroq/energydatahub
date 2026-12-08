@@ -109,7 +109,8 @@ python -m pytest -m timezone
 ## Continuous Deployment
 
 ### Current Workflow (`.github/workflows/collect-data.yml`)
-- Scheduled daily at 13:23 UTC, starts hours late (or manual `workflow_dispatch`)
+- Scheduled daily at 13:23, 14:47 and 16:11 UTC for one slot (GitHub starts crons hours late; the first to start publishes), or manual `workflow_dispatch`
+- A `slot-guard` job derives the slot date; a scheduled run skips when `data/data_quality_report.json` on `main` already holds a complete publish of that `slot_date` (entsoe ≥ 184 points)
 - Collects energy and weather data
 - Publishes the encrypted JSON to GitHub Pages
 

@@ -166,8 +166,9 @@ def resolve_collection_day(current_time: datetime, anchor_date: str | None = Non
     """Return local midnight of the day this run collects for.
 
     Without an anchor this is midnight of ``current_time``'s own day. With
-    ``anchor_date`` (``YYYY-MM-DD``, set by the workflow on scheduled runs
-    from the cron's UTC date) it is midnight of THAT day in
+    ``anchor_date`` (``YYYY-MM-DD``, set by the workflow's slot-guard job on
+    every run: the cron slot's UTC date, or date(now - 13:23) on a manual
+    dispatch) it is midnight of THAT day in
     ``current_time``'s timezone.
 
     Why: GitHub starts the scheduled cron hours late. Run 37381385635 started
@@ -180,6 +181,23 @@ def resolve_collection_day(current_time: datetime, anchor_date: str | None = Non
         day = datetime.strptime(anchor_date, '%Y-%m-%d')
         return day.replace(tzinfo=current_time.tzinfo)
     return current_time.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def quality_report_payload(report_dict: dict, collection_day: datetime) -> dict:
+    """Return the published quality report with ``slot_date`` leading it.
+
+    ``slot_date`` (``YYYY-MM-DD``) names the day this run collected for: the
+    cron slot's date on a scheduled run, date(now - 13:23 UTC) on a manual one
+    (both via COLLECTION_DATE from the workflow's slot-guard job). For slot D, entsoe covers delivery days D and D+1 (Amsterdam),
+    D+1 being the auction held on D. ``timestamp`` stays the publish time.
+
+    Why: the report is the one plaintext file Augur reads, and a late cron
+    publishes in the next day's small hours (12-07 slot at 03:05Z on 12-08),
+    so arrival time cannot say which slot a publish belongs to (augur#46).
+    The workflow's same-slot guard also reads this field. Additive and
+    unversioned: the report carries no schema_version, so no bump.
+    """
+    return {'slot_date': collection_day.strftime('%Y-%m-%d'), **report_dict}
 
 
 def assemble_buurt_air_envelope(buurt_locations, buurt_aq_data):
@@ -1305,7 +1323,7 @@ async def main() -> None:
         )
         quality_report_path = os.path.join(output_path, "data_quality_report.json")
         with open(quality_report_path, 'w') as f:
-            json.dump(quality_report.to_dict(), f, indent=2)
+            json.dump(quality_report_payload(quality_report.to_dict(), today), f, indent=2)
         logging.info(f"Data quality report: status={quality_report.status}, "
                      f"issues={quality_report.total_issues}, "
                      f"saved to {quality_report_path}")
