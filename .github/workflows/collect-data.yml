@@ -363,10 +363,10 @@ jobs:
             echo "Skipping missing file: $file"
           fi
         done
-        # Copy log files if they exist
-        if ls data/*.log 1> /dev/null 2>&1; then
-          cp data/*.log docs/
-        fi
+        # The run log is NOT published (removed 2026-12-08): third-party
+        # libraries log request params at DEBUG, and the public copy carried
+        # the ENTSO-E securityToken and the Alpha Vantage apikey. It stays in
+        # data/ for the run only (gitignored). Never copy *.log into docs/.
 
     # - name: List contents of data and docs directories
     #   run: |
