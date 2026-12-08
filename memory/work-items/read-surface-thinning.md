@@ -42,7 +42,9 @@ Open hypotheses thinned: `memory/hypothesis-log.md` 24,013 → ~3.7k chars, date
 
 **Pass 5, 2026-12-08:** `project_active_decisions.md` 11.6k → ~5.5k (rule + pointer; original verbatim in `memory/archive/project_active_decisions-2026-12-08.md`; fresh reader: 0 lost/weakened). CLAUDE.md CI/CD + data-quality rows and the three test/hook Hard Constraints thinned, 14.4k → ~13.7k (fresh reader: 1 weakened, restored). `BUURT_LOCATIONS` hoisted to `data_fetcher.py` module level and imported by `scripts/backfill_missed_run.py` (duplicate gone). H7 → dormant. Two gotchas > 60 days (09-21, 10-05) kept: lessons not promoted anywhere.
 
-**Next action**: (1) CLAUDE.md is still 13.7k against a ~6k template: the Architecture block (~4k) duplicates module docstrings — cut to the directory map + one line per non-obvious file; (2) `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 is decided; (3) promote or retire the 09-21 and 10-05 gotchas (both are testing/debugging methods — candidates for `project_active_decisions.md` § guards).
+**Pass 6, 2026-12-08:** CLAUDE.md Architecture block cut to the non-obvious, 13.7k → ~12.4k (fresh reader: 2 minor weakenings, restored).
+
+**Next action**: (1) `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 settles; (2) promote or retire the 09-21 and 10-05 gotchas (testing/debugging methods — candidates for `project_active_decisions.md` § guards); (3) CLAUDE.md How-to-Work block: fold the hook break/restore recipe into the hook's own docstring and point at it.
 
 ## Decisions
 
