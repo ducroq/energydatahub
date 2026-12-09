@@ -1,21 +1,21 @@
 {
-  "members_checked": 70,
-  "members_with_expectation": 69,
+  "members_checked": 67,
+  "members_with_expectation": 65,
   "min_observations": 10,
   "shortfalls": [
     {
-      "feed": "solar_forecast_buurt.json",
-      "member": "Elderveld_Arnhem_NL",
-      "observed": 15,
-      "expected": 16,
-      "ratio": 0.938
+      "feed": "nordic_hydro.json",
+      "member": "NO",
+      "observed": 10,
+      "expected": 11,
+      "ratio": 0.909
     },
     {
-      "feed": "solar_forecast_buurt.json",
-      "member": "Elsweide_Arnhem_NL",
-      "observed": 15,
-      "expected": 16,
-      "ratio": 0.938
+      "feed": "nordic_hydro.json",
+      "member": "SE",
+      "observed": 10,
+      "expected": 11,
+      "ratio": 0.909
     }
   ]
 }
