@@ -44,7 +44,9 @@ Open hypotheses thinned: `memory/hypothesis-log.md` 24,013 → ~3.7k chars, date
 
 **Pass 6, 2026-12-08:** CLAUDE.md Architecture block cut to the non-obvious, 13.7k → ~12.4k (fresh reader: 2 minor weakenings, restored).
 
-**Next action**: (1) `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 settles; (2) promote or retire the 09-21 and 10-05 gotchas (testing/debugging methods — candidates for `project_active_decisions.md` § guards); (3) CLAUDE.md How-to-Work block: fold the hook break/restore recipe into the hook's own docstring and point at it.
+**Pass 7, 2026-12-10:** hook break/restore recipe moved from CLAUDE.md into the hook's docstring (CLAUDE.md 12,483 → 12,016 chars); 09-21 and 10-05 gotchas promoted to `project_active_decisions.md` § guards, verbatim in the gotcha archive.
+
+**Next action**: `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 settles. Nothing else planned.
 
 ## Decisions
 
