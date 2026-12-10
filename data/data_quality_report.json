@@ -1,13 +1,10 @@
 {
-  "slot_date": "2026-12-08",
-  "timestamp": "2026-12-09T00:13:02.485568+00:00",
+  "slot_date": "2026-12-09",
+  "timestamp": "2026-12-10T04:20:50.834167+00:00",
   "overall_status": "warning",
   "total_issues": 2,
-  "datasets_collected": 22,
-  "datasets_missing": [
-    "weather_forecast_buurt",
-    "solar_forecast_buurt"
-  ],
+  "datasets_collected": 24,
+  "datasets_missing": [],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -71,6 +68,44 @@
       "issues": []
     },
     {
+      "dataset_name": "weather_forecast_buurt",
+      "data_type": "weather",
+      "source": "Open-Meteo API (free)",
+      "status": "warning",
+      "data_points": 361,
+      "checks_passed": 5,
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "location_completeness",
+          "severity": "warning",
+          "message": "1 of 2 location(s) returned no data after retries: Elsweide_Arnhem_NL",
+          "details": {
+            "requested": [
+              "Elsweide_Arnhem_NL",
+              "Elderveld_Arnhem_NL"
+            ],
+            "delivered": [
+              "Elderveld_Arnhem_NL"
+            ],
+            "missing": [
+              "Elsweide_Arnhem_NL"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "dataset_name": "solar_forecast_buurt",
+      "data_type": "solar",
+      "source": "Open-Meteo API (free)",
+      "status": "info",
+      "data_points": 704,
+      "checks_passed": 5,
+      "checks_failed": 0,
+      "issues": []
+    },
+    {
       "dataset_name": "air_quality_buurt",
       "data_type": "air",
       "source": "Luchtmeetnet API",
@@ -86,20 +121,9 @@
       "source": "TenneT TSO (tennet.eu API)",
       "status": "warning",
       "data_points": 288,
-      "checks_passed": 4,
-      "checks_failed": 2,
+      "checks_passed": 5,
+      "checks_failed": 1,
       "issues": [
-        {
-          "check_name": "value_range",
-          "severity": "warning",
-          "message": "1 values outside range [-500.0, 10000.0] EUR/MWh",
-          "details": {
-            "count": 1,
-            "examples": [
-              "imbalance_price/2026-12-07T18:00:00+01:00: 15000.0"
-            ]
-          }
-        },
         {
           "check_name": "balance_delta_synthesised",
           "severity": "warning",
@@ -115,7 +139,7 @@
       "data_type": "wind_generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 624,
+      "data_points": 528,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -145,7 +169,7 @@
       "data_type": "offshore_wind",
       "source": "Open-Meteo API (free) - ICON/GFS global models",
       "status": "info",
-      "data_points": 1736,
+      "data_points": 1953,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -175,7 +199,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 100,
+      "data_points": 116,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -185,7 +209,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 216,
+      "data_points": 212,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -195,7 +219,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 20,
+      "data_points": 22,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -215,7 +239,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 26,
+      "data_points": 27,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -225,7 +249,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 137,
+      "data_points": 138,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
