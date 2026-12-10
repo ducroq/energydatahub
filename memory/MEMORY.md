@@ -1,39 +1,15 @@
 # Memory
 
-<!-- NOT loaded automatically (agent-ready-projects v1.20.0). This file sits
-     below the auto-loading cliff. The `Picking up where the last session left
-     off` row in CLAUDE.md's "Before You Start" table is what brings it into a
-     session; if that row is removed or made vague, nothing here is ever read,
-     and the failure is SILENT — an index that was never loaded looks exactly
-     like one with nothing to say. (Claude Code auto-loads a USER-LEVEL memory directory at
-     ~/.claude/projects/<slug>/memory/ — for this project it exists and holds
-     per-topic files but NO MEMORY.md, so nothing there shadows this file.
-     Same mechanism, different tree. A CLAUDE.md `@memory/MEMORY.md` import would genuinely
-     auto-load this one — a deliberate trade of context budget for
-     reliability, not the default here.)
-
-     Keep lean — navigational index only; it is read in full whenever it is
-     reached. Deep knowledge lives in topic files (linked below). Reference
-     paths and architecture live in CLAUDE.md, not here.
-
-     END-OF-SESSION CURATION (~5 min):
-     1. Review gotcha-log for recurring patterns — promote them here or to topic files
-     2. Check if any entries below are stale — retire them
-     3. Update "Current State" to reflect what shipped or changed
-     4. Update the savepoint of any work item still in flight (memory/work-items/)
-     Monthly: audit everything. Prune as much as you add.
-
-     WORK ITEMS: anything spanning more than two sessions gets a file in
-     memory/work-items/ and a one-line pointer in the "In flight" list below:
-       - [Short description] → memory/work-items/slug.md [in progress]
-     Mark it [done] or remove it when the Outcome section is filled in. -->
+<!-- NOT auto-loaded: only the first "Before You Start" row in CLAUDE.md brings this in.
+     The user-level MEMORY.md (~/.claude/projects/...) is a separate, auto-loaded index.
+     Navigational index only, read in full. PUBLIC repo: no key or personal-data detail here. -->
 
 ## Topic Files
 
 | File | When to load | Key insight |
 |------|-------------|-------------|
 | `memory/gotcha-log.md` | Stuck or debugging | Open problem-fix entries + Promoted/Mechanized tables. Resolved ones: `memory/archive/gotcha-log-archive.md` |
-| `memory/hypothesis-log.md` | Before acting on a "probably transient / probably safe" belief | Open positions with the method that would settle them. Dormant (H6, H8) and resolved (incl. H5: #9 git-as-archive **accepted, do not re-raise on size alone**): `memory/archive/hypothesis-log-resolved.md` |
+| `memory/hypothesis-log.md` | Before acting on a "probably transient / probably safe" belief | Open positions with the method that would settle them. Dormant (H6, H7, H8, H10) and resolved (incl. H5: #9 git-as-archive **accepted, do not re-raise on size alone**): `memory/archive/hypothesis-log-resolved.md` |
 | `memory/project_active_decisions.md` | Changing a severity, adding a collector on a shared host, adding a registry entry, building or loosening a guard | Standing decisions + promoted patterns. **`DATASET_MISSING_SEVERITY['entsoe'] = 'critical'` is load-bearing for Augur's training target — do not relax it without telling them** |
 | `memory/project_data_backfill_gaps.md` | Outage recovery, prioritising manual runs | Which collectors can backfill vs lose data permanently. Tool: `scripts/backfill_missed_run.py` |
 | `memory/project_actions_optimization.md` | Adding workflows or scheduled triggers | Account-wide 3k min/month budget, what we cut to fit |
@@ -45,13 +21,12 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-10 savepoint).** On "continue", in order:
-  1. **PR #76 follow-up**: merged 12-10 (`030c0def`), tests green; check the first collection run after it (12-10 slot, crons from 2026-12-10 13:23Z, recent lag 11–15h): `git push` and Pages deploy succeed.
-  2. **Tell Augur** (promised to Jeroen when a session runs; `ListAgents`): `slot-guard` is live, slot 12-09 missed their 03:00Z gate (published 04:21Z), and #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes).
-  3. **H10**: keyed endpoint built (`1445bb88`), inert until Jeroen adds secret `OPENMETEO_API_KEY` (optional).
-  - `/update-drift` was not run on 12-10. Stale remote branches: ask before deleting.
-- **Key rotation: PARKED by Jeroen 2026-12-10, for another session.** The public Pages log exposed the ENTSO-E and Alpha Vantage keys (free, read-only); publishing stopped `7f17aae7`, `gh-pages` deleted, log verified 404 on Pages. When Jeroen picks it up: new keys in GH secrets `ENTSOE_API_KEY`, `ALPHA_VANTAGE_API_KEY` + local `secrets.ini` (never print them); confirm the next run's entsoe and market_proxies collectors, then revoke the old keys.
-- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–7 done 2026-12-10; waits on H10].
+- **NEXT SESSION STARTS HERE (2026-12-10 wrap-up).** On "continue", in order:
+  1. **Keys (Jeroen, parked 12-10)**: remind first; the list is in private auto-memory `exposed-api-keys`, and it grew on 12-10. Never print or detail keys here.
+  2. **First collection run after 12-10** (crons from 13:23Z, recent lag 11–15h): check `git push` + Pages deploy under PR #76's actions (`030c0def`), and that the docs removed 12-10 now 404 on Pages (e.g. `BACKFILL_PLAN.md`).
+  3. **Tell Augur** when a session runs (`ListAgents`): `slot-guard` is live, slot 12-09 missed their 03:00Z gate (published 04:21Z), and #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes).
+  4. **Jeroen decides**: delete stale remote branches (`dev`, `backup-before-cleanup`, `feature/local-forecasting`: fully merged; `fix/entsoe-upstream-nodata-38`, `dependabot/...7abc61ca0f`: 1 unmerged commit each, the latter squash-merged as #76)? Accept late publishes or move EDH wholly off GitHub (#50, #67)? Optional `OPENMETEO_API_KEY` (#58).
+  5. `/update-drift` (not run 12-10).
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
@@ -60,5 +35,5 @@
 - **Harness**: framework agent-ready-projects v1.57.0 (2026-12-08: v1.51–v1.57 already in force via the user-global skills; `savepoint` adopted). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
 - **Feeds**: 20 in the committed baseline <!-- verify: n=$(git show origin/main:data/_shape_signatures.json | python -c "import json,sys; print(len(json.load(sys.stdin)['feeds']))"); echo "committed baseline carries $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md CI/CD row.
-- **Open issues**: 25 on 2026-12-08 <!-- verify: n=$(gh issue list --state open --limit 500 --json number | jq length); echo "open=$n (claim 25 on 2026-12-08)"; [ "$n" -eq 25 ] || exit 1 -->. Auto-alert issues self-close on recovery: #102 (span shortfall: solar_forecast_buurt 15d/16d on the 03:02Z late run of the 12-07 slot) is open. Per-issue narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
+- **Open issues**: `gh issue list`. Auto-alert issues self-close on recovery (#102 span shortfall open since 12-08). Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
 - **Known degraded**: `grid_imbalance` balance_delta synthesised (TenneT endpoint 404 since 2026-06-08). Weekend market staleness fixed by the 96h override (`2fdad76`, #36 closed, H4 resolved).
