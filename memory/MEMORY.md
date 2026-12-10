@@ -45,19 +45,19 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-08 evening handoff).** On "continue", in order:
-  1. **Key rotation, Jeroen does it this session**: the public Pages log exposed the ENTSO-E and Alpha Vantage keys (both free, read-only). Publishing stopped `7f17aae7`; `gh-pages` deleted. Remind Jeroen first thing: new keys go in GH secrets `ENTSOE_API_KEY`, `ALPHA_VANTAGE_API_KEY` + local `secrets.ini` (never print them). Then confirm the next run's entsoe and market_proxies collectors succeed. Also verify `energy_data_fetcher.log` returns 404 on Pages.
-  2. **H12 check** (3 crons + `slot-guard`): run its Method on the slots so far; review-by 12-15. Tell Augur (`ListAgents`, else Jeroen) about the guard AND that #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes). Tell infra if a slot misses (timer decision ~12-14).
-  3. **First run with #79 + the log removal**: confirm the drift step's `field_drift` output and no `*.log` under the deployed site.
-  4. **PR #76** (Dependabot): breaking changes read 2026-12-08, none apply; merge right AFTER a scheduled run publishes, watch the next run's `git push`. Stale remote branches: ask before deleting.
-  5. **H10**: keyed endpoint built (`1445bb88`), inert until Jeroen adds secret `OPENMETEO_API_KEY`.
-  6. **Read-surface pass 7** → `memory/work-items/read-surface-thinning.md` Next action.
+- **NEXT SESSION STARTS HERE (2026-12-10 handoff).** On "continue", in order:
+  1. **PR #76 follow-up**: merged 12-10 (`030c0def`), tests green; check the first collection run after it (13:23Z cron, 12-10 slot): `git push` and Pages deploy succeed.
+  2. **Tell Augur** (`ListAgents`, else Jeroen; no Augur session on 12-10): `slot-guard` is live, slot 12-09 missed their 03:00Z gate (published 04:21Z), and #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes).
+  3. **H10**: keyed endpoint built (`1445bb88`), inert until Jeroen adds secret `OPENMETEO_API_KEY`.
+  4. **Read-surface pass 7** → `memory/work-items/read-surface-thinning.md` Next action.
+  - Stale remote branches: ask before deleting.
+- **Key rotation: PARKED by Jeroen 2026-12-10, for another session.** The public Pages log exposed the ENTSO-E and Alpha Vantage keys (free, read-only); publishing stopped `7f17aae7`, `gh-pages` deleted, log verified 404 on Pages. When Jeroen picks it up: new keys in GH secrets `ENTSOE_API_KEY`, `ALPHA_VANTAGE_API_KEY` + local `secrets.ini` (never print them); confirm the next run's entsoe and market_proxies collectors, then revoke the old keys.
 - Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–6 done 2026-12-08].
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
 
-- **Pipeline**: three crons `23 13` / `47 14` / `11 16` UTC for one daily slot + `workflow_dispatch` (dated now − 13:23), since 2026-12-08 (H12). `slot-guard` skips a scheduled run whose slot `main`'s `data_quality_report.json` already holds complete (`slot_date`, entsoe ≥ 184) or a newer slot. Cron lag 11-24 → 12-08: 2.5–22.5h. Off-host dispatch timer (#67, `edh-dispatch.timer`, sadalsuud) built but DISABLED; Jeroen decides ~12-14. Last failures: 11-20 `44829093119` (H10), 11-17 `44197847187` (#79).
+- **Pipeline**: three crons `23 13` / `47 14` / `11 16` UTC for one daily slot + `workflow_dispatch` (dated now − 13:23), since 2026-12-08 (H12). `slot-guard` skips a scheduled run whose slot `main`'s `data_quality_report.json` already holds complete (`slot_date`, entsoe ≥ 184) or a newer slot. Cron lag 11-24 → 12-08: 2.5–22.5h. Crons lag together, so three buy no more than one (H12 resolved NO, 12-10). Off-host timer rejected for good (#67): EDH runs wholly in GitHub or wholly outside it. Last failures: 11-20 `44829093119` (H10), 11-17 `44197847187` (#79).
 - **Harness**: framework agent-ready-projects v1.57.0 (2026-12-08: v1.51–v1.57 already in force via the user-global skills; `savepoint` adopted). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
 - **Feeds**: 20 in the committed baseline <!-- verify: n=$(git show origin/main:data/_shape_signatures.json | python -c "import json,sys; print(len(json.load(sys.stdin)['feeds']))"); echo "committed baseline carries $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md CI/CD row.
