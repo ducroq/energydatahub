@@ -30,9 +30,12 @@ Two limits of that mapping, both deliberate and neither silent-by-accident:
     2026-08-08. Check `mapped_tests(path)` before trusting a green run on a new file.
 Exit 0 from this hook is never a coverage claim. Run the full suite before committing.
 
-Verify it still works after changing it:
+Verify it still works after changing it. A healthy file exits 0 and prints nothing:
     echo '{"tool_input":{"file_path":"collectors/base.py"}}' | .claude/hooks/verify_edit.py; echo "exit=$?"
-Then break something on purpose and confirm you get exit=2 with the failure on stderr.
+Exit 0 is also what a disabled hook looks like, so confirm a real break gives exit=2 + stderr:
+    cp collectors/base.py /tmp/base.bak && { echo; echo 'not valid python('; } >> collectors/base.py
+    echo '{"tool_input":{"file_path":"collectors/base.py"}}' | .claude/hooks/verify_edit.py; echo "exit=$?"
+    cp /tmp/base.bak collectors/base.py && rm /tmp/base.bak   # always restore
 A hook you have not seen fail is a hook you cannot trust.
 """
 

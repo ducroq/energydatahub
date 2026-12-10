@@ -33,14 +33,6 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 |------|---------|-----------------------------------|----------|--------|
 | 2026-10-28 | Published-dataset lists drift apart silently (c40a53b, #3) | AST of `data_fetcher.main` + workflow YAML; asserts dated save, current copy, sidecar and both workflow lists agree; published ⊆ `quality_datasets` (2 named exemptions) ⊆ `EXPECTED_DATA_TYPE` | `tests/unit/test_published_feed_registries.py` | live (6 ablations red) |
 
-### Re-fetching the window turns an opaque hash flip into a measured cause (2026-09-21)
-`load_forecast` failed the tripwire with only two hashes to show for it. Re-fetching the same window from ENTSO-E a day later, then stripping candidate fields from the live payload and re-hashing, reproduced the exact failing hash and named both causes in ~10 minutes.
-**Lesson**: the sidecar stores hashes, not reasons, but the upstream API still has the window. Reconstruct rather than infer — and a hash that matches byte-exactly is proof, where a plausible story is not. (#48 asks for the tripwire to report this itself.)
-
-### A fake clock that sums sleeps makes concurrent retry tests pass anything (2026-10-05)
-The first storm-replay test advanced one shared fake clock by every `asyncio.sleep`. Twenty-five concurrent locations therefore added their sleeps end to end and "outlasted" a 61 s storm under the OLD 3 s retry budget too. It passed on the pre-fix code, and only the deliberate run against `git show HEAD:` caught it. Rewritten on the real clock with every delay scaled down 100×.
-**Lesson**: a fake clock is sound for ONE task. For concurrent tasks, scale real time instead, and always run a regression test against the unfixed code before trusting it.
-
 ### Turning a checklist into a test inherits the checklist's blind spots (2026-10-28)
 The #85 test first checked the lists the prose checklist named, and missed the one `docs/` actually reads: the copy to `data/<feed>.json`. The shrunk checklist also kept two steps that never existed in the code (`tasks.append`, a `fixed_count` unpack). Both were found by review, not by the test's own ablations, which only removed entries from lists already modelled. When mechanizing prose, trace from the consumer (what `docs/` copies) backwards, not from the prose forwards, and check every surviving prose step against the code.
 
