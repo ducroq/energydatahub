@@ -689,10 +689,7 @@ async def get_Elspot_data(country_code, start_time, end_time):
 
 ## Related Documentation
 
-- [Architecture Improvement Plan](ARCHITECTURE_IMPROVEMENT_PLAN.md)
-- [Phase 1 Completion Summary](PHASE1_COMPLETION_SUMMARY.md)
 - [CI/CD Setup](CI_CD_SETUP.md)
-- [Google Drive Archival](GDRIVE_ARCHIVAL_SETUP.md)
 - [Timezone Helpers](../utils/timezone_helpers.py)
 - [Data Types](../utils/data_types.py)
 

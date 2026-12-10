@@ -15,20 +15,15 @@
 **Position**: failures are environmental. **Counter**: a failure rate called "transient" is how GoogleWeather 401'd for seven months.
 **Method**: tabulate the last 30 scheduled runs by FAILING STEP (*Collect data*, *Assert data quality*, *Schema-drift tripwire*, runner). A non-infrastructure class above ~1 in 10 is a defect: open an issue, do not re-run.
 **Standing conclusion**: the position does not hold. Every failure since 08-14 had a distinct, findable cause; the defect is that each all-or-nothing gate's only lever is withholding all 20 feeds. Remedy chosen 2026-09-04: detect, don't relent (#50 alerting, #53 span check). **Do not rebuild a relent** (measured and declined: `memory/archive/project_session_2026_09_04.md`).
-**Last run**: 2026-11-18. Last 30 scheduled runs (10-19 → 11-17): 1 failure, drift class (1 of 30 = 3%): `load_forecast` NL lost `forecast_error` for the window (kept `load_actual` in some record; hash-verified 2026-12-08), which is #79, cause known (run `44197847187`). 10-28 → 11-17: 20 of 21 published.
-**Review by**: 2026-12-18, same Method; #79 shipped 2026-12-08 (field drift warns), so a #79-shaped day should now publish — count it as published.
-
-### H10 — Open-Meteo 429 storms are shared-runner-IP contention, not our concurrency (#58)
-**Position**: our cap (6) is not the cause; 10-04's storm refused our very first request. **Counter**: storms come with "Too many concurrent requests" and sometimes 5xx; a 6-wide unpaced burst did 429 locally once.
-**Method**: `scripts/probe_openmeteo_concurrency.py` via `.github/workflows/openmeteo-probe.yml` plus a local run close in time; both-clean is INCONCLUSIVE. Never dispatch while a collection run is in flight.
-**Cost, reviewed 2026-10-28**: after the 10-05 429 budget (`a1a944e`), 22 of 22 scheduled runs from 10-06 to 10-27 published (10-05's own run failed on the unrelated late-cron day roll, fixed `bb39beb`). 9 logged a `rate-limited (retry` line; one real storm (10-13 `38466658651`: 68 rejections, 31 retries) lost 1 of 11 `demand_weather_forecast` locations (`Utrecht_NL`) and still published. Cause unsettled; cost now low. If storms block publishes again, lowering the cap is the next lever.
-**Review by**: 2026-11-28. **Trigger fired 2026-11-20** (`44829093119`): every location got 429 `"Daily API request limit exceeded"` — a DAILY QUOTA message, not "too many concurrent". 3 weather feeds empty → critical-feed removal → drift gate blocked the publish. Our ~6-wide burst cannot spend a daily quota at 22:28Z; this favours the shared-IP position. **Decided 2026-12-08 (Jeroen): keyed endpoint.** Built: `forecast_request()` in `collectors/_openmeteo_shared.py` switches to `customer-api.open-meteo.com` when secret `OPENMETEO_API_KEY` is set; inert until Jeroen buys a subscription and adds the secret. Then: settle H10 by the next quota-429 storm not recurring.
+**Last run**: 2026-12-10. 29 collecting runs (11-10 → 12-10): 2 failures (7%), both with known causes: `44197847187` (#79, shipped 12-08) and `44829093119` (Open-Meteo quota, H10). Every run since 11-20 published.
+**Review by**: 2027-01-10, same Method.
 
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)
 
 - **H6** — `MEMBER_MAPPED_FEEDS` + member homogeneity suffices for member drift (#44). **Reopens when a new per-location feed is added.**
 - **H8** — merging all timestamp-map records ends the sampled-record false-positive class. **Reopens when #49 is built.**
 - **H7** — the diagnostic-key exemption applies across the tripwire (#45). Mechanism live (60/60 window records blind, 2026-12-08), never exercised: no `grid_imbalance` wobble in the window. **Reopens on the next `grid_imbalance` diagnostic-key flip.**
+- **H10** — Open-Meteo 429 storms are shared-runner-IP contention (#58). Favoured by the 11-20 daily-quota 429; keyed endpoint built (`1445bb88`), inert. **Reopens when `OPENMETEO_API_KEY` is set, or a storm blocks another publish.**
 
 Dated reviews behind H2, H7 and H10: `memory/archive/hypothesis-history-2026-10-28.md`.
 

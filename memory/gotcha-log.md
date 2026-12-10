@@ -32,6 +32,7 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 | Date | Finding | Check (what it greps/parses/runs) | Lands in | Status |
 |------|---------|-----------------------------------|----------|--------|
 | 2026-10-28 | Published-dataset lists drift apart silently (c40a53b, #3) | AST of `data_fetcher.main` + workflow YAML; asserts dated save, current copy, sidecar and both workflow lists agree; published ⊆ `quality_datasets` (2 named exemptions) ⊆ `EXPECTED_DATA_TYPE` | `tests/unit/test_published_feed_registries.py` | live (6 ablations red) |
+| 2026-12-10 | Files not meant to be public reached `docs/` (x3) | every tracked `docs/` file is a feed JSON or on an explicit list; no key-shaped string in any tracked `.md` | `tests/unit/test_publish_root.py` | live (ablated red) |
 
 ### Turning a checklist into a test inherits the checklist's blind spots (2026-10-28)
 The #85 test first checked the lists the prose checklist named, and missed the one `docs/` actually reads: the copy to `data/<feed>.json`. The shrunk checklist also kept two steps that never existed in the code (`tasks.append`, a `fixed_count` unpack). Both were found by review, not by the test's own ablations, which only removed entries from lists already modelled. When mechanizing prose, trace from the consumer (what `docs/` copies) backwards, not from the prose forwards, and check every surviving prose step against the code.
@@ -39,3 +40,7 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 ### Peer sessions acted on a decision before it was final (2026-12-08)
 **Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated".
 **Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message.
+
+### `docs/` published files nobody meant to publish (2026-12-10) [x3]
+**Problem**: the 12-08 leak was fixed for the one file it named; the rest of the publish root was not checked, and two more such files were found two days later.
+**Fix**: when one file leaks, audit the whole directory it leaked through. Mechanized: `tests/unit/test_publish_root.py`. Also check `gh api repos/{owner}/{repo}/secret-scanning/alerts`.

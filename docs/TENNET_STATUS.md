@@ -1,7 +1,9 @@
 # TenneT Grid Imbalance Collector - Status
 
 **Last Updated:** 2025-11-17
-**Status:** ✅ **FULLY OPERATIONAL**
+> **Degraded since 2026-06-08:** the `balance_delta` endpoint returns 404; `grid_imbalance` publishes a synthesised `balance_delta`. The text below is from 2025-11.
+
+**Status (2025-11):** ✅ **FULLY OPERATIONAL**
 **Session:** TenneT Collector - Production Deployment Complete
 
 ---
