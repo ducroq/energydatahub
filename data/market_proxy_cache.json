@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-09T01:11:23.683098+01:00",
+  "cached_at": "2026-12-10T05:18:28.309357+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -19,28 +19,27 @@
     },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 74.51,
-      "date": "2026-12-07",
-      "open": 77.71,
-      "high": 77.71,
-      "low": 74.51,
-      "volume": 250,
-      "prev_close": 80.2,
-      "change_pct": -7.1,
+      "price": 76.61,
+      "date": "2026-12-09",
+      "open": 76.71,
+      "high": 76.71,
+      "low": 75.85,
+      "volume": 37,
+      "prev_close": 79.44,
+      "change_pct": -3.56,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
       "name": "Dutch TTF Natural Gas Futures",
       "note": "Primary European natural gas price benchmark, traded on ICE",
       "currency": "EUR",
-      "price_lag1": 80.2,
-      "price_lag2": 81.45,
-      "price_lag7": 87.3,
-      "mean_7d": 82.35,
-      "volatility_7d": 3.94,
+      "price_lag1": 79.44,
+      "price_lag2": 74.51,
+      "price_lag7": 85.83,
+      "mean_7d": 80.5,
+      "volatility_7d": 4.02,
       "trend_7d": "down",
       "history": {
-        "2026-11-03": 91.6,
         "2026-11-04": 88.08,
         "2026-11-05": 90.68,
         "2026-11-06": 85.59,
@@ -63,20 +62,22 @@
         "2026-12-02": 87.53,
         "2026-12-03": 81.45,
         "2026-12-04": 80.2,
-        "2026-12-07": 74.51
+        "2026-12-07": 74.51,
+        "2026-12-08": 79.44,
+        "2026-12-09": 76.61
       }
     },
     "gas": {
       "ticker": "UNG",
-      "price": 10.1,
-      "date": "2026-12-08",
-      "open": 10.02,
-      "high": 10.27,
-      "low": 10.02,
-      "volume": 21235754,
-      "prev_close": 9.81,
-      "change": 0.29,
-      "change_pct": 2.96,
+      "price": 10.36,
+      "date": "2026-12-09",
+      "open": 10.19,
+      "high": 10.38,
+      "low": 10.06,
+      "volume": 23759558,
+      "prev_close": 10.1,
+      "change": 0.26,
+      "change_pct": 2.57,
       "source": "alpha_vantage",
       "description": "Natural Gas proxy (US benchmark, correlates with EU)",
       "units": "USD/share",
@@ -84,5 +85,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "719b0bc6579341d6906d24b4a3ba6b315abd7db09c996fccb1c85d27eab2b43b"
+  "signature": "fc7f348749217afd9a8942b1364d510c1d2fee43ddb0917f3ee96fe5542d82d8"
 }
