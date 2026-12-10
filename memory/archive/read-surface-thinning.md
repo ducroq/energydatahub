@@ -46,7 +46,7 @@ Open hypotheses thinned: `memory/hypothesis-log.md` 24,013 → ~3.7k chars, date
 
 **Pass 7, 2026-12-10:** hook break/restore recipe moved from CLAUDE.md into the hook's docstring (CLAUDE.md 12,483 → 12,016 chars); 09-21 and 10-05 gotchas promoted to `project_active_decisions.md` § guards, verbatim in the gotcha archive.
 
-**Next action**: `memory/hypothesis-log.md` H2/H10 `Last run`/`Cost` paragraphs → archive once H10 settles. Nothing else planned.
+**Pass 8, 2026-12-10:** H10 → dormant, H2 review thinned, MEMORY.md header comment cut, hand-kept issue count retired, 13 obsolete files removed from `docs/`.
 
 ## Decisions
 

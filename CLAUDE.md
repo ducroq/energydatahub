@@ -77,7 +77,8 @@ scripts/
   probe_*.py                 # One-shot diagnostics; probe_openmeteo_concurrency.py goes with H10
 data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls)
-docs/                        # GitHub Pages PUBLISH ROOT — served verbatim. No internal notes here.
+docs/                        # GitHub Pages PUBLISH ROOT — served verbatim. No internal notes here;
+                             # a new file must be listed in tests/unit/test_publish_root.py
 storage/                     # UNWIRED Google Drive archiver — nothing imports it; do not assume it works
 legacy/                      # Retired code kept for cold revert
 memory/                      # Tracked agent memory; archive/ is not read by default
@@ -147,5 +148,5 @@ Imperative mood, concise. Examples from history:
 - Handoff lives in: this repo's git
 - Commit route: direct
 - Blocking checks: none
-- Preserve: the "Read-surface thinning" and "Present-empty guard rollout" work-item lines
+- Preserve: the "Present-empty guard rollout" work-item line
 - Mandatory steps: none

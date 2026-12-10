@@ -96,5 +96,5 @@ Downstream consumers (ML models, dashboards) resample to their required resoluti
 
 ## References
 
-- Student project report (BDSD Minor, Jan 2026) — see `docs/STUDENT_PROJECT_REPORT_ANALYSIS.md`
+- Student project report (BDSD Minor, Jan 2026)
 - ENTSO-E 15-min transition announcement (Oct 2025)
