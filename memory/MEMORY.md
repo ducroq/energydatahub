@@ -49,10 +49,9 @@
   1. **PR #76 follow-up**: merged 12-10 (`030c0def`), tests green; check the first collection run after it (13:23Z cron, 12-10 slot): `git push` and Pages deploy succeed.
   2. **Tell Augur** (`ListAgents`, else Jeroen; no Augur session on 12-10): `slot-guard` is live, slot 12-09 missed their 03:00Z gate (published 04:21Z), and #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes).
   3. **H10**: keyed endpoint built (`1445bb88`), inert until Jeroen adds secret `OPENMETEO_API_KEY`.
-  4. **Read-surface pass 7** → `memory/work-items/read-surface-thinning.md` Next action.
   - Stale remote branches: ask before deleting.
 - **Key rotation: PARKED by Jeroen 2026-12-10, for another session.** The public Pages log exposed the ENTSO-E and Alpha Vantage keys (free, read-only); publishing stopped `7f17aae7`, `gh-pages` deleted, log verified 404 on Pages. When Jeroen picks it up: new keys in GH secrets `ENTSOE_API_KEY`, `ALPHA_VANTAGE_API_KEY` + local `secrets.ini` (never print them); confirm the next run's entsoe and market_proxies collectors, then revoke the old keys.
-- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–6 done 2026-12-08].
+- Read-surface thinning → `memory/work-items/read-surface-thinning.md` [in progress; passes 1–7 done 2026-12-10; waits on H10].
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State

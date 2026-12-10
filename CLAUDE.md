@@ -129,13 +129,7 @@ venv/bin/python scripts/detect_schema_drift.py --previous-ref HEAD --warn-only
 # than none (#74). To recover a failed publish, wait for the scheduled run.
 gh workflow run "Collect and Publish Data"
 
-# Exercise the verification hook. A healthy file exits 0 and prints nothing — that is the pass:
-echo '{"tool_input":{"file_path":"collectors/base.py"}}' | .claude/hooks/verify_edit.py; echo $?
-
-# Then confirm it still FAILS on a real break (exit 2 + stderr) — exit 0 is also what a disabled hook looks like:
-cp collectors/base.py /tmp/base.bak && printf '\nnot valid python(\n' >> collectors/base.py
-echo '{"tool_input":{"file_path":"collectors/base.py"}}' | .claude/hooks/verify_edit.py; echo $?
-cp /tmp/base.bak collectors/base.py && rm /tmp/base.bak   # always restore
+# Exercise the verification hook, pass AND fail: recipe in the docstring of .claude/hooks/verify_edit.py
 
 # Re-derive the user-global skills after pulling agent-ready-projects
 cd ~/repos/agent-ready-projects && ./scripts/install-global-skills.sh --check ~/repos
