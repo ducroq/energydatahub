@@ -1,12 +1,10 @@
 {
-  "slot_date": "2026-12-10",
-  "timestamp": "2026-12-11T06:43:32.515190+00:00",
+  "slot_date": "2026-12-11",
+  "timestamp": "2026-12-11T18:32:40.350814+00:00",
   "overall_status": "warning",
-  "total_issues": 2,
-  "datasets_collected": 23,
-  "datasets_missing": [
-    "air_quality_buurt"
-  ],
+  "total_issues": 1,
+  "datasets_collected": 24,
+  "datasets_missing": [],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -64,7 +62,7 @@
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 1302,
+      "data_points": 1440,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -73,37 +71,29 @@
       "dataset_name": "weather_forecast_buurt",
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
-      "status": "warning",
-      "data_points": 361,
+      "status": "info",
+      "data_points": 768,
       "checks_passed": 5,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "location_completeness",
-          "severity": "warning",
-          "message": "1 of 2 location(s) returned no data after retries: Elsweide_Arnhem_NL",
-          "details": {
-            "requested": [
-              "Elsweide_Arnhem_NL",
-              "Elderveld_Arnhem_NL"
-            ],
-            "delivered": [
-              "Elderveld_Arnhem_NL"
-            ],
-            "missing": [
-              "Elsweide_Arnhem_NL"
-            ]
-          }
-        }
-      ]
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "solar_forecast_buurt",
       "data_type": "solar",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 704,
+      "data_points": 728,
       "checks_passed": 5,
+      "checks_failed": 0,
+      "issues": []
+    },
+    {
+      "dataset_name": "air_quality_buurt",
+      "data_type": "air",
+      "source": "Luchtmeetnet API",
+      "status": "info",
+      "data_points": 48,
+      "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
     },
@@ -161,7 +151,7 @@
       "data_type": "offshore_wind",
       "source": "Open-Meteo API (free) - ICON/GFS global models",
       "status": "info",
-      "data_points": 1953,
+      "data_points": 2160,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -191,7 +181,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 124,
+      "data_points": 76,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -221,7 +211,7 @@
       "data_type": "energy_production",
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
-      "data_points": 570,
+      "data_points": 510,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -231,7 +221,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 26,
+      "data_points": 27,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -241,7 +231,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 138,
+      "data_points": 139,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
