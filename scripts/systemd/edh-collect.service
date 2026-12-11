@@ -8,7 +8,7 @@ OnFailure=edh-collect-alert.service
 Type=oneshot
 User=jeroen
 Group=jeroen
-ExecStart=/usr/bin/bash /home/jeroen/local_dev/edh-collector/scripts/run_collection.sh
+ExecStart=/usr/bin/bash /home/jeroen/.local/share/edh-collector/bin/run_collection.sh
 # Longer than the script's own 45 min collection timeout plus pushes.
 TimeoutStartSec=90min
 Nice=10
