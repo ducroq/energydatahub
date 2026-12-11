@@ -41,6 +41,6 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 **Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated".
 **Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message.
 
-### `docs/` published files nobody meant to publish (2026-12-10) [x3]
-**Problem**: the 12-08 leak was fixed for the one file it named; the rest of the publish root was not checked, and two more such files were found two days later.
-**Fix**: when one file leaks, audit the whole directory it leaked through. Mechanized: `tests/unit/test_publish_root.py`. Also check `gh api repos/{owner}/{repo}/secret-scanning/alerts`.
+### Moving a job leaves its self-closing alarms behind (2026-12-11)
+**Problem**: collection moved to sadalsuud, but `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml`. #102 says it closes itself; it no longer can, and Augur's gate polled `publish-failure` (being retired, augur#49).
+**Fix**: when a job moves, list what its old home opened, closed or deployed (issues, Pages, webhooks), and what reads each, before switching.

@@ -161,3 +161,10 @@ Nothing else here needs revisiting. If a future audit surfaces repo size again w
 
 **Last run**: 2026-11-18. Last 30 scheduled runs (10-19 → 11-17): 1 failure, drift class (1 of 30 = 3%): `load_forecast` NL lost `forecast_error` for the window (kept `load_actual` in some record; hash-verified 2026-12-08), which is #79, cause known (run `44197847187`). 10-28 → 11-17: 20 of 21 published.
 **Review by**: 2026-12-18, same Method; #79 shipped 2026-12-08 (field drift warns), so a #79-shaped day should now publish — count it as published.
+
+### H2 — [RESOLVED 2026-12-11 — position does not hold; the runs it counted ended with the move to sadalsuud, successor H13] Daily-run failures are transient upstream/runner faults, not defects
+**Position**: failures are environmental. **Counter**: a failure rate called "transient" is how GoogleWeather 401'd for seven months.
+**Method**: tabulate the last 30 scheduled runs by FAILING STEP (*Collect data*, *Assert data quality*, *Schema-drift tripwire*, runner). A non-infrastructure class above ~1 in 10 is a defect: open an issue, do not re-run.
+**Standing conclusion**: the position does not hold. Every failure since 08-14 had a distinct, findable cause; the defect is that each all-or-nothing gate's only lever is withholding all 20 feeds. Remedy chosen 2026-09-04: detect, don't relent (#50 alerting, #53 span check). **Do not rebuild a relent** (measured and declined: `memory/archive/project_session_2026_09_04.md`).
+**Last run**: 2026-12-10. 29 collecting runs (11-10 → 12-10): 2 failures (7%), both with known causes: `44197847187` (#79, shipped 12-08) and `44829093119` (Open-Meteo quota, H10). Every run since 11-20 published.
+**Review by**: 2027-01-10, same Method.

@@ -415,3 +415,7 @@ GitHub starts the scheduled cron hours late. 10-05: 22:16Z = past Amsterdam midn
 ### A fake clock that sums sleeps makes concurrent retry tests pass anything (2026-10-05)
 The first storm-replay test advanced one shared fake clock by every `asyncio.sleep`. Twenty-five concurrent locations therefore added their sleeps end to end and "outlasted" a 61 s storm under the OLD 3 s retry budget too. It passed on the pre-fix code, and only the deliberate run against `git show HEAD:` caught it. Rewritten on the real clock with every delay scaled down 100×.
 **Lesson**: a fake clock is sound for ONE task. For concurrent tasks, scale real time instead, and always run a regression test against the unfixed code before trusting it.
+
+### `docs/` published files nobody meant to publish (2026-12-10) [x3] [RESOLVED]
+**Problem**: the 12-08 leak was fixed for the one file it named; the rest of the publish root was not checked, and two more such files were found two days later.
+**Fix**: when one file leaks, audit the whole directory it leaked through. Mechanized: `tests/unit/test_publish_root.py`. Also check `gh api repos/{owner}/{repo}/secret-scanning/alerts`.
