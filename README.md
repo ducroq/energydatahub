@@ -12,7 +12,6 @@ A robust Python-based system for collecting, processing, and publishing energy p
 - **Calendar Features**: DST-aware holiday/working-day features for NL/DE/BE/FR (electricity demand prediction)
 - **Secure Publishing**: AES-CBC encryption with HMAC-SHA256 for all published data
 - **Automated Workflows**: a systemd timer on sadalsuud collects and publishes daily at 19:30 Dutch time (`scripts/run_collection.sh`)
-- **High Test Coverage**: 49% code coverage with comprehensive unit and integration tests
 - **Production Ready**: Circuit breaker pattern prevents API overload, caching optimizes performance
 
 ## 🌐 Architecture
@@ -66,17 +65,14 @@ A robust Python-based system for collecting, processing, and publishing energy p
 
 ## 📊 Published Data Endpoints
 
-Encrypted data is automatically published to GitHub Pages daily:
+Encrypted data is committed to `docs/` daily. GitHub Pages is no longer refreshed by the daily run, so read the raw files:
 
-- **Energy Price Forecast**: https://ducroq.github.io/energydatahub/energy_price_forecast.json
-- **Weather Forecast**: https://ducroq.github.io/energydatahub/weather_forecast.json
-- **Weather Forecast (Multi-Location)**: https://ducroq.github.io/energydatahub/weather_forecast_multi_location.json
+- **Energy Price Forecast**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/energy_price_forecast.json
+- **Weather Forecast (Multi-Location)**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/weather_forecast_multi_location.json
   - Comprehensive weather data for 100+ locations across the Netherlands
   - Powered by Google Weather API
   - Includes temperature, precipitation, wind, and hourly forecasts
-- **Sun Forecast**: https://ducroq.github.io/energydatahub/sun_forecast.json
-- **Air Quality Data**: https://ducroq.github.io/energydatahub/air_history.json
-- **Grid Imbalance Data**: https://ducroq.github.io/energydatahub/grid_imbalance.json
+- **Grid Imbalance Data**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/grid_imbalance.json
   - Real-time Dutch grid system imbalance from TenneT TSO
   - 15-minute resolution (PTU - Programme Time Unit)
   - Includes imbalance price, balance delta, and grid direction
@@ -85,7 +81,7 @@ Encrypted data is automatically published to GitHub Pages daily:
 
 - **Collection Frequency**: Daily at 19:30 Dutch time on sadalsuud, retried through the night
 - **Encryption**: All data encrypted before publishing
-- **Publishing**: Current data endpoints updated on GitHub Pages
+- **Publishing**: committed to `docs/` on `main`
 
 ### Data Format
 
@@ -156,7 +152,7 @@ Encrypted data is automatically published to GitHub Pages daily:
 
 ### GitHub Actions Setup
 
-For automated daily collection, configure these repository secrets:
+For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_CD_SETUP.md`), configure these repository secrets:
 
 #### Required Secrets:
 - `PAT`: GitHub Personal Access Token (repo scope)
@@ -276,13 +272,6 @@ export METEO_API_KEY="your_api_key"
 - **Graceful Degradation**: System continues with partial data on collector failures
 - **Metrics Tracking**: Success rates, error logging, performance monitoring
 
-### Test Coverage
-
-- **Overall**: 61% code coverage
-- **Base Collector**: 94% coverage
-- **Utils**: 75-91% coverage
-- **605 tests**: Unit, integration, and failure scenario tests
-
 ## 🔗 Related Projects
 
 ### Energy Data Dashboard
@@ -302,7 +291,7 @@ Visual interface for the collected data:
 ```
 energyDataHub (This Repo)
     ↓ (Daily, 19:30 Dutch time)
-GitHub Pages (Encrypted JSON)
+docs/ on main (Encrypted JSON)
     ↓ (Webhook trigger)
 energyDataDashboard
     ↓ (Build process)
@@ -324,11 +313,6 @@ End Users (Interactive Dashboard)
    - Prevents retry storms
    - Auto-recovery after timeout
    - Configurable thresholds
-
-3. **Comprehensive Testing**
-   - 49% code coverage achieved
-   - Failure scenario validation
-   - Integration test suite
 
 ## 🤝 Contributing
 
@@ -390,27 +374,6 @@ python -c "from collectors import EpexCollector; c = EpexCollector(); print(c.ge
 ## 🏆 Project Status
 
 ✅ **Production Ready** - Active development and maintenance
-
-**Latest Updates:**
-- ✅ TenneT resilience: split try-block keeps `settlement_prices` flowing when `balance_delta` endpoint is down; `balance_delta_status` metadata stamp distinguishes synthesised flat-line from real balanced grid; schema v2.4 (Jun 2026)
-- ✅ Schema-drift tripwire: structural fingerprint diffing per CI run; catches silent shape changes that ship without a `CURRENT_SCHEMA_VERSION` bump (issue #27, Jun 2026)
-- ✅ Per-feed validation: SOLAR_FIELD_RANGES, LOAD_FIELD_RANGES, HYDRO_RESERVOIR_FIELD_RANGES derived from 3 months observed data; eliminates dawn/dusk false-positive noise on solar feeds (issue #28, Jun 2026)
-- ✅ Nordic hydro reservoirs: ENTSO-E A72 weekly cadence for NO+SE, leading indicator for NL import prices via NorNed (issue #3, Jun 2026)
-- ✅ Data Quality: FMEA-based validation framework with per-run quality reports (Mar 2026)
-- ✅ Schema Registry: Versioned schemas (v2.4) with backward-compatible migration (Mar 2026, refined through Jun 2026)
-- ✅ Calendar Features: DST-aware holiday/season features for NL/DE/BE/FR (Mar 2026)
-- ✅ Collector Fixes: EnergyZero hour-00 fix, MeteoServer sentinel value handling (Mar 2026)
-- ✅ Offshore Wind: Open-Meteo collector for actual offshore coordinates (Dec 2025)
-- ✅ Phase 6: Performance optimizations and test coverage (61%)
-- ✅ Phase 5: 16+ collectors with ENTSO-E, Open-Meteo, NED.nl integration
-- ✅ Phase 4: BaseCollector architecture with retry/circuit breaker
-- ✅ Phase 3: CI/CD pipeline with automated testing
-
-**Roadmap:**
-- 🔄 REST API layer for third-party integrations
-- 🔄 Mobile app support
-- 🔄 Advanced ML predictions
-- 🔄 MQTT broker for IoT devices
 
 ---
 

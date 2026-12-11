@@ -3,7 +3,8 @@ name: Collect and Publish Data
 # Emergency route only since 2026-12-11: the daily collection runs on sadalsuud
 # (scripts/run_collection.sh, edh-collect.timer), because GitHub started the crons
 # up to 17 hours late. Do not add a schedule back: two schedulers would race.
-# Dispatch by hand only when sadalsuud is down, and after 18:30 Dutch time.
+# Dispatch by hand only when sadalsuud is down, and not between 13:23 UTC and 18:30
+# Dutch time: that publishes short. In the morning it collects last evening's slot.
 on:
   workflow_dispatch:  # Allows manual triggering
 

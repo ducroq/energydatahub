@@ -24,6 +24,8 @@ Read before changing severities, adding a collector against a shared host, addin
 - OpenMeteo `OPENMETEO_SEMAPHORE_CAP` = collector count (not lower) — empirically required to avoid the CDN per-source cooldown hitting late-scheduled collectors. See `collectors/_openmeteo_shared.py` docstring.
 - **Multi-collector concurrent upstream pattern** (6 incidents): a new collector on a host other collectors already hit should assume per-source rate limits, CDN cooldowns, and "no data" 4xx that look transient. Prescription: (1) shared semaphore cap ≥ collector count, (2) per-location retry with exponential backoff, (3) `raise_if_permanent` for 422/400/401/403/404 — any permanent exit from `_fetch_raw_data` MUST raise `NonRetryableError`, never plain `Exception`/`ValueError`, or the outer retry loop catches it, (4) pass `host_breaker_key`, and classify "answered fine, no rows" as non-host or a healthy source trips the breaker.
 
+- GitHub Actions minutes are one 3,000/month budget for the whole account: check it before adding a workflow or schedule. Data-only pushes skip `test.yml` for that reason.
+
 ## Building and trusting guards
 
 - **Parallel hard-coded registries**: two or more lists keyed on the same identifier (any language/format) → when adding the third item, collapse them OR add a test asserting they match. The publish lists have that test: `tests/unit/test_published_feed_registries.py`.
