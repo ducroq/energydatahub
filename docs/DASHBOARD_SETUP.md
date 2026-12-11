@@ -20,7 +20,7 @@ The Energy Dashboard is a live web application that displays energy price foreca
 ### Key Components
 
 1. **energyDataHub** (this repository)
-   - Collects data from 7+ APIs daily (scheduled 13:23 UTC)
+   - Collects data from 7+ APIs daily (19:30 Dutch time)
    - Encrypts and publishes to GitHub Pages
    - Triggers dashboard rebuild via webhook
 
@@ -37,7 +37,7 @@ The Energy Dashboard is a live web application that displays energy price foreca
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  1. energyDataHub GitHub Actions (13:23 UTC daily)          │
+│  1. energyDataHub on sadalsuud (19:30 Dutch time daily)     │
 │     - Collects 48-hour forecast (full today + full tomorrow)│
 │     - Encrypts with AES-256-CBC                             │
 │     - Publishes to GitHub Pages                             │
@@ -76,7 +76,7 @@ The Energy Dashboard is a live web application that displays energy price foreca
 - **URL**: https://energy.jeroenveen.nl
 - **Hosted on**: Netlify
 - **Repository**: https://github.com/ducroq/energyDataDashboard
-- **Auto-updates**: Daily, scheduled 13:23 UTC (via webhook)
+- **Auto-updates**: Daily, 19:30 Dutch time (via webhook)
 
 ### Data Source (Backend)
 - **URL**: https://ducroq.github.io/energydatahub/
@@ -96,7 +96,7 @@ The Energy Dashboard is a live web application that displays energy price foreca
 The dashboard automatically updates daily through a webhook system:
 
 1. **energyDataHub workflow runs** (`.github/workflows/collect-data.yml`)
-   - Scheduled: Daily, scheduled 13:23 UTC
+   - Scheduled: Daily, 19:30 Dutch time
    - Can also be triggered manually
 
 2. **Workflow publishes data** to GitHub Pages
@@ -176,7 +176,7 @@ gh workflow run "collect-data.yml"
 **Solution**:
 1. Check when energyDataHub last ran:
    - Go to https://github.com/ducroq/energydatahub/actions
-   - Should run daily (scheduled 13:23 UTC)
+   - Should run daily (19:30 Dutch time)
 2. Clear cache: **Trigger deploy** → **Clear cache and deploy site**
 
 ### Webhook Not Triggering

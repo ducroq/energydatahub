@@ -108,8 +108,11 @@ python -m pytest -m timezone
 
 ## Continuous Deployment
 
-### Current Workflow (`.github/workflows/collect-data.yml`)
-- Scheduled daily at 13:23, 14:47 and 16:11 UTC for one slot (GitHub starts crons hours late; the first to start publishes), or manual `workflow_dispatch`
+### Daily collection: sadalsuud (since 2026-12-11)
+`scripts/run_collection.sh`, started by `edh-collect.timer` at 19:30 Dutch time with retries through the night; its header holds the rules. Units are in `scripts/systemd/`. After changing `run_collection.sh`, `collection_alert.sh` or a unit, install the copy again (see `scripts/systemd/README.md`). It does not deploy GitHub Pages: read `raw.githubusercontent.com/ducroq/energydatahub/main/docs/` instead.
+
+### Emergency workflow (`.github/workflows/collect-data.yml`)
+- Manual `workflow_dispatch` only, for when sadalsuud is down
 - A `slot-guard` job derives the slot date; a scheduled run skips when `data/data_quality_report.json` on `main` already holds a complete publish of that `slot_date` (entsoe ≥ 184 points)
 - Collects energy and weather data
 - Publishes the encrypted JSON to GitHub Pages

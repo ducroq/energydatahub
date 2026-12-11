@@ -8,8 +8,8 @@ This document provides a comprehensive overview of all data collected by the Ene
 ## Current Data Collection
 
 ### Collection Schedule
-- **Frequency**: Daily, scheduled 13:23 UTC (GitHub often starts it hours late)
-- **Method**: GitHub Actions workflow
+- **Frequency**: Daily at 19:30 Dutch time on sadalsuud, retried through the night
+- **Method**: systemd timer on sadalsuud (`scripts/run_collection.sh`)
 - **Storage**: Timestamped JSON files + latest version for GitHub Pages
 
 ---
