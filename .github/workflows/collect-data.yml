@@ -1,19 +1,10 @@
 name: Collect and Publish Data
 
+# Emergency route only since 2026-12-11: the daily collection runs on sadalsuud
+# (scripts/run_collection.sh, edh-collect.timer), because GitHub started the crons
+# up to 17 hours late. Do not add a schedule back: two schedulers would race.
+# Dispatch by hand only when sadalsuud is down, and after 18:30 Dutch time.
 on:
-  schedule:
-    # GitHub runs scheduled workflows best-effort and starts these hours late
-    # (Nov-Dec 2026: 2.5-11h; the 12-07 slot ran 03:02Z on 12-08 and Augur's
-    # gate had given up at 03:00Z). Three independent crons for ONE daily slot:
-    # whichever starts first publishes, and slot-guard makes the others skip.
-    # All after the ~12:00 UTC day-ahead clear, all off the top of the hour
-    # (the most congested slot in GitHub's queue). Each line's slot date is
-    # derived from its own expression (single numeric minute and hour only;
-    # anything else fails the run). Chosen over an off-host dispatch timer
-    # (#67) on 2026-12-08: nothing new to host; revisit if all three lag.
-    - cron: '23 13 * * *'  # 13:23 UTC
-    - cron: '47 14 * * *'  # 14:47 UTC
-    - cron: '11 16 * * *'  # 16:11 UTC
   workflow_dispatch:  # Allows manual triggering
 
 # Serialize Pages deployments so a retrying deploy never races a later run.
