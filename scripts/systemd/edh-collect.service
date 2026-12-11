@@ -1,0 +1,16 @@
+[Unit]
+Description=EDH energy data collection and publish
+Wants=network-online.target
+After=network-online.target
+OnFailure=edh-collect-alert.service
+
+[Service]
+Type=oneshot
+User=jeroen
+Group=jeroen
+ExecStart=/usr/bin/bash /home/jeroen/local_dev/edh-collector/scripts/run_collection.sh
+# Longer than the script's own 45 min collection timeout plus pushes.
+TimeoutStartSec=90min
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=4G

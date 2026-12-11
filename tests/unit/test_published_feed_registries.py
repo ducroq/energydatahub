@@ -150,6 +150,8 @@ def test_publish_lists_agree():
         'data_fetcher published_feeds sidecar': _published_feed_stems(main),
         'workflow: Verify expected output files': _expected_output_stems(),
         'workflow: Prepare docs folder': _docs_copy_stems(),
+        'scripts/published_feeds.txt (sadalsuud)': set(
+            (ROOT / 'scripts' / 'published_feeds.txt').read_text().split()),
     }
     # Denominator first: an empty parse would otherwise agree with an empty parse.
     # A floor, not today's count, so retiring a feed does not turn this red.
