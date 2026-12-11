@@ -1,0 +1,9 @@
+[Unit]
+Description=Mail if EDH published nothing complete last evening
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash %h/.local/share/edh-watch/watch_collection.sh
+Restart=on-failure
+RestartSec=15min
