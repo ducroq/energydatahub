@@ -21,12 +21,15 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-10 wrap-up).** On "continue", in order:
-  1. **Keys (Jeroen, parked 12-10)**: remind first; the list is in private auto-memory `exposed-api-keys`, and it grew on 12-10. Never print or detail keys here.
-  2. **First collection run after 12-10** (crons from 13:23Z, recent lag 11–15h): check `git push` + Pages deploy under PR #76's actions (`030c0def`), and that the docs removed 12-10 now 404 on Pages (e.g. `BACKFILL_PLAN.md`).
-  3. **Tell Augur** when a session runs (`ListAgents`): `slot-guard` is live, slot 12-09 missed their 03:00Z gate (published 04:21Z), and #79 shipped (a one-zone actuals loss now publishes, tagged; nothing Augur reads changes).
-  4. **Jeroen decides**: delete stale remote branches (`dev`, `backup-before-cleanup`, `feature/local-forecasting`: fully merged; `fix/entsoe-upstream-nodata-38`, `dependabot/...7abc61ca0f`: 1 unmerged commit each, the latter squash-merged as #76)? Accept late publishes or move EDH wholly off GitHub (#50, #67)? Optional `OPENMETEO_API_KEY` (#58).
-  5. `/update-drift` (not run 12-10).
+- **NEXT SESSION STARTS HERE (2026-12-11 savepoint).** On "continue", in order:
+  1. **EDH moves to sadalsuud; the Augur session builds it. WAIT (Jeroen 12-11: "ok, we'll wait").** Worktree `../energydatahub-sadalsuud`, branch `feat/sadalsuud-collection`. Until it lands: do not edit `collect-data.yml` or start a second port (agreed with Augur). At 12-11 10:34Z: not live, unmerged, no active timer, GitHub cron still on. First step: re-check that state.
+     - Rulings: GitHub schedule off on day one, no hybrid, no wait for augur#40 (Jeroen, relayed by Augur 12-11); no GitHub fallback (Jeroen, here, 12-11). Reason: a slot stays collectable 13:23Z → 13:23Z next day, so hourly retries cover all but a near-day outage.
+     - Asked of Augur, no reply yet: hourly retry required, also after a run that started and failed, with capped attempts; ask Jeroen before go-live; say at go-live that no off-host dead-man check exists (not discussed with Jeroen); repoint the two FyE harvest scripts from Pages to raw first (Pages deploys only from `collect-data.yml`); keep the `publish-failure` label working (`wait_for_edh.sh` reads it).
+     - At go-live here: rewrite the CI/CD, architecture and manual-run rows in `CLAUDE.md`; close #67, review #50.
+  2. **Keys**: mostly done 12-11; leftovers in private auto-memory `exposed-api-keys`. Never detail keys here. Check that the first collection run after 12-11 09:30Z collects `entsoe`.
+  3. **Tell Augur** #79 shipped (a one-zone actuals loss now publishes, tagged; nothing they read changes).
+  4. **Jeroen decides**: delete stale remote branches (`dev`, `backup-before-cleanup`, `feature/local-forecasting`: merged; `fix/entsoe-upstream-nodata-38`, `dependabot/...7abc61ca0f`: 1 unmerged commit each, the latter squash-merged as #76)? Optional `OPENMETEO_API_KEY` (#58; the move may remove the need).
+  5. `/update-drift` (not run 12-10 or 12-11).
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
