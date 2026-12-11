@@ -113,7 +113,7 @@ The dashboard automatically updates daily through a webhook system:
 ### Configuration (Already Set Up)
 
 #### GitHub Secret: `NETLIFY_BUILD_HOOK`
-- **Value**: `https://api.netlify.com/build_hooks/6862ddc9a0da969b6e383d94`
+- **Value**: `https://api.netlify.com/build_hooks/<YOUR_HOOK_ID>`
 - **Location**: energydatahub repo → Settings → Secrets and variables → Actions
 - **Set on**: October 26, 2025
 
@@ -193,7 +193,7 @@ gh workflow run "collect-data.yml"
 
 2. If missing, recreate it:
    ```bash
-   echo "https://api.netlify.com/build_hooks/6862ddc9a0da969b6e383d94" | gh secret set NETLIFY_BUILD_HOOK -R ducroq/energydatahub
+   echo "https://api.netlify.com/build_hooks/<YOUR_HOOK_ID>" | gh secret set NETLIFY_BUILD_HOOK -R ducroq/energydatahub
    ```
 
 3. Verify workflow has the trigger step:
@@ -405,7 +405,7 @@ npm run dev
 
 ### Webhook URL
 ```
-https://api.netlify.com/build_hooks/6862ddc9a0da969b6e383d94
+https://api.netlify.com/build_hooks/<YOUR_HOOK_ID>
 ```
 
 ---

@@ -1,0 +1,9 @@
+[Unit]
+Description=Mail that EDH's collection failed
+
+[Service]
+Type=oneshot
+User=jeroen
+Group=jeroen
+ExecStart=/usr/bin/bash /home/jeroen/local_dev/edh-collector/scripts/collection_alert.sh
+TimeoutStartSec=120
