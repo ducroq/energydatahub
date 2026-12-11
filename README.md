@@ -162,10 +162,6 @@ For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_C
 - `OPENWEATHER_API_KEY`: OpenWeather API key
 - `METEO_API_KEY`: MeteoServer API key
 
-#### Optional (for Google Drive archival):
-- `GDRIVE_SERVICE_ACCOUNT_JSON`: Service account credentials
-- `GDRIVE_ROOT_FOLDER_ID`: Target folder ID for backups
-
 ### Running Tests
 
 ```bash
