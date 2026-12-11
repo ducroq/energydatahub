@@ -1,11 +1,12 @@
 [Unit]
-Description=Run EDH collection hourly; the script exits at once when the slot is done
+Description=EDH collection at 19:30 Dutch time, with retries; done slots exit at once
 
 [Timer]
-# The day's slot opens at 14:30 Dutch time (the day-ahead auction clears about
-# 13:00). The 14:30 run normally publishes; the other 23 are cheap retries that
-# cover a failure, a power cut or an internet outage.
-OnCalendar=*-*-* *:30:00 Europe/Amsterdam
+# 19:30 opens the slot; the rest are retries for failures, power cuts and outages.
+# Hourly until Augur's 05:00 run, then every four hours to save the day's data.
+OnCalendar=*-*-* 19..23:30:00 Europe/Amsterdam
+OnCalendar=*-*-* 00..04:30:00 Europe/Amsterdam
+OnCalendar=*-*-* 08,12,16:30:00 Europe/Amsterdam
 Persistent=true
 OnBootSec=5min
 AccuracySec=1s
