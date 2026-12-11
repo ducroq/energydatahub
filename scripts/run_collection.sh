@@ -50,6 +50,8 @@ case "${1:-}" in
 esac
 
 mkdir -p "$STATE_DIR"
+# EDH_SLOT marks our own re-exec; only believe it from a process holding the lock.
+[ "$(readlink "/proc/$$/fd/9" 2>/dev/null)" = "$(realpath "$STATE_DIR")/lock" ] || unset EDH_SLOT
 if [ -z "${EDH_SLOT:-}" ]; then
     exec 9> "$STATE_DIR/lock"
     flock -n 9 || { echo "another collection is running"; exit 0; }
@@ -82,8 +84,12 @@ clone_fresh() {
     rm -rf "$EDH_DIR.new"
     timeout 1800 git clone --quiet --branch "$BRANCH" "$EDH_URL" "$EDH_DIR.new" >> "$LOG" 2>&1 || return 1
     touch "$EDH_DIR.new/.git/edh-collector"
-    rm -rf "$EDH_DIR"
+    sync -f "$EDH_DIR.new"
+    # Renames, so a power cut here leaves a whole clone or none, never half of one.
+    rm -rf "$EDH_DIR.old"
+    [ ! -e "$EDH_DIR" ] || mv "$EDH_DIR" "$EDH_DIR.old"
     mv "$EDH_DIR.new" "$EDH_DIR"
+    rm -rf "$EDH_DIR.old"
 }
 sync_clone() {
     # We hold the lock, so no collector git is running: any lock file is a leftover.
@@ -101,8 +107,13 @@ if [ -z "${EDH_SLOT:-}" ]; then
     if [ ! -e "$EDH_DIR" ] || ! { sync_clone || { sleep 10; sync_clone; }; } >> "$LOG" 2>&1; then
         if ! timeout 60 git ls-remote "$EDH_URL" HEAD >> "$LOG" 2>&1; then
             # No internet is an outage, not a failure: leave it to the next run.
-            curl -fsS -m 20 -o /dev/null https://github.com 2>/dev/null || quiet "no internet; leaving it to the next run"
-            die "GitHub is reachable but refuses git access (SSH key?)"
+            curl -sS -m 20 -o /dev/null https://web-api.tp.entsoe.eu 2>/dev/null || quiet "no internet; leaving it to the next run"
+            die "the internet works, but GitHub is down or refuses git access"
+        fi
+        # A slow line must not cost a sound clone.
+        if [ -e "$EDH_DIR" ] && git -C "$EDH_DIR" fsck --connectivity-only >> "$LOG" 2>&1 \
+                && git -C "$EDH_DIR" status --porcelain >> "$LOG" 2>&1; then
+            die "could not fetch EDH from GitHub"
         fi
         clone_fresh || die "could not repair or replace the clone"
     fi
@@ -125,7 +136,7 @@ slot_done() {
 if [ -z "${EDH_SLOT:-}" ]; then
     if [ "$PUBLISH" = 1 ]; then
         slot_done && quiet "slot $SLOT is already published complete"
-        [ "$(cat "$STATE_DIR/blocked" 2>/dev/null)" != "$SLOT" ] || quiet "slot $SLOT is blocked by the drift gate"
+        [ "$(cat "$STATE_DIR/blocked" 2>/dev/null)" != "$SLOT" ] || die "slot $SLOT was blocked by the schema-drift gate; no more tries for this slot"
         say "slot $SLOT: collecting"
         echo "slot $SLOT: started, and did not finish" > "$STATUS"
     fi
@@ -136,7 +147,8 @@ fi
 [ -f "$ENV_FILE" ] || die "no key file at $ENV_FILE"
 [ "$(stat -c %a "$ENV_FILE")" = 600 ] || die "$ENV_FILE must be mode 600"
 LOCK_SUM="$(sha256sum requirements.lock | cut -d' ' -f1)"
-if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$VENV/.lock_sum" 2>/dev/null)" != "$LOCK_SUM" ]; then
+if ! "$VENV/bin/python" -c "${EDH_VENV_PROBE:-import aiohttp, cryptography, entsoe, holidays, pandas, yfinance}" >> "$LOG" 2>&1 \
+        || [ "$(cat "$VENV/.lock_sum" 2>/dev/null)" != "$LOCK_SUM" ]; then
     say "building the Python 3.12 environment"
     { uv venv --quiet --clear --managed-python --python 3.12 "$VENV" \
         && uv pip install --quiet --python "$VENV/bin/python" -r requirements.lock; } >> "$LOG" 2>&1 \
@@ -187,14 +199,34 @@ push_head() {
         sleep $((i * PUSH_BACKOFF))
         timeout 120 git fetch --quiet origin "$BRANCH" >> "$LOG" 2>&1 || continue
         # Also true when our own push landed but its answer was lost.
-        slot_done "$points" && done_ok "slot $SLOT is published"
+        slot_done "$points" && return 0
         git rebase --quiet "origin/$BRANCH" >> "$LOG" 2>&1 || { git rebase --abort >> "$LOG" 2>&1 || true; return 1; }
     done
     return 1
 }
 
-# The learning record goes out BEFORE the drift gate can stop the run (#43), and
-# failing to push it must not cost the publish.
+SHORT=0
+if [ "$PUBLISH" = 1 ] && [ "$points" -lt "$COMPLETE_POINTS" ]; then
+    SHORT=1
+    slot_done "$points" && die "slot $SLOT is still short: entsoe $points points, already published"
+    hour="$(TZ=Europe/Amsterdam date -d "@${EDH_NOW:-$(date +%s)}" +%H)"
+    if [ "$((10#$hour))" -ge 19 ] || [ "$((10#$hour))" -lt 4 ]; then
+        done_ok "slot $SLOT: entsoe has only $points points; holding it for the next run"
+    fi
+fi
+
+# The span report runs first, so a drift block cannot hide it.
+"$PY" scripts/report_span_shortfall.py >> "$LOG" 2>&1 || say "the span check failed"
+# HEAD is still the previous publish's baseline here: keep this before the commit.
+RC=0
+"$PY" scripts/detect_schema_drift.py --previous-ref HEAD > "$STATE_DIR/drift.out" 2>&1 || RC=$?
+cat "$STATE_DIR/drift.out" >> "$LOG"
+# Only a verdict ends the slot: a crash of the gate itself is worth another try.
+[ "$RC" = 0 ] || grep -q '^::error::' "$STATE_DIR/drift.out" || die "slot $SLOT: the schema-drift gate crashed (exit $RC)"
+if [ "$RC" != 0 ] && [ "$PUBLISH" = 1 ]; then echo "$SLOT" > "$STATE_DIR/blocked"; sync -f "$STATE_DIR/blocked"; fi
+# The learning record goes out whatever the gate says (#43), but only after a block
+# is on disk: once pushed, it can let the same drift through. A failed push of it
+# must not cost the publish.
 if [ "$PUBLISH" = 1 ] && [ -f data/_shape_observations.jsonl ]; then
     git add -f data/_shape_observations.jsonl
     if ! git diff --cached --quiet; then
@@ -205,16 +237,7 @@ if [ "$PUBLISH" = 1 ] && [ -f data/_shape_observations.jsonl ]; then
             || say "could not push the shape observation yet"
     fi
 fi
-
-# The span report runs first, so a drift block cannot hide it.
-"$PY" scripts/report_span_shortfall.py >> "$LOG" 2>&1 || say "the span check failed"
-# HEAD is still the previous publish's baseline here: keep this before the commit.
-RC=0
-"$PY" scripts/detect_schema_drift.py --previous-ref HEAD >> "$LOG" 2>&1 || RC=$?
-if [ "$RC" != 0 ]; then
-    [ "$PUBLISH" = 0 ] || echo "$SLOT" > "$STATE_DIR/blocked"
-    die "slot $SLOT: the schema-drift gate blocked the publish; no more tries for this slot"
-fi
+[ "$RC" = 0 ] || die "slot $SLOT was blocked by the schema-drift gate; no more tries for this slot"
 field_drift="$(out field_drift)"; shortfalls="$(out shortfalls)"; checked="$(out checked)"
 notes=""
 [ -z "$field_drift" ] || notes="$notes [NOTE: field drift]"
@@ -225,23 +248,13 @@ if [ "$PUBLISH" = 0 ]; then
     done_ok "no-publish test passed: slot $SLOT, entsoe $points points, overall $overall$notes"
 fi
 
-SHORT=0
-if [ "$points" -lt "$COMPLETE_POINTS" ]; then
-    SHORT=1
-    slot_done "$points" && die "slot $SLOT is still short: entsoe $points points, already published"
-    hour="$(TZ=Europe/Amsterdam date -d "@${EDH_NOW:-$(date +%s)}" +%H)"
-    if [ "$((10#$hour))" -ge 19 ] || [ "$((10#$hour))" -lt 4 ]; then
-        done_ok "slot $SLOT: entsoe has only $points points; holding it for the next run"
-    fi
-fi
-
 # ---- publish ---------------------------------------------------------------
 mkdir -p docs
 for f in $FEEDS; do [ ! -f "data/$f.json" ] || cp "data/$f.json" docs/; done
 git add -f data/*.json docs/*.json
 if git diff --cached --quiet; then die "slot $SLOT: the collection changed nothing"; fi
 # Augur's gate greps for '^Update energy data': keep the subject's first words.
-git commit --quiet -m "Update energy data$notes" -m "Slot $SLOT, collected on sadalsuud.${field_drift:+ Field drift: $field_drift}" >> "$LOG" 2>&1
+git commit --quiet -m "Update energy data$notes" -m "Slot $SLOT, collected on sadalsuud.${missing:+ Not refreshed:$missing.}${field_drift:+ Field drift: $field_drift}" >> "$LOG" 2>&1
 push_head || die "slot $SLOT: could not push the data"
 
 # Mail the notes once per change: nobody reads EDH's commit subjects.

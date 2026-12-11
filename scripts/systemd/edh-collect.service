@@ -1,7 +1,7 @@
 [Unit]
 Description=EDH energy data collection and publish
 Wants=network-online.target
-After=network-online.target
+After=network-online.target time-sync.target
 OnFailure=edh-collect-alert.service
 
 [Service]
