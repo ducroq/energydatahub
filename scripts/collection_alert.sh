@@ -9,7 +9,7 @@ MARK="$STATE_DIR/last_alert"
 [ -n "$(find "$MARK" -mmin -720 2>/dev/null)" ] && exit 0
 R=$(printf '%s\n\n%s\n%s\n' \
     "EDH's collection on sadalsuud failed: $(head -c 400 "$STATE_DIR/last_status" 2>/dev/null || echo 'no status recorded')" \
-    "It retries every hour, up to 6 times per day's slot." \
+    "It retries through the night and the next day, unless the drift gate blocked it." \
     "Private log (contains API keys): sadalsuud:$STATE_DIR/collect.log" \
     | python3 "$NOTIFY" "[EDH] collection FAILED on sadalsuud" 2>&1)
 case "$R" in SENT:*) : > "$MARK" ;; *) echo "$R" ;; esac

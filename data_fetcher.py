@@ -1386,6 +1386,8 @@ async def main() -> None:
         raise  # Let the exit code propagate
     except Exception as e:
         logging.error(e)
+        # Exiting 0 here let a crashed run publish the previous run's files.
+        raise SystemExit(1) from e
 
 if __name__ == "__main__":
     # Set appropriate event loop policy for Windows

@@ -4,27 +4,39 @@
 #   run_collection.sh               collect and publish this slot, if still needed
 #   run_collection.sh --no-publish  collect and run the gates; commit and push nothing
 #
-# SLOT. The day's slot opens at 14:30 Dutch time. edh-collect.timer fires hourly
-# and at boot; a slot already published complete exits at once, so a retry or a
-# reboot catch-up needs no state of its own. COLLECTION_DATE = the slot's date.
+# SLOT. The day's slot opens at 19:30 Dutch time, once the evening wind, solar and
+# load forecasts are out (at 14:30 they were short). edh-collect.timer retries
+# through the night; a slot already published complete exits at once.
+# COLLECTION_DATE = the slot's date.
 #
-# ⚠️ Every run does `git reset --hard` and `git clean` in EDH_DIR: a failed run
-# leaves files that `git add -f data/*.json` would publish next time. EDH_DIR must
-# be the collector's OWN clone, proven by the marker file .git/edh-collector.
-# Never point it at ~/local_dev/energydatahub, which Augur's daily job pulls.
+# SHORT ENTSO-E (<184 points). Held back and retried until 04:00, then published
+# with a failing exit code so the alert mail goes out. A slot published short is
+# only republished with more points: each publish advances the upstream-empty streak.
 #
-# LOGS ARE PRIVATE. data_fetcher logs at DEBUG with API keys in request URLs, and
-# nothing masks them here as Actions did. Never paste collect.log into an issue.
+# DRIFT BLOCK. Ends the slot: the observation it records would let the next try
+# through. After a fix, delete STATE_DIR/blocked to collect that slot again.
+#
+# INSTALLED COPY. systemd starts ~/.local/share/edh-collector/bin/, which re-execs
+# the branch's version, so a damaged or missing clone can be replaced.
+#
+# ⚠️ Every run does `git reset --hard` and `git clean` in EDH_DIR. It must be the
+# collector's OWN clone, proven by the marker file .git/edh-collector. Never point
+# it at ~/local_dev/energydatahub, which Augur's daily job pulls.
+#
+# LOGS ARE PRIVATE. data_fetcher logs API keys in request URLs, and nothing masks
+# them here as Actions did. Never paste collect.log into an issue.
 set -euo pipefail
 umask 077
 export PATH="$HOME/.local/bin:$PATH"
 
 EDH_DIR="${EDH_DIR:-$HOME/local_dev/edh-collector}"
+EDH_URL="${EDH_URL:-git@github.com:ducroq/energydatahub.git}"
 VENV="${EDH_VENV:-$HOME/.local/share/edh-collector/venv}"
 ENV_FILE="${EDH_ENV_FILE:-$HOME/.config/edh-collector/env}"
 STATE_DIR="${EDH_STATE_DIR:-$HOME/.local/state/edh-collector}"
+NOTIFY="${EDH_NOTIFY:-$HOME/local_dev/augur/scripts/notify_email.py}"
 BRANCH="${EDH_BRANCH:-main}"
-MAX_ATTEMPTS="${EDH_MAX_ATTEMPTS:-6}"
+PUSH_BACKOFF="${EDH_PUSH_BACKOFF:-20}"
 COMPLETE_POINTS=184            # same threshold as collect-data.yml's slot-guard
 COLLECT_TIMEOUT="${EDH_COLLECT_TIMEOUT:-45m}"
 LOG="$STATE_DIR/collect.log"
@@ -38,68 +50,91 @@ case "${1:-}" in
 esac
 
 mkdir -p "$STATE_DIR"
-# say: safe to show anywhere (journal, alert mail). Never pass it command output.
-say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
-die() { say "FAILED: $*"; echo "$*" > "$STATUS"; exit 1; }
-done_ok() { say "$*"; echo "OK: $*" > "$STATUS"; exit 0; }
-
-if [ -z "${EDH_REEXEC:-}" ]; then
+if [ -z "${EDH_SLOT:-}" ]; then
     exec 9> "$STATE_DIR/lock"
     flock -n 9 || { echo "another collection is running"; exit 0; }
+    if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 20000000 ]; then mv -f "$LOG" "$LOG.1"; fi
 fi
-if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 20000000 ]; then mv -f "$LOG" "$LOG.1"; fi
 
-[ -f "$EDH_DIR/.git/edh-collector" ] || die "$EDH_DIR is not the collector's own clone (no .git/edh-collector marker)"
-cd "$EDH_DIR"
-# A power cut can leave this behind; we hold the lock, so no git is running here.
-rm -f .git/index.lock
+# say: safe to show anywhere (journal, alert mail). Never pass it command output.
+say() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+settled=0
+die() { settled=1; say "FAILED: $*"; echo "$*" > "$STATUS"; exit 1; }
+done_ok() { settled=1; say "$*"; echo "OK: $*" > "$STATUS"; exit 0; }
+quiet() { settled=1; echo "$*"; exit 0; }     # nothing to do: leave the last status alone
+on_exit() {
+    local rc=$?
+    [ "$settled" = 1 ] || [ "$rc" = 0 ] || echo "stopped unexpectedly (exit $rc, line ${1:-?})" > "$STATUS"
+}
+trap 'on_exit $LINENO' EXIT
 
-# No internet is an outage, not a failed attempt: leave it to the next hourly run.
-if ! timeout 120 git fetch --quiet origin "$BRANCH" >> "$LOG" 2>&1; then
-    if curl -fsS -m 20 -o /dev/null https://github.com 2>/dev/null; then
-        die "git fetch failed although GitHub is reachable (damaged clone, or the SSH key was refused)"
+# ---- the slot, by the Dutch wall clock (so right on clock-change days too) --
+if [ -n "${EDH_SLOT:-}" ]; then
+    SLOT="$EDH_SLOT"
+else
+    read -r today hhmm <<< "$(TZ=Europe/Amsterdam date -d "@${EDH_NOW:-$(date +%s)}" '+%F %H%M')"
+    if [ "$((10#$hhmm))" -ge 1930 ]; then SLOT="$today"; else SLOT="$(date -u -d "$today 12:00 UTC - 1 day" +%F)"; fi
+fi
+
+# ---- the clone: repaired, or replaced, after a power cut -------------------
+clone_fresh() {
+    say "cloning EDH afresh"
+    rm -rf "$EDH_DIR.new"
+    timeout 1800 git clone --quiet --branch "$BRANCH" "$EDH_URL" "$EDH_DIR.new" >> "$LOG" 2>&1 || return 1
+    touch "$EDH_DIR.new/.git/edh-collector"
+    rm -rf "$EDH_DIR"
+    mv "$EDH_DIR.new" "$EDH_DIR"
+}
+sync_clone() {
+    # We hold the lock, so no collector git is running: any lock file is a leftover.
+    find "$EDH_DIR/.git" -name '*.lock' -type f -delete 2>/dev/null || true
+    rm -rf "$EDH_DIR/.git/rebase-merge" "$EDH_DIR/.git/rebase-apply"
+    git -C "$EDH_DIR" config core.fsync all \
+        && timeout 180 git -C "$EDH_DIR" fetch --quiet origin "$BRANCH" \
+        && git -C "$EDH_DIR" reset --quiet --hard "origin/$BRANCH" \
+        && git -C "$EDH_DIR" clean -fdxq -- data docs
+}
+if [ -z "${EDH_SLOT:-}" ]; then
+    if [ -e "$EDH_DIR" ] && [ ! -f "$EDH_DIR/.git/edh-collector" ]; then
+        die "$EDH_DIR is not the collector's own clone (no .git/edh-collector marker)"
     fi
-    say "no internet; leaving it to the next run"
-    exit 0
+    if [ ! -e "$EDH_DIR" ] || ! { sync_clone || { sleep 10; sync_clone; }; } >> "$LOG" 2>&1; then
+        if ! timeout 60 git ls-remote "$EDH_URL" HEAD >> "$LOG" 2>&1; then
+            # No internet is an outage, not a failure: leave it to the next run.
+            curl -fsS -m 20 -o /dev/null https://github.com 2>/dev/null || quiet "no internet; leaving it to the next run"
+            die "GitHub is reachable but refuses git access (SSH key?)"
+        fi
+        clone_fresh || die "could not repair or replace the clone"
+    fi
 fi
+cd "$EDH_DIR"
 
-# ---- slot guard ------------------------------------------------------------
-SLOT="$(TZ=Europe/Amsterdam date -d '14 hours ago 30 minutes ago' +%F)"
 published_state() {  # -> "<slot_date> <entsoe points>" from the report on the remote branch
     git show "origin/$BRANCH:data/data_quality_report.json" 2>/dev/null | jq -r \
         '"\(.slot_date // "none") \(first((.dataset_reports // [])[] | select(.dataset_name == "entsoe") | .data_points) // 0)"' 2>/dev/null \
         || echo "unreadable 0"
 }
+# slot_done [points]: is this slot published, complete or with at least that many points?
 slot_done() {
     local slot points
     read -r slot points <<< "$(published_state)"
     [[ "$slot" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$points" =~ ^[0-9]+$ ]] || return 1
     [[ "$slot" > "$SLOT" ]] && return 0
-    [ "$slot" = "$SLOT" ] && [ "$points" -ge "$COMPLETE_POINTS" ]
+    [ "$slot" = "$SLOT" ] && [ "$points" -ge "${1:-$COMPLETE_POINTS}" ]
 }
-ATTEMPTS_FILE="$STATE_DIR/attempts"
-if [ "$PUBLISH" = 1 ] && [ -z "${EDH_REEXEC:-}" ]; then
-    if slot_done; then echo "slot $SLOT is already published complete"; exit 0; fi
-    read -r a_slot a_n 2>/dev/null < <(cat "$ATTEMPTS_FILE" 2>/dev/null) || { a_slot=""; a_n=0; }
-    [ "$a_slot" = "$SLOT" ] && [[ "$a_n" =~ ^[0-9]+$ ]] || a_n=0
-    if [ "$a_n" -ge "$MAX_ATTEMPTS" ]; then echo "slot $SLOT: $a_n attempts used, giving up until the next slot"; exit 0; fi
-    echo "$SLOT $((a_n + 1))" > "$ATTEMPTS_FILE"
-    say "slot $SLOT: attempt $((a_n + 1)) of $MAX_ATTEMPTS"
+if [ -z "${EDH_SLOT:-}" ]; then
+    if [ "$PUBLISH" = 1 ]; then
+        slot_done && quiet "slot $SLOT is already published complete"
+        [ "$(cat "$STATE_DIR/blocked" 2>/dev/null)" != "$SLOT" ] || quiet "slot $SLOT is blocked by the drift gate"
+        say "slot $SLOT: collecting"
+        echo "slot $SLOT: started, and did not finish" > "$STATUS"
+    fi
+    EDH_SLOT="$SLOT" exec /bin/bash "$EDH_DIR/scripts/run_collection.sh" "$@"
 fi
-
-# ---- clean start, then re-exec on the script as it is on the branch --------
-git reset --quiet --hard "origin/$BRANCH"
-git clean -fdxq -- data docs
-if [ -z "${EDH_REEXEC:-}" ]; then
-    EDH_REEXEC=1 exec /bin/bash "$EDH_DIR/scripts/run_collection.sh" "$@"
-fi
-
-[ -f "$ENV_FILE" ] || die "no key file at $ENV_FILE"
-[ "$(stat -c %a "$ENV_FILE")" = 600 ] || die "$ENV_FILE must be mode 600"
-set -a; . "$ENV_FILE"; set +a
-export COLLECTION_DATE="$SLOT"
 
 # ---- environment: rebuilt only when the lockfile changes -------------------
+[ -f "$ENV_FILE" ] || die "no key file at $ENV_FILE"
+[ "$(stat -c %a "$ENV_FILE")" = 600 ] || die "$ENV_FILE must be mode 600"
 LOCK_SUM="$(sha256sum requirements.lock | cut -d' ' -f1)"
 if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$VENV/.lock_sum" 2>/dev/null)" != "$LOCK_SUM" ]; then
     say "building the Python 3.12 environment"
@@ -111,78 +146,118 @@ fi
 PY="$VENV/bin/python"
 
 # ---- collect and gate (order as in collect-data.yml) -----------------------
+# The checkout holds yesterday's report and feeds. Remove the report, so that a
+# run which wrote none cannot pass the gate on the old one.
+STAMP="$STATE_DIR/run_started"; touch "$STAMP"
+rm -f data/data_quality_report.json
 RC=0
-timeout -k 60 "$COLLECT_TIMEOUT" "$PY" data_fetcher.py >> "$LOG" 2>&1 || RC=$?
+# Keys reach this one process only. TZ=UTC: file names and report timestamps are
+# compared as strings downstream, and Actions wrote them in UTC.
+( set -a; . "$ENV_FILE"; set +a
+  export TZ=UTC COLLECTION_DATE="$SLOT"; unset NETLIFY_BUILD_HOOK
+  exec timeout -k 60 "$COLLECT_TIMEOUT" "$PY" data_fetcher.py ) >> "$LOG" 2>&1 || RC=$?
 [ "$RC" = 0 ] || die "slot $SLOT: data_fetcher.py exited $RC"
+
+REPORT=data/data_quality_report.json
+[ -f "$REPORT" ] || die "slot $SLOT: the collection wrote no quality report"
+jq -e --arg s "$SLOT" '.slot_date == $s and (.dataset_reports | type == "array" and length > 0)' "$REPORT" > /dev/null 2>&1 \
+    || die "slot $SLOT: the quality report is malformed or for another day"
+overall="$(jq -r '.overall_status // "missing"' "$REPORT")"
+[ "$overall" != missing ] || die "slot $SLOT: the quality report has no status"
+[ "$overall" != critical ] || die "slot $SLOT: data quality is critical: $(jq -r '[.dataset_reports[] | select(.status == "critical") | .dataset_name] | join(", ")' "$REPORT")"
+points="$(jq -r 'first(.dataset_reports[] | select(.dataset_name == "entsoe") | .data_points) // 0' "$REPORT")"
+[[ "$points" =~ ^[0-9]+$ ]] || points=0
 
 FEEDS=$(<scripts/published_feeds.txt)
 missing=""
-for f in $FEEDS; do [ -f "data/$f.json" ] || missing="$missing $f"; done
-[ -z "$missing" ] || say "missing feeds:$missing"
-
-[ -f data/data_quality_report.json ] || die "slot $SLOT: no quality report"
-overall="$(jq -r '.overall_status // "missing"' data/data_quality_report.json)"
-[ "$overall" != critical ] || die "slot $SLOT: data quality is critical: $(jq -r '[.dataset_reports[] | select(.status == "critical") | .dataset_name] | join(", ")' data/data_quality_report.json)"
+for f in $FEEDS; do [ "data/$f.json" -nt "$STAMP" ] || missing="$missing $f"; done
+[ -z "$missing" ] || say "not refreshed this run:$missing"
 
 GITHUB_OUTPUT="$STATE_DIR/outputs"; export GITHUB_OUTPUT; : > "$GITHUB_OUTPUT"
 out() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT" | tail -1; }
 
-# push_head: push HEAD; on a rejection replay our commit on the new tip. Never force.
-# If someone else published meanwhile the replay conflicts and the run fails; the
-# next hourly run then sees the slot is done.
+export GIT_AUTHOR_NAME="EDH collector" GIT_AUTHOR_EMAIL="action@github.com"
+export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+# push_head: push HEAD; on a rejection replay our commit on the new tip. Never
+# force. If the slot was published elsewhere meanwhile, stop: nothing to add.
 push_head() {
     local i
     for i in 1 2 3; do
         timeout 300 git push --quiet origin "HEAD:$BRANCH" >> "$LOG" 2>&1 && return 0
-        sleep $((i * 20))
+        sleep $((i * PUSH_BACKOFF))
         timeout 120 git fetch --quiet origin "$BRANCH" >> "$LOG" 2>&1 || continue
-        git rebase --quiet "origin/$BRANCH" >> "$LOG" 2>&1 || { git rebase --abort 2>/dev/null || true; return 1; }
+        # Also true when our own push landed but its answer was lost.
+        slot_done "$points" && done_ok "slot $SLOT is published"
+        git rebase --quiet "origin/$BRANCH" >> "$LOG" 2>&1 || { git rebase --abort >> "$LOG" 2>&1 || true; return 1; }
     done
     return 1
 }
-export GIT_AUTHOR_NAME="EDH collector" GIT_AUTHOR_EMAIL="action@github.com"
-export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
 # The learning record goes out BEFORE the drift gate can stop the run (#43), and
-# a failure to push it must not cost the publish.
+# failing to push it must not cost the publish.
 if [ "$PUBLISH" = 1 ] && [ -f data/_shape_observations.jsonl ]; then
     git add -f data/_shape_observations.jsonl
     if ! git diff --cached --quiet; then
-        git commit --quiet -m "Record shape observation"
         # One plain push: the collected files are still uncommitted, so this is no
-        # place to rebase. If it is refused, the commit goes out with the data.
-        timeout 300 git push --quiet origin "HEAD:$BRANCH" >> "$LOG" 2>&1 \
+        # place to rebase. If refused, the commit goes out with the data.
+        { git commit --quiet -m "Record shape observation" \
+            && timeout 300 git push --quiet origin "HEAD:$BRANCH"; } >> "$LOG" 2>&1 \
             || say "could not push the shape observation yet"
     fi
 fi
 
-# Compare with the published baseline, which is why this runs before the commit.
+# The span report runs first, so a drift block cannot hide it.
+"$PY" scripts/report_span_shortfall.py >> "$LOG" 2>&1 || say "the span check failed"
+# HEAD is still the previous publish's baseline here: keep this before the commit.
 RC=0
 "$PY" scripts/detect_schema_drift.py --previous-ref HEAD >> "$LOG" 2>&1 || RC=$?
-[ "$RC" = 0 ] || die "slot $SLOT: the schema-drift gate blocked the publish"
-"$PY" scripts/report_span_shortfall.py >> "$LOG" 2>&1 || true
-field_drift="$(out field_drift)"; shortfalls="$(out shortfalls)"
+if [ "$RC" != 0 ]; then
+    [ "$PUBLISH" = 0 ] || echo "$SLOT" > "$STATE_DIR/blocked"
+    die "slot $SLOT: the schema-drift gate blocked the publish; no more tries for this slot"
+fi
+field_drift="$(out field_drift)"; shortfalls="$(out shortfalls)"; checked="$(out checked)"
 notes=""
 [ -z "$field_drift" ] || notes="$notes [NOTE: field drift]"
 [ -z "$shortfalls" ] || [ "$shortfalls" = 0 ] || notes="$notes [NOTE: $shortfalls span shortfalls]"
-points="$(jq -r 'first((.dataset_reports // [])[] | select(.dataset_name == "entsoe") | .data_points) // 0' data/data_quality_report.json)"
+[ "$checked" = true ] || notes="$notes [NOTE: spans not checked]"
 
 if [ "$PUBLISH" = 0 ]; then
     done_ok "no-publish test passed: slot $SLOT, entsoe $points points, overall $overall$notes"
+fi
+
+SHORT=0
+if [ "$points" -lt "$COMPLETE_POINTS" ]; then
+    SHORT=1
+    slot_done "$points" && die "slot $SLOT is still short: entsoe $points points, already published"
+    hour="$(TZ=Europe/Amsterdam date -d "@${EDH_NOW:-$(date +%s)}" +%H)"
+    if [ "$((10#$hour))" -ge 19 ] || [ "$((10#$hour))" -lt 4 ]; then
+        done_ok "slot $SLOT: entsoe has only $points points; holding it for the next run"
+    fi
 fi
 
 # ---- publish ---------------------------------------------------------------
 mkdir -p docs
 for f in $FEEDS; do [ ! -f "data/$f.json" ] || cp "data/$f.json" docs/; done
 git add -f data/*.json docs/*.json
-git diff --cached --quiet && die "slot $SLOT: the collection changed nothing"
+if git diff --cached --quiet; then die "slot $SLOT: the collection changed nothing"; fi
 # Augur's gate greps for '^Update energy data': keep the subject's first words.
-git commit --quiet -m "Update energy data$notes" -m "Slot $SLOT, collected on sadalsuud.${field_drift:+ Field drift: $field_drift}"
+git commit --quiet -m "Update energy data$notes" -m "Slot $SLOT, collected on sadalsuud.${field_drift:+ Field drift: $field_drift}" >> "$LOG" 2>&1
 push_head || die "slot $SLOT: could not push the data"
 
-if [ -n "${NETLIFY_BUILD_HOOK:-}" ]; then
+# Mail the notes once per change: nobody reads EDH's commit subjects.
+if [ "$notes" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ]; then
+    if [ -z "$notes" ] || printf 'Slot %s was published, with notes:%s\n\n%s\n' "$SLOT" "$notes" "$field_drift" \
+            | timeout 60 python3 "$NOTIFY" "[EDH] published with notes" 2>> "$LOG" | grep -q '^SENT:'; then
+        printf '%s' "$notes" > "$STATE_DIR/last_notes"
+    fi
+fi
+
+# In a subshell: this takes one value from the key file and keeps nothing.
+hook="$( (. "$ENV_FILE"; printf '%s' "${NETLIFY_BUILD_HOOK:-}") 2>/dev/null || true)"
+if [ -n "$hook" ]; then
     # URL on stdin: it is a secret, and argv is world-readable.
-    printf 'url = "%s"\n' "$NETLIFY_BUILD_HOOK" | curl -fsS -m 30 -o /dev/null -X POST -d '{}' -K - >> "$LOG" 2>&1 \
+    printf 'url = "%s"\n' "$hook" | curl -fsS -m 30 --retry 3 -o /dev/null -X POST -d '{}' -K - >> "$LOG" 2>&1 \
         || say "the dashboard rebuild hook failed"
 fi
+[ "$SHORT" = 0 ] || die "slot $SLOT was published SHORT: entsoe $points points"
 done_ok "published slot $SLOT: entsoe $points points, overall $overall$notes"
