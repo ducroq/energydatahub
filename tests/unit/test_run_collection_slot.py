@@ -53,7 +53,8 @@ class Box:
         shutil.copy(SCRIPTS / 'run_collection.sh', seed / 'scripts')
         (seed / 'scripts' / 'published_feeds.txt').write_text('gas_flows\n')
         (seed / 'scripts' / 'detect_schema_drift.py').write_text(
-            'import os, sys; sys.exit(os.environ["STUB"] == "drift")')
+            'import os, sys\nm = os.environ["STUB"]\n'
+            'if m == "drift": print("::error::drift")\nsys.exit({"drift": 1, "gatecrash": 1}.get(m, 0))')
         (seed / 'scripts' / 'report_span_shortfall.py').write_text(
             'import os; open(os.environ["GITHUB_OUTPUT"], "a").write("shortfalls=0\\nchecked=true\\n")')
         (seed / 'data_fetcher.py').write_text(FETCHER)
@@ -87,8 +88,9 @@ class Box:
         env = {**os.environ, 'EDH_DIR': str(self.clone), 'EDH_URL': str(self.origin),
                'EDH_STATE_DIR': str(self.state), 'EDH_ENV_FILE': str(self.tmp / 'env'),
                'EDH_VENV': str(self.tmp / 'venv'), 'EDH_NOTIFY': '/nonexistent',
-               'EDH_PUSH_BACKOFF': '0', 'EDH_NOW': at(now), 'STUB': mode, **extra}
-        env.pop('EDH_SLOT', None)
+               'EDH_PUSH_BACKOFF': '0', 'EDH_VENV_PROBE': 'pass', 'EDH_NOW': at(now), 'STUB': mode, **extra}
+        if 'EDH_SLOT' not in extra:
+            env.pop('EDH_SLOT', None)
         return subprocess.run(['bash', str(SCRIPTS / 'run_collection.sh'), *args],
                               env=env, capture_output=True, text=True)
 
@@ -148,7 +150,7 @@ def test_slot_follows_the_dutch_clock(box, now, slot):
     assert f'slot {slot},' in box.run('ok', now, '--no-publish').stdout
 
 
-@pytest.mark.parametrize('mode', ['crash', 'noreport', 'wrongday', 'critical'])
+@pytest.mark.parametrize('mode', ['crash', 'noreport', 'wrongday', 'critical', 'gatecrash'])
 def test_bad_collection_is_never_published_and_retries(box, mode):
     p = box.run(mode)
     assert p.returncode == 1 and not box.published()
@@ -158,7 +160,9 @@ def test_bad_collection_is_never_published_and_retries(box, mode):
 
 def test_drift_block_ends_the_slot_but_not_the_next(box):
     assert box.run('drift').returncode == 1
-    assert 'blocked' in box.run('ok', '2026-12-11T20:30').stdout and not box.published()
+    p = box.run('ok', '2026-12-11T20:30')
+    assert p.returncode == 1 and 'blocked' in box.status and not box.published()
+    assert 'Record shape observation' in box.subjects()
     assert box.run('ok', '2026-12-12T19:30').returncode == 0 and box.published()
 
 
@@ -218,3 +222,35 @@ def test_unexpected_stop_never_reports_the_last_ok(box):
     hook.chmod(0o700)
     assert box.run('ok', '2026-12-12T19:30').returncode == 1
     assert box.status.startswith('stopped unexpectedly')
+
+
+def test_block_is_on_disk_before_the_observation_is_public(box):
+    hook = box.origin / 'hooks' / 'pre-receive'
+    hook.write_text(f'#!/bin/sh\ntest -s {box.state}/blocked || touch {box.tmp}/too_early\n')
+    hook.chmod(0o700)
+    box.run('drift')
+    assert not (box.tmp / 'too_early').exists() and 'Record shape observation' in box.subjects()
+
+
+def test_inherited_slot_cannot_skip_the_guards(box):
+    assert box.run().returncode == 0
+    env_slot = box.run('ok', '2026-12-12T04:30', EDH_SLOT='2026-12-11')
+    assert 'already published' in env_slot.stdout
+
+
+@pytest.mark.parametrize('second,mails', [('same', 1), ('different', 2)])
+def test_alert_mutes_repeats_but_not_a_new_failure(tmp_path, second, mails):
+    sent = tmp_path / 'sent'
+    notify = tmp_path / 'notify.py'
+    notify.write_text(f"import sys; open({str(sent)!r}, 'a').write('x'); print('SENT: ok')")
+    for text in ('same', second):
+        (tmp_path / 'last_status').write_text(text + '\n')
+        subprocess.run(['bash', str(SCRIPTS / 'collection_alert.sh')], check=True,
+                       env={**os.environ, 'EDH_STATE_DIR': str(tmp_path), 'EDH_NOTIFY': str(notify)})
+    assert sent.read_text() == 'x' * mails
+
+
+def test_failed_fetch_does_not_cost_a_sound_clone(box):
+    git('remote', 'set-url', 'origin', '/nonexistent', cwd=box.clone)
+    (box.clone / '.git' / 'keep').touch()
+    assert box.run().returncode == 1 and (box.clone / '.git' / 'keep').exists()
