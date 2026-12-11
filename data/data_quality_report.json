@@ -1,10 +1,12 @@
 {
-  "slot_date": "2026-12-09",
-  "timestamp": "2026-12-10T04:20:50.834167+00:00",
+  "slot_date": "2026-12-10",
+  "timestamp": "2026-12-11T06:43:32.515190+00:00",
   "overall_status": "warning",
   "total_issues": 2,
-  "datasets_collected": 24,
-  "datasets_missing": [],
+  "datasets_collected": 23,
+  "datasets_missing": [
+    "air_quality_buurt"
+  ],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -106,16 +108,6 @@
       "issues": []
     },
     {
-      "dataset_name": "air_quality_buurt",
-      "data_type": "air",
-      "source": "Luchtmeetnet API",
-      "status": "info",
-      "data_points": 48,
-      "checks_passed": 4,
-      "checks_failed": 0,
-      "issues": []
-    },
-    {
       "dataset_name": "grid_imbalance",
       "data_type": "grid_imbalance",
       "source": "TenneT TSO (tennet.eu API)",
@@ -139,7 +131,7 @@
       "data_type": "wind_generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 528,
+      "data_points": 624,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -199,7 +191,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 116,
+      "data_points": 124,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -209,7 +201,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 212,
+      "data_points": 216,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -239,7 +231,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 27,
+      "data_points": 26,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
