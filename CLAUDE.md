@@ -82,8 +82,6 @@ data/                        # yymmdd_HHMMSS_*.json + current copies + committed
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls)
 docs/                        # GitHub Pages PUBLISH ROOT — served verbatim. No internal notes here;
                              # a new file must be listed in tests/unit/test_publish_root.py
-storage/                     # UNWIRED Google Drive archiver — nothing imports it; do not assume it works
-legacy/                      # Retired code kept for cold revert
 memory/                      # Tracked agent memory; archive/ is not read by default
 .claude/                     # hooks/verify_edit.py + settings.json wiring, review-profile.md, skills/release/.
                              # Every other skill named here is user-global.
