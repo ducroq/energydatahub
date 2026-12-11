@@ -1,0 +1,14 @@
+[Unit]
+Description=Run EDH collection hourly; the script exits at once when the slot is done
+
+[Timer]
+# The day's slot opens at 14:30 Dutch time (the day-ahead auction clears about
+# 13:00). The 14:30 run normally publishes; the other 23 are cheap retries that
+# cover a failure, a power cut or an internet outage.
+OnCalendar=*-*-* *:30:00 Europe/Amsterdam
+Persistent=true
+OnBootSec=5min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
