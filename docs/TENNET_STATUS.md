@@ -28,7 +28,7 @@
    - ✅ GitHub Actions workflow updated and tested
    - ✅ Resilient file copying (handles missing files gracefully)
    - ✅ Publishing to GitHub Pages working
-   - ✅ Daily automated collection (scheduled 13:23 UTC)
+   - ✅ Daily automated collection (19:30 Dutch time on sadalsuud)
 
 ### 📊 Production Metrics
 
@@ -61,7 +61,7 @@ tennet = YOUR_API_KEY_HERE
 
 ### Data Collection Schedule
 - **Frequency:** Daily
-- **Time:** 13:23 UTC scheduled (GitHub often starts it hours late)
+- **Time:** 19:30 Dutch time on sadalsuud
 - **Workflow:** `.github/workflows/collect-data.yml`
 - **Time Range:** Yesterday to today (TenneT data has reporting delay)
 
