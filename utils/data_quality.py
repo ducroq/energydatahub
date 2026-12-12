@@ -1470,6 +1470,14 @@ def validate_dataset(
         checks_failed += 1
         report.issues.extend(dup_issues)
 
+    # 5b. Flatline / zero-share, registered series only (NEVER_FLAT_SERIES)
+    if dataset_name in NEVER_FLAT_SERIES:
+        checks_run += 1
+        flat_issues = validate_flatline(dataset.data, dataset_name)
+        if flat_issues:
+            checks_failed += 1
+            report.issues.extend(flat_issues)
+
     # 6. Collector-emitted quality issues — surface anything the collector
     # itself flagged in metadata['collector_quality_issues'] so domain-specific
     # signals (e.g. Luchtmeetnet station_completeness, issue #12) flow into the
@@ -1511,6 +1519,99 @@ def validate_dataset(
         logger.info(f"[DQ:{dataset_name}] All {checks_run} quality checks passed")
 
     return report
+
+
+# Flatline / zero-share check (FMEA rows 1 and 6, ranked check 1; 2026-12-12).
+# Membership is explicit, not learned from each series' own history: measured over
+# the 60 daily slots to 2026-12-11, grid_imbalance balance_delta was 100% zero on
+# every one of them, so a history-relative check would have called that normal. And
+# the series a history baseline could learn are mostly bimodal by nature (cdd in
+# winter, precipitation, one-way flows, NL nuclear all have whole zero days).
+# A listed series fires when at least FLATLINE_SHARE of its points are 0, or one
+# value repeats for at least that share in one unbroken run. Over the same 60 slots
+# no listed price, load, DE wind or wind-forecast series reached 0.11 by either
+# measure (largest: wind_forecast NL/wind_offshore's run, 0.10); entsoe_de is left
+# out (DE prices sit at 0 for up to 26% of a day). One issue per series, check_name
+# 'flatline:<series>', so a second series going flat changes the persistent-issue
+# key set and is mailed, instead of hiding under a key that is already persistent.
+# Paths are relative to the dataset's data: '' = {ts: value}; 'x' = data['x'][ts] or
+# data[ts]['x']; 'NL/x' = data['NL']['x'][ts] or data['NL'][ts]['x']. A path that resolves
+# to nothing is skipped silently, so tests/unit/test_data_quality.py pins each entry's shape.
+FLATLINE_SHARE = 0.5
+FLATLINE_MIN_POINTS = 8
+NEVER_FLAT_SERIES: Dict[str, tuple] = {
+    'entsoe':         ('',),
+    'energy_zero':    ('',),
+    'epex':           ('',),
+    'elspot':         ('',),
+    'grid_imbalance': ('imbalance_price', 'balance_delta'),
+    'load_forecast':  ('NL/load_forecast', 'NL/load_actual',
+                       'DE_LU/load_forecast', 'DE_LU/load_actual'),
+    'generation_mix': ('NL/wind_onshore_actual', 'NL/wind_offshore_actual',
+                       'DE_LU/wind_onshore_actual', 'DE_LU/wind_offshore_actual'),
+    'wind_forecast':  ('NL/wind_offshore', 'DE_LU/wind_offshore'),
+}
+
+
+def _series_values(data: Dict[str, Any], path: str) -> List[float]:
+    """Numeric values of one series in timestamp order; [] if the path is absent.
+    Accepts both a named series ({..., x: {ts: v}}) and a field ({..., ts: {x: v}})."""
+    def walk(node: Any, keys: List[str]) -> Any:
+        for key in keys:
+            node = node.get(key) if isinstance(node, dict) else None
+        return node
+
+    parts = path.split('/') if path else []
+    node = walk(data, parts)
+    field = None
+    if not (isinstance(node, dict) and node and _is_timestamp_str(next(iter(node)))):
+        if not parts:
+            return []
+        node, field = walk(data, parts[:-1]), parts[-1]
+    if not isinstance(node, dict):
+        return []
+    def when(ts: str):
+        # Parsed, not string order: on the October DST day 02:xx+01:00 sorts
+        # before 02:xx+02:00 as text, which would interleave the doubled hour.
+        try:
+            return (0, datetime.fromisoformat(str(ts).replace('Z', '+00:00')).timestamp())
+        except (ValueError, TypeError):
+            return (1, 0.0)
+
+    values = []
+    for ts in sorted(node, key=when):
+        v = node[ts] if field is None else (
+            node[ts].get(field) if isinstance(node[ts], dict) else None)
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            values.append(float(v))
+    return values
+
+
+def validate_flatline(data: Dict[str, Any], dataset_name: str) -> List[QualityIssue]:
+    """One WARNING per registered series of this dataset that is mostly zero or
+    frozen. Never blocks; recurring, it reaches the persistent-issue mail."""
+    issues = []
+    for path in NEVER_FLAT_SERIES.get(dataset_name, ()):
+        values = _series_values(data, path)
+        n = len(values)
+        if n < FLATLINE_MIN_POINTS:
+            continue
+        zero_share = sum(1 for v in values if v == 0) / n
+        run = best = 1
+        for a, b in zip(values, values[1:]):
+            run = run + 1 if a == b else 1
+            best = max(best, run)
+        if zero_share >= FLATLINE_SHARE or best / n >= FLATLINE_SHARE:
+            series = path or 'value'
+            issues.append(QualityIssue(
+                check_name=f'flatline:{series}',
+                severity=Severity.WARNING,
+                message=(f"{series} mostly zero or frozen: {zero_share:.0%} zero, "
+                         f"longest constant run {best} of {n} points"),
+                details={'series': series, 'points': n,
+                         'zero_share': round(zero_share, 2), 'longest_constant_run': best},
+            ))
+    return issues
 
 
 def validate_pipeline(
