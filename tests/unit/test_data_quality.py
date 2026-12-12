@@ -35,6 +35,10 @@ from utils.data_quality import (
     update_upstream_empty_streaks,
     escalated_upstream_feeds,
     UPSTREAM_EMPTY_ESCALATION_RUNS,
+    NEVER_FLAT_SERIES,
+    DATASET_MISSING_SEVERITY,
+    validate_flatline,
+    _series_values,
 )
 from utils.data_types import EnhancedDataSet
 
@@ -1514,3 +1518,87 @@ class TestDatasetQualityReportStatus:
             ]
         )
         assert report.status == 'critical'
+
+
+class TestFlatline:
+    """Flatline / zero-share check on NEVER_FLAT_SERIES (FMEA rows 1, 6)."""
+
+    @staticmethod
+    def _ts(n):
+        base = datetime(2026, 12, 10, tzinfo=ZoneInfo('Europe/Amsterdam'))
+        return [(base + timedelta(minutes=15 * i)).isoformat() for i in range(n)]
+
+    def _shaped(self, name, path, values):
+        """Build data in the shape that feed really publishes (measured from
+        the 2026-12 files): grid_imbalance names its series, the zone feeds
+        nest fields per timestamp, the price feeds are flat."""
+        ts = self._ts(len(values))
+        if name == 'grid_imbalance':
+            return {path: dict(zip(ts, values))}
+        if '/' in path:
+            zone, field = path.split('/')
+            return {zone: {t: {field: v} for t, v in zip(ts, values)}}
+        return dict(zip(ts, values))
+
+    def test_every_registered_series_resolves_in_its_real_shape(self):
+        # A path that resolves to nothing is skipped silently: this is what
+        # stops an entry from being dead on arrival (both grid_imbalance
+        # paths were, until the resolver accepted named series).
+        for name, paths in NEVER_FLAT_SERIES.items():
+            for path in paths:
+                data = self._shaped(name, path, [0.0] * 96)
+                assert len(_series_values(data, path)) == 96, (name, path)
+                issues = validate_flatline(data, name)
+                assert [i.check_name for i in issues] == [f"flatline:{path or 'value'}"], (name, path)
+
+    def test_every_registered_dataset_is_a_known_dataset(self):
+        # validate_dataset skips a name that is not registered, silently: a
+        # dataset renamed in the pipeline would leave its entry here dead.
+        assert set(NEVER_FLAT_SERIES) <= set(DATASET_MISSING_SEVERITY)
+
+    def test_all_zero_series_warns(self):
+        data = {'imbalance_price': dict(zip(self._ts(96), [50.0 + i for i in range(96)])),
+                'balance_delta': dict(zip(self._ts(96), [0.0] * 96))}
+        issues = validate_flatline(data, 'grid_imbalance')
+        assert len(issues) == 1
+        assert issues[0].check_name == 'flatline:balance_delta'
+        assert issues[0].severity == Severity.WARNING
+        assert issues[0].details['zero_share'] == 1.0
+
+    def test_each_flat_series_gets_its_own_key(self):
+        # One key per series: a second series going flat in a dataset whose
+        # key is already persistent must change the key set (and so the mail).
+        flat = dict(zip(self._ts(96), [0.0] * 96))
+        issues = validate_flatline({'imbalance_price': flat, 'balance_delta': flat},
+                                   'grid_imbalance')
+        assert sorted(i.check_name for i in issues) == [
+            'flatline:balance_delta', 'flatline:imbalance_price']
+
+    def test_dst_doubled_hour_is_read_in_time_order(self):
+        # 2026-10-25: 02:00-02:45 occur at +02:00 and again at +01:00. As text,
+        # 02:00+01:00 sorts before 02:00+02:00, interleaving the doubled hour.
+        stamps = ([f"2026-10-25T{h}:{m:02d}:00+02:00" for h in ('01', '02') for m in (0, 15, 30, 45)]
+                  + [f"2026-10-25T{h}:{m:02d}:00+01:00" for h in ('02', '03') for m in (0, 15, 30, 45)])
+        data = {ts: float(i) for i, ts in enumerate(stamps)}  # value = true-time position
+        assert _series_values(data, '') == [float(i) for i in range(len(stamps))]
+
+    def test_frozen_nonzero_series_warns(self):
+        values = [float(i) for i in range(40)] + [87.5] * 56
+        issues = validate_flatline(self._shaped('entsoe', '', values), 'entsoe')
+        assert issues and issues[0].details['longest_constant_run'] == 56
+
+    def test_varying_series_is_quiet(self):
+        values = [0.0] * 40 + [float(i) for i in range(56)]  # 42% zero, below the share
+        assert validate_flatline(self._shaped('entsoe', '', values), 'entsoe') == []
+
+    def test_short_series_and_unregistered_dataset_are_skipped(self):
+        assert validate_flatline(self._shaped('entsoe', '', [0.0] * 7), 'entsoe') == []
+        assert validate_flatline(self._shaped('entsoe', '', [0.0] * 96), 'entsoe_de') == []
+
+    def test_wired_into_validate_dataset(self):
+        ds = EnhancedDataSet(
+            metadata={'data_type': 'energy_price', 'source': 'test'},
+            data=self._shaped('entsoe', '', [0.0] * 96),
+        )
+        report = validate_dataset(ds, 'entsoe')
+        assert 'flatline:value' in [i.check_name for i in report.issues]

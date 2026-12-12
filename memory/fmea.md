@@ -25,12 +25,12 @@ itself); a warning still active past its escalation window is itself a finding.
 
 | # | Failure mode | S | O | D | Control now | Next |
 |---|---|---|---|---|---|---|
-| 1 | Fallback or synthesised values published as real (TenneT balance_delta zeros on 165 daily reports, 2026-06-08..12-11, counted from git history) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator | Zero-share / flatline check (row 6; ranked check 1) |
+| 1 | Fallback or synthesised values published as real (TenneT balance_delta zeros on 165 daily reports, 2026-06-08..12-11, counted from git history; ENTSO-E NL onshore wind actuals at least half zero on 23 of 60 days to 12-11, entirely zero on 9) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES` | Find the NL onshore zeros' cause (upstream or the collector) |
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
 | 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | Measure TenneT reset (00:00 UTC or rolling) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
 | 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails | |
-| 6 | Frozen or stale values: same value repeated, or an old cache | H | L | L | Run-time staleness only; market-proxy cache has an expiry | **Flatline / repeat-run check** |
+| 6 | Frozen or stale values: same value repeated, or an old cache | H | L | M | `flatline` check (registered series, within one run) + persistent-issue mail; run-time staleness; market-proxy cache expiry | Repeat-run (today's values = yesterday's) not covered |
 | 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
@@ -46,10 +46,10 @@ itself); a warning still active past its escalation window is itself a finding.
 
 ## Checks to build, ranked by this table
 
-1. **Flatline and zero-share per series against its own history** (rows 6, 1). S H, D L.
+1. ~~Flatline and zero-share~~ built 2026-12-12 as an explicit list, not against each series' own history: balance_delta was zero on every slot of the 60-day window, so a history baseline would have learned the defect (`utils/data_quality.py` `NEVER_FLAT_SERIES`).
 2. **Cross-source day-ahead price agreement**: ENTSO-E, EnergyZero, EPEX, Elspot (row 10). S H, D L.
 3. **Points per local day**: 92/96/100 on DST days (row 9). S H, D L, cheap.
-4. **Step and level-shift checks against a trailing window** (rows 7, 8). Shares the history store with 1.
+4. **Step and level-shift checks against a trailing window** (rows 7, 8). Needs a history store; check 1 was built without one.
 5. **Known degradations expire** (row 18) and **flows mark missing, not 0** (row 17).
 6. **Revision diff on the overlap window** (row 12). Ranks above rows 7 and 17 by the rule, but is the largest build; after 1-5.
 
@@ -59,4 +59,5 @@ Every new check lands as warn + persistent-issue mail, never as a second blockin
 
 | Date | Row | What | Fix |
 |---|---|---|---|
+| 2026-12-12 | 1, 6 | Replaying the new flatline check over 60 slots: NL onshore wind actuals (`generation_mix`) at least half zero on 23 days (entirely zero on 9, latest 12-10 and 12-11); NL offshore too on 10-17 (65% zero); never noticed | Detection only (`flatline`; row 6 D L to M, row 1 already M); cause not yet looked at |
 | 2026-12-12 | 1, 14 | balance_delta zeros for 165 reports; the reason hid HTTP 422 "Period out of bounds" | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |
