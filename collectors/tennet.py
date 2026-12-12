@@ -23,7 +23,7 @@ import copy
 import logging
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -96,6 +96,12 @@ class TennetCollector(BaseCollector):
         self._last_balance_delta_status: str = 'unknown'
         # Per-endpoint detail of a swallowed permanent error (status + body).
         self._last_endpoint_errors: Dict[str, Dict[str, Any]] = {}
+        # Last X-RateLimit-Remaining-Day TenneT reported (8 a day per key);
+        # recorded in issue details so the reset behaviour gets measured.
+        self._quota_remaining: Optional[str] = None
+        session = getattr(self.client, 's', None)
+        if session is not None and hasattr(session, 'hooks'):
+            session.hooks.setdefault('response', []).append(self._note_quota)
 
     async def _fetch_raw_data(
         self, start_time: datetime, end_time: datetime, **kwargs
@@ -134,22 +140,11 @@ class TennetCollector(BaseCollector):
             fatal_on_permanent=True,
         )
 
-        # balance_delta is the secondary signal. tenneteu-py 0.2 calls
-        # `balance-delta-high-res`, which answers HTTP 422 "Period out of
-        # bounds" for a window over ~4-6h (measured 2026-12-12; the old
-        # `balance-delta` URL is the one that 404s). A day-long request
-        # therefore always fails here. Without an independent error path
-        # that would take settlement_prices down with it — that's why
-        # `grid_imbalance` was silently absent from the published feed
-        # for weeks. Catch permanent errors here; the parser at
-        # `_parse_response` already defaults `balance_delta=0.0` and
-        # `direction='unknown'` when the DataFrame is None/empty.
-        balance_delta_df = await self._fetch_one_endpoint(
-            self.client.query_balance_delta,
-            'balance_delta',
-            start_time,
-            end_time,
-            fatal_on_permanent=False,
+        # balance_delta is the secondary signal: fetched in chunks, never
+        # raising, so it can neither take settlement_prices down nor send
+        # the run into a retry that would spend the daily quota again.
+        balance_delta_df, chunks_ok, chunks_total = await self._fetch_balance_delta_chunked(
+            start_time, end_time
         )
 
         # When balance_delta is absent, emit a structured signal so a
@@ -157,7 +152,21 @@ class TennetCollector(BaseCollector):
         # grid was balanced" from "we synthesised zero because the API
         # is dead" — without this, a synthetic flat-line is
         # indistinguishable from real balanced data (security audit H1).
-        if balance_delta_df is None or balance_delta_df.empty:
+        if balance_delta_df is not None and not balance_delta_df.empty and chunks_ok < chunks_total:
+            self._last_balance_delta_status = 'partial'
+            self._add_quality_issue(
+                check_name='balance_delta_partial',
+                severity='warning',
+                message=(
+                    f"TenneT balance_delta: {chunks_ok} of {chunks_total} request "
+                    "windows arrived; the rest of the day defaulted to 0.0 / "
+                    "direction='unknown'. Treat those as MISSING."
+                ),
+                details={'chunks_ok': chunks_ok, 'chunks_total': chunks_total,
+                         'reason': self._balance_failure_reason(),
+                         **self._last_endpoint_errors.get('balance_delta', {})},
+            )
+        elif balance_delta_df is None or balance_delta_df.empty:
             self._last_balance_delta_status = 'synthesised'
             self._add_quality_issue(
                 check_name='balance_delta_synthesised',
@@ -169,9 +178,7 @@ class TennetCollector(BaseCollector):
                     "Treat as MISSING, not as a balanced grid."
                 ),
                 details={
-                    'reason': ('endpoint permanent error'
-                               if 'balance_delta' in self._last_endpoint_errors
-                               else 'empty response'),
+                    'reason': self._balance_failure_reason(),
                     # HTTP status + scrubbed body: for 165 runs this said
                     # only "error" while the body named the cause.
                     **self._last_endpoint_errors.get('balance_delta', {}),
@@ -191,6 +198,106 @@ class TennetCollector(BaseCollector):
             'settlement_prices': settlement_prices_df,
             'balance_delta': balance_delta_df
         }
+
+    # TenneT's balance-delta-high-res refuses a window over ~4-6h with HTTP
+    # 422 "Period out of bounds" (4h accepted, 6h refused, measured
+    # 2026-12-12). The key allows 8 calls a day, shared with every machine
+    # using it: one settlement call + 6 four-hour windows = 7 for a day.
+    BALANCE_DELTA_CHUNK = timedelta(hours=4)
+    BALANCE_COVERAGE_MIN = 0.95  # share of price intervals that must get a balance value
+
+    async def _fetch_balance_delta_chunked(
+        self, start_time: datetime, end_time: datetime
+    ) -> tuple:
+        """Fetch balance delta in BALANCE_DELTA_CHUNK windows, as 15-min means.
+
+        Returns (DataFrame or None, chunks_ok, chunks_total). Never raises.
+        Stops at the first failed window: after a 429 or 422 every further
+        call would fail too and only burn the shared daily quota. The
+        failure's status + scrubbed body go to _last_endpoint_errors.
+        """
+        # Windows in UTC: wall-clock arithmetic makes the October DST day's
+        # first window 5h, past the measured 4h limit.
+        tz = 'Europe/Amsterdam'
+        cursor, stop = pd.Timestamp(start_time).tz_convert('UTC'), pd.Timestamp(end_time).tz_convert('UTC')
+        windows = []
+        while cursor < stop:
+            windows.append((cursor, min(cursor + self.BALANCE_DELTA_CHUNK, stop)))
+            cursor = windows[-1][1]
+        loop = asyncio.get_event_loop()
+        frames, ok = [], 0
+        for w_start, w_end in windows:
+            w_start, w_end = w_start.tz_convert(tz), w_end.tz_convert(tz)
+            try:
+                frame = self._to_quarter_hours(await loop.run_in_executor(
+                    None, self.client.query_balance_delta, w_start, w_end,
+                ), w_start, w_end)
+            except Exception as e:
+                detail = describe_http_error(e)
+                self._last_endpoint_errors['balance_delta'] = {
+                    **detail, 'window': f"{w_start.isoformat()}/{w_end.isoformat()}",
+                    'covered_until': windows[ok - 1][1].tz_convert(tz).isoformat() if ok else None,
+                    'quota_remaining_day': self._quota_remaining}
+                self.logger.warning(
+                    f"TenneT balance_delta window {w_start}..{w_end} failed "
+                    f"(HTTP {detail.get('http_status')}): "
+                    f"{detail.get('response_excerpt', detail['error_type'])}; "
+                    f"stopping after {ok} of {len(windows)} windows"
+                )
+                break
+            ok += 1
+            if not frame.empty:
+                frames.append(frame)
+        if not frames:
+            return None, ok, len(windows)
+        df = pd.concat(frames)
+        df = df[~df.index.duplicated(keep='first')].sort_index()
+        return df, ok, len(windows)
+
+    @staticmethod
+    def _to_quarter_hours(df: pd.DataFrame, w_start=None, w_end=None) -> pd.DataFrame:
+        """12-second balance rows -> mean per 15-min interval (Amsterdam).
+
+        tenneteu-py indexes rows at date + (Isp - 1) * 12 s. Rows at or after
+        w_end are dropped: an inclusive date_to would otherwise put one stray
+        sample into the next window's first quarter. (Rows indexed BEFORE
+        their window, as a per-request Isp would give, are caught by the
+        coverage check in _parse_response.) Flooring is done in UTC: a local
+        floor raises on the October DST hour.
+        """
+        if df is None or df.empty:
+            return pd.DataFrame()
+        idx = pd.DatetimeIndex(df.index)
+        if idx.tz is None:
+            idx = idx.tz_localize('Europe/Amsterdam', ambiguous='NaT', nonexistent='NaT')
+        numeric = df.apply(pd.to_numeric, errors='coerce')
+        numeric.index = idx
+        numeric = numeric[numeric.index.notna()]
+        if w_end is not None:
+            numeric = numeric[numeric.index < w_end]
+        if numeric.empty:
+            return pd.DataFrame()
+        numeric.index = numeric.index.tz_convert('UTC').floor('15min').tz_convert('Europe/Amsterdam')
+        out = numeric.groupby(level=0).mean()
+        out.index.name = 'timestamp'
+        return out
+
+    def _note_quota(self, response, *args, **kwargs):
+        remaining = getattr(response, 'headers', {}).get('X-RateLimit-Remaining-Day')
+        if remaining is not None:
+            self._quota_remaining = remaining
+        return response
+
+    def _balance_failure_reason(self) -> str:
+        err = self._last_endpoint_errors.get('balance_delta')
+        if not err:
+            return 'empty response'
+        status = err.get('http_status')
+        if status == 429:
+            return 'rate limited (daily quota exhausted)'
+        if status in _PERMANENT_HTTP_STATUSES:
+            return 'endpoint permanent error'
+        return f"HTTP {status}" if status else err.get('error_type', 'error')
 
     async def _fetch_one_endpoint(
         self,
@@ -346,6 +453,7 @@ class TennetCollector(BaseCollector):
 
         # Parse balance delta if available
         if balance_delta_df is not None and not balance_delta_df.empty:
+            matched = set()
             for timestamp, row in balance_delta_df.iterrows():
                 try:
                     # Timestamp is the index
@@ -384,19 +492,32 @@ class TennetCollector(BaseCollector):
                     direction = 'long' if balance_delta < 0 else 'short' if balance_delta > 0 else 'balanced'
 
                     # Update or create data entry
+                    # Only where a settlement price exists: inventing
+                    # imbalance_price=0.0 here published a fake price.
                     if timestamp_str in parsed_data:
                         parsed_data[timestamp_str]['balance_delta'] = balance_delta
                         parsed_data[timestamp_str]['direction'] = direction
-                    else:
-                        parsed_data[timestamp_str] = {
-                            'imbalance_price': 0.0,
-                            'balance_delta': balance_delta,
-                            'direction': direction
-                        }
+                        matched.add(timestamp_str)
 
                 except (KeyError, ValueError, TypeError) as e:
                     self.logger.warning(f"Failed to parse balance delta row: {e}")
                     continue
+
+            # Denominator: how many price rows actually got a balance value.
+            # Catches what no other check sees: windows indexed onto the wrong
+            # hours (dedup keeps the first, the rest stay 0.0 'unknown'), or a
+            # timestamp format that no longer matches the prices'.
+            total = len(parsed_data)
+            if total and len(matched) < self.BALANCE_COVERAGE_MIN * total \
+                    and self._last_balance_delta_status == 'complete':
+                self._last_balance_delta_status = 'partial'
+                self._add_quality_issue(
+                    check_name='balance_delta_coverage',
+                    severity='warning',
+                    message=(f"TenneT balance_delta matched {len(matched)} of {total} "
+                             "price intervals; the rest defaulted to 0.0 / 'unknown'."),
+                    details={'matched': len(matched), 'total': total},
+                )
 
         self.logger.info(f"Parsed {len(parsed_data)} TenneT data points")
 
@@ -646,6 +767,10 @@ class TennetCollector(BaseCollector):
                 #                   are 0.0 / direction='unknown' across
                 #                   the day. Treat as MISSING, not as
                 #                   real "balanced" signal.
+                #   'partial'     — some request windows failed, or fewer
+                #                   than BALANCE_COVERAGE_MIN of the price
+                #                   intervals got a value (2026-12-12);
+                #                   the uncovered ones are 0.0 / 'unknown'.
                 #   'unknown'     — pre-fetch state (should not appear
                 #                   in published metadata).
                 "balance_delta_status": self._last_balance_delta_status,
