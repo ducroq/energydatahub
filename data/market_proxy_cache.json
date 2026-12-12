@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-11T19:30:07.757893+01:00",
+  "cached_at": "2026-12-12T19:30:09.685728+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -19,14 +19,14 @@
     },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 73.68,
+      "price": 74.67,
       "date": "2026-12-11",
-      "open": 77.99,
+      "open": 76.14,
       "high": 76.14,
-      "low": 73.68,
-      "volume": 193,
+      "low": 73.57,
+      "volume": 15,
       "prev_close": 78.14,
-      "change_pct": -5.71,
+      "change_pct": -4.45,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
@@ -36,8 +36,8 @@
       "price_lag1": 78.14,
       "price_lag2": 75.95,
       "price_lag7": 87.53,
-      "mean_7d": 77.62,
-      "volatility_7d": 2.75,
+      "mean_7d": 77.77,
+      "volatility_7d": 2.56,
       "trend_7d": "down",
       "history": {
         "2026-11-06": 85.59,
@@ -64,20 +64,20 @@
         "2026-12-08": 79.44,
         "2026-12-09": 75.95,
         "2026-12-10": 78.14,
-        "2026-12-11": 73.68
+        "2026-12-11": 74.67
       }
     },
     "gas": {
       "ticker": "UNG",
-      "price": 11.31,
-      "date": "2026-12-10",
-      "open": 10.9,
-      "high": 11.32,
-      "low": 10.89,
-      "volume": 38286014,
-      "prev_close": 10.36,
-      "change": 0.95,
-      "change_pct": 9.17,
+      "price": 11.26,
+      "date": "2026-12-11",
+      "open": 11.29,
+      "high": 11.43,
+      "low": 11.11,
+      "volume": 30441176,
+      "prev_close": 11.31,
+      "change": -0.05,
+      "change_pct": -0.44,
       "source": "alpha_vantage",
       "description": "Natural Gas proxy (US benchmark, correlates with EU)",
       "units": "USD/share",
@@ -85,5 +85,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "a316c241b707f6852ef467db7967b121842ec8a38ce1433740e508ef7c191430"
+  "signature": "5c11a337617a1fcdd7fa3433def54e925aec1427c0a2cad32c6b171c818ff10a"
 }
