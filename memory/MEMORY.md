@@ -35,4 +35,4 @@
 - **Feeds**: 20 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
-- **Known degraded**: `grid_imbalance` balance_delta synthesised (TenneT endpoint 404 since 2026-06-08). Weekend market staleness fixed by the 96h override (`2fdad76`, #36 closed, H4 resolved).
+- **Known degraded**: `grid_imbalance` balance_delta synthesised. Cause re-measured 2026-12-12: not a 404. `balance-delta-high-res` caps one request at 4-6h (422 "Period out of bounds") and the collector asks for a day. **The key allows 8 calls/day (shared with sadalsuud, resets ~00:00 UTC): never probe it casually.** Fix pending. Weekend market staleness fixed by the 96h override (`2fdad76`, #36 closed, H4 resolved).
