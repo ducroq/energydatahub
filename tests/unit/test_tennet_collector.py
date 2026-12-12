@@ -239,7 +239,10 @@ class TestTennetCollector:
 
         # Verify client methods were called
         collector.client.query_settlement_prices.assert_called_once()
-        collector.client.query_balance_delta.assert_called_once()
+        # One call per 4-hour window: TenneT refuses longer ones (HTTP 422,
+        # measured 2026-12-12). 00:00 -> 23:59 next day = 12 windows.
+        # (Was assert_called_once, Jeroen approved the change 2026-12-12.)
+        assert collector.client.query_balance_delta.call_count == 12
 
         # Check result
         assert 'settlement_prices' in result
@@ -704,29 +707,35 @@ class TestTennetBalanceDeltaSplit:
 
     @pytest.mark.unit
     @pytest.mark.asyncio
-    async def test_balance_delta_transient_still_raises(self):
-        """Transient failures (5xx, 429, timeout) on balance_delta must
-        still propagate so BaseCollector's retry loop gets a chance."""
-        collector = TennetCollector(api_key="test_api_key")
+    async def test_balance_delta_transient_stops_and_publishes_partial(self):
+        """Transient failures (5xx, 429) on balance_delta stop fetching
+        further windows and do NOT raise: a retry of the whole fetch would
+        re-spend the 8-calls-a-day key, and after a 429 lose the settlement
+        prices too. (Was test_balance_delta_transient_still_raises; behaviour
+        changed with Jeroen's approval 2026-12-12.)"""
         settlement_df = create_sample_settlement_prices_df()
+        balance_df = create_sample_balance_delta_df()
 
         for status in (429, 500, 502, 503, 504):
+            collector = TennetCollector(api_key="test_api_key")
             collector.client.query_settlement_prices = Mock(return_value=settlement_df)
+            # First window succeeds, second fails: no third call may follow.
             collector.client.query_balance_delta = Mock(
-                side_effect=self._http_error_with_status(status)
+                side_effect=[balance_df, self._http_error_with_status(status)]
             )
             amsterdam_tz = ZoneInfo('Europe/Amsterdam')
             start = datetime(2026, 6, 7, 0, 0, tzinfo=amsterdam_tz)
             end = start + timedelta(days=1)
 
-            with pytest.raises(Exception) as exc_info:
-                await collector._fetch_raw_data(start, end)
-            # The raised exception must NOT be NonRetryableError (transient
-            # errors should be retried by BaseCollector).
-            from collectors.base import NonRetryableError
-            assert not isinstance(exc_info.value, NonRetryableError), (
-                f"HTTP {status} should propagate as transient"
-            )
+            result = await collector._fetch_raw_data(start, end)
+
+            assert collector.client.query_balance_delta.call_count == 2, status
+            assert result['settlement_prices'] is settlement_df
+            assert collector._last_balance_delta_status == 'partial', status
+            (issue,) = [i for i in collector._collector_quality_issues
+                        if i['check_name'] == 'balance_delta_partial']
+            assert issue['details']['http_status'] == status
+            assert (issue['details']['chunks_ok'], issue['details']['chunks_total']) == (1, 6)
 
     @pytest.mark.unit
     @pytest.mark.asyncio

@@ -268,3 +268,89 @@ def test_report_redaction_by_value_catches_a_short_key():
 @pytest.mark.unit
 def test_bearer_token_is_scrubbed():
     assert 'tok123' not in scrub_excerpt('Authorization: Bearer tok123')
+
+
+# --- 5. TenneT balance delta in 4-hour windows -------------------------------
+
+@pytest.mark.unit
+def test_twelve_second_rows_average_into_quarter_hours():
+    import pandas as pd
+    idx = pd.date_range('2026-12-10 00:00', periods=150, freq='12s', tz='Europe/Amsterdam')
+    df = pd.DataFrame({'Power In Igcc': [10.0] * 75 + [30.0] * 75}, index=idx)
+    out = TennetCollector._to_quarter_hours(df)
+    assert list(out.index.strftime('%H:%M')) == ['00:00', '00:15']
+    assert list(out['Power In Igcc']) == [10.0, 30.0]
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_a_day_takes_six_windows_of_at_most_four_hours():
+    from tests.unit.test_tennet_collector import (
+        create_sample_balance_delta_df, create_sample_settlement_prices_df)
+    c = TennetCollector(api_key='k')
+    c.client.query_settlement_prices = Mock(return_value=create_sample_settlement_prices_df())
+    c.client.query_balance_delta = Mock(return_value=create_sample_balance_delta_df())
+    start = datetime(2026, 12, 10, tzinfo=ZoneInfo('Europe/Amsterdam'))
+    await c._fetch_raw_data(start, start + timedelta(days=1))
+    spans = [(call.args[1] - call.args[0]) for call in c.client.query_balance_delta.call_args_list]
+    assert len(spans) == 6 and max(spans) <= timedelta(hours=4)
+    assert c._last_balance_delta_status == 'complete'
+
+
+@pytest.mark.unit
+def test_balance_without_a_settlement_price_invents_no_price():
+    import pandas as pd
+    from tests.unit.test_tennet_collector import (
+        create_sample_balance_delta_df, create_sample_settlement_prices_df)
+    settlement = create_sample_settlement_prices_df().iloc[:2]  # 00:00, 00:15 only
+    c = TennetCollector(api_key='k')
+    start = datetime(2025, 11, 15, tzinfo=ZoneInfo('Europe/Amsterdam'))
+    parsed = c._parse_response({'settlement_prices': settlement,
+                                'balance_delta': create_sample_balance_delta_df()},
+                               start, start + timedelta(days=1))
+    assert len(parsed) == 2  # the old code added 00:30, 00:45 with imbalance_price 0.0
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+@pytest.mark.parametrize('day', ['2026-10-25', '2026-03-29', '2026-12-10'])
+async def test_dst_days_use_windows_of_at_most_four_real_hours(day):
+    """The October day is 25h: wall-clock windows made its first one 5h."""
+    from tests.unit.test_tennet_collector import create_sample_settlement_prices_df
+    import pandas as pd
+    tz = ZoneInfo('Europe/Amsterdam')
+    start = datetime.fromisoformat(day).replace(tzinfo=tz)
+    end = start + timedelta(days=1)  # wall-clock next midnight
+    def rows(d_from, d_to):  # 12-s rows across the window, correctly indexed
+        idx = pd.date_range(d_from, d_to, freq='12s', inclusive='left')
+        return pd.DataFrame({'Power In Igcc': 5.0, 'Power Out Igcc': 1.0}, index=idx)
+    c = TennetCollector(api_key='k')
+    c.client.query_settlement_prices = Mock(return_value=create_sample_settlement_prices_df())
+    c.client.query_balance_delta = Mock(side_effect=rows)
+    df, ok, total = await c._fetch_balance_delta_chunked(start, end)
+    spans = [(a.args[1] - a.args[0]) for a in c.client.query_balance_delta.call_args_list]
+    assert max(spans) <= timedelta(hours=4) and ok == total
+    from datetime import timezone
+    # Same-zone datetime subtraction is wall-clock in Python: measure in UTC.
+    real_hours = (end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds() / 3600
+    assert len(df) == int(real_hours * 4)  # every real quarter hour, once
+
+
+@pytest.mark.unit
+def test_misindexed_windows_are_caught_by_coverage():
+    """If every window's rows land on 00:00-04:00 (a per-request Isp), the
+    dedup keeps window 1 and 80 of 96 quarters stay 0.0: must not be 'complete'."""
+    import pandas as pd
+    tz = ZoneInfo('Europe/Amsterdam')
+    start = datetime(2026, 12, 10, tzinfo=tz)
+    q = pd.date_range(start, periods=96, freq='15min')
+    settlement = pd.DataFrame({'Mid Price': 50.0}, index=q)
+    balance = pd.DataFrame({'Power In Igcc': 5.0, 'Power Out Igcc': 1.0}, index=q[:16])
+    c = TennetCollector(api_key='k')
+    c._reset_quality_issues()
+    c._last_balance_delta_status = 'complete'
+    c._parse_response({'settlement_prices': settlement, 'balance_delta': balance},
+                      start, start + timedelta(days=1))
+    assert c._last_balance_delta_status == 'partial'
+    (issue,) = [i for i in c._collector_quality_issues if i['check_name'] == 'balance_delta_coverage']
+    assert issue['details'] == {'matched': 16, 'total': 96}
