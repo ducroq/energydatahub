@@ -222,6 +222,8 @@ class BaseCollector(ABC):
         # the pipeline DQ gate's worst-case-wins ladder sees them uniformly.
         # Refactoring-guide H1 finding consolidated the two prior dialects.
         self._collector_quality_issues: List[Dict[str, Any]] = []
+        # Why the last collect() failed (status + scrubbed body), None on success.
+        self.last_error: Optional[Dict[str, Any]] = None
 
         # Set True by collect() when the most recent run failed with an
         # UpstreamNoDataError (source healthy, but no data for the window).
@@ -314,6 +316,42 @@ class BaseCollector(ABC):
             'details': details or {},
         })
 
+    def _note_failure(self, error: Optional[BaseException]) -> None:
+        """Set `last_error` for a failed collect(); None = circuit breaker open.
+        A collect() override must call this too (TennetCollector does)."""
+        if error is None:
+            self.last_error = {'error_type': 'CircuitBreakerOpen', 'http_status': None}
+            return
+        try:  # runs inside collect()'s except: it must never raise out of it
+            from collectors._http_classifier import describe_http_error  # circular at top level
+            self.last_error = describe_http_error(error)
+        except Exception:
+            self.last_error = {'error_type': type(error).__name__, 'http_status': None}
+
+    def _record_swallowed_error(
+        self, scope: str, error: BaseException, severity: str = 'warning'
+    ) -> None:
+        """Record a sub-request error the collector catches and carries on past.
+
+        A caught-and-logged error used to leave the published feed short with
+        no trace in the quality report (NED per-type, GIE/EnergyZero per-day).
+        This files a `partial_fetch_failed` issue carrying the HTTP status and a
+        scrubbed body excerpt, so the persistent-issue streak can see it recur.
+        `scope` names what was lost (e.g. 'wind_offshore forecast').
+        """
+        try:  # called from except blocks: never let the record itself raise
+            from collectors._http_classifier import describe_http_error
+            detail = describe_http_error(error)
+        except Exception:
+            detail = {'error_type': type(error).__name__, 'http_status': None}
+        status = f" HTTP {detail['http_status']}" if detail.get('http_status') else ''
+        self._add_quality_issue(
+            check_name='partial_fetch_failed',
+            severity=severity,
+            message=f"{self.name}: {scope} failed ({detail['error_type']}{status}); published without it",
+            details={'scope': scope, **detail},
+        )
+
     def _reset_quality_issues(self) -> None:
         """
         Clear any accumulated quality signals.
@@ -323,6 +361,7 @@ class BaseCollector(ABC):
         tests drive `_validate_data` directly without going through `collect()`.
         """
         self._collector_quality_issues = []
+        self.last_error = None
 
     def _get_metadata(self, start_time: datetime, end_time: datetime) -> Dict[str, Any]:
         """
@@ -448,8 +487,13 @@ class BaseCollector(ABC):
         """
         last_exception = None
         delay = self.retry_config.initial_delay
+        # Issues a failed attempt recorded (e.g. via _record_swallowed_error
+        # inside _fetch_raw_data) must not outlive it: each attempt starts
+        # from the issues that existed before the first one.
+        issues_mark = len(self._collector_quality_issues)
 
         for attempt in range(1, self.retry_config.max_attempts + 1):
+            del self._collector_quality_issues[issues_mark:]
             try:
                 self.logger.debug(f"Attempt {attempt}/{self.retry_config.max_attempts}")
                 return await func(*args, **kwargs)
@@ -749,6 +793,7 @@ class BaseCollector(ABC):
             self.logger.warning(
                 f"[{collection_id}] Collection skipped - circuit breaker OPEN"
             )
+            self._note_failure(None)
             return None
 
         self.logger.info(
@@ -855,6 +900,8 @@ class BaseCollector(ABC):
                 f"[{collection_id}] Collection failed after "
                 f"{metrics.duration_seconds:.2f}s: {e}"
             )
+
+            self._note_failure(e)
 
             # Record failure for circuit breaker
             self._record_failure()

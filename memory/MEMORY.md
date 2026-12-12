@@ -26,6 +26,7 @@
   5. `.claude/review-profile.md`: add `scripts/run_collection.sh` to the guarantee surfaces (the live gate path).
   6. `/update-drift` and `/audit-context` (neither run since 12-08).
   - Rulings (Jeroen, 12-11): GitHub schedule off, no hybrid, no GitHub fallback. Nobody needs `publish-failure` issues: Augur retires that probe (augur#49).
+- **Data-quality visibility (12-12)**, from a 3-agent review (industry practice, FMEA, own audit): items 1+2 done (persistent-issue streak + mail, upstream error detail, all feeds). Next: TenneT window fix (4h chunks, 7 of 8 daily calls), then 3 known-degraded entries expire, 4 flatline/zero-share check, 5 remaining silent fallbacks (`tennet.py` imbalance_price 0.0, `entsoe_flows` `.get(…, 0.0)`), 6 a real FMEA table (the backtest is FMEA in name only). First check: `persistent_issues` in the report after 3 slots; a NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State

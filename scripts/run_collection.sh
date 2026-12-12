@@ -243,6 +243,11 @@ notes=""
 [ -z "$field_drift" ] || notes="$notes [NOTE: field drift]"
 [ -z "$shortfalls" ] || [ "$shortfalls" = 0 ] || notes="$notes [NOTE: $shortfalls span shortfalls]"
 [ "$checked" = true ] || notes="$notes [NOTE: spans not checked]"
+# Issues recurring for PERSISTENT_ISSUE_RUNS slots or more, any feed
+# (utils/data_quality.py). Keys only in the note, so it mails once per change.
+persistent="$(jq -r '[.persistent_issues[]?.key] | join(", ")' "$REPORT" 2>/dev/null || true)"
+persistent_detail="$(jq -r '.persistent_issues[]? | "  \(.key): \(.runs) slots in a row, since \(.first_seen)"' "$REPORT" 2>/dev/null || true)"
+[ -z "$persistent" ] || notes="$notes [NOTE: persistent: $persistent]"
 
 if [ "$PUBLISH" = 0 ]; then
     done_ok "no-publish test passed: slot $SLOT, entsoe $points points, overall $overall$notes"
@@ -259,7 +264,7 @@ push_head || die "slot $SLOT: could not push the data"
 
 # Mail the notes once per change: nobody reads EDH's commit subjects.
 if [ "$notes" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ]; then
-    if [ -z "$notes" ] || printf 'Slot %s was published, with notes:%s\n\n%s\n' "$SLOT" "$notes" "$field_drift" \
+    if [ -z "$notes" ] || printf 'Slot %s was published, with notes:%s\n\n%s\n%s\n' "$SLOT" "$notes" "$field_drift" "$persistent_detail" \
             | timeout 60 python3 "$NOTIFY" "[EDH] published with notes" 2>> "$LOG" | grep -q '^SENT:'; then
         printf '%s' "$notes" > "$STATE_DIR/last_notes"
     fi
