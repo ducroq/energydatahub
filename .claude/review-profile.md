@@ -1,52 +1,24 @@
 # Review profile — energydatahub
 
-Read by `review-changes` Step 1. **This file is the project's half of that skill**: the skill is
-the machinery and ships identically everywhere; everything below is specific to this repo.
-
-MIGRATED 2026-09-14 from an inert project-local `review-changes` copy, which had been shadowed by
-the user-global skill since framework v1.40.0. **Rows reviewed against the installed skill
-2026-09-21** — the Depth column and the `shell-and-yaml-correctness` trigger were both wrong; see
-below. The deleted copy remains in this repo's git history.
+Read by `review-changes` Step 1: this repo's half of that skill. History of every rule here: `git log -p` on this file.
 
 ## Risk tiers
 
 | Tier | File patterns |
 |------|-------------|
-| **HIGH** | `collectors/**`, `utils/**`, `/data_fetcher.py`, `scripts/**`, `.github/workflows/**`, `.claude/**`, `.gitignore`, `settings.ini`, `data/_shape_signatures.json`, `data/_upstream_empty_streak.json`, `data/_issue_streak.json`, `tests/**`, `pytest.ini`, `requirements.txt` |
+| **HIGH** | `collectors/**`, `utils/**`, `/data_fetcher.py`, `scripts/**`, `.github/workflows/**`, `.claude/**`, `.gitignore`, `settings.ini`, `data/_shape_signatures.json`, `data/_upstream_empty_streak.json`, `data/_issue_streak.json`, `tests/**`, `pytest.ini`, `requirements.txt`, `requirements.lock` |
 | **MEDIUM** | `CLAUDE.md`, `docs/**`, `/README.md`, `.github/dependabot.yml`, `memory/project_published_dataset_checklist.md` |
 | **LOW** | `memory/**`, `memory/work-items/**`, `data/**` |
 
-**There is deliberately no Depth column.** The skill gates each lens on the tier itself
-(guarantee-preservation = HIGH only; doc-accuracy = MEDIUM and HIGH; shell-correctness = HIGH and
-only when shell files changed; adversarial = always), so a Depth column here can only restate that
-or contradict it — and a stale one is read as authority.
-
-**What actually runs at HIGH here is FOUR lenses**, because the skill runs this file's
-`Project lenses` *in addition to* its own four (SKILL.md, Step 2): adversarial +
-guarantee-preservation + doc-accuracy + `end-to-end-trace`, and five when shell or YAML changed.
-⚠️ The deleted Depth column said "full battery (4-5 lenses)" and was **right**; the note that
-replaced it on 2026-09-21 said "the skill ships four lenses total and fires three", which forgot
-the project lenses. Corrected the same day, by the review of this very change.
-
-**Read the cost here, before spawning anything.** The rules that override this table upward, and
-are the usual reason a review is expensive:
-
-- a diff over **200 changed lines** (SKILL.md, magnitude gate);
-- **any diff that removes or loosens a check** — a deleted guard, a weakened assertion, a
-  broadened exclusion, an added gate exemption;
-- **any change to a shell script or an executable, wherever it lives.**
-
-⚠️ The third is a predicate about the FILE, not a path glob. `scripts/**` is HIGH *tier* because
-shell tends to live there, but a mode-644 Python file under `scripts/` does **not** trip the
-carve-out. An earlier version of this section said "ANY change under `scripts/**` forces full
-depth" — the same path-list-instead-of-predicate error corrected below for
-`shell-and-yaml-correctness`, made one section above it, and caught by the review it was written
-for. Check the mode and the shebang, not the directory.
-
-Trimming tiers cannot make any of the three cheaper — only splitting the change can.
-
-`**` crosses directory levels; a leading `/` anchors to the repo root. **The most specific
-matching pattern wins.** Where no pattern is more specific, take the highest tier.
+No Depth column: the skill gates each lens on the tier (guarantee-preservation HIGH only;
+doc-accuracy MEDIUM and HIGH; shell-correctness HIGH with shell changed; adversarial always), plus
+this file's project lenses. At HIGH that is four lenses, five when shell or YAML changed.
+Full depth regardless of tier: a diff over 200 lines; any diff that removes or loosens a check (a
+deleted guard, a weakened assertion, a broadened exclusion, an added gate exemption); any change to
+a shell script or executable, a predicate on the FILE (mode, shebang), not on `scripts/**`.
+Trimming tiers cannot make these cheaper; only splitting the change can.
+`**` crosses directory levels; a leading `/` anchors to the repo root. Most specific pattern wins;
+on a tie, the highest tier.
 
 ## Guarantee surfaces
 
@@ -88,20 +60,19 @@ Check it in this direction: read each entry, then find its tier above.
   CRITICAL_FEEDS; field drift warns, and on a critical feed only for the fields
   FIELD_DRIFT_CRITICAL_EXCEPTIONS names (#79, 2026-12-08), filing a `field-drift` issue.
   Volatile membership stays derived from history, not hand-listed.
+- scripts/run_collection.sh (the daily run on sadalsuud): syncs to origin/main first; a collector
+  exit, missing report, quality `critical` or drift block stops it before publish via `die`, and a
+  warning never does (a short ENTSO-E slot after 04:00 publishes, then fails); a failed run is
+  mailed by the unit's `OnFailure=` alert, notes and persistent issues by the script; its log holds
+  API keys and stays outside the repo.
 - All timestamps normalized to Europe/Amsterdam.
 
 ## Test baseline
 
-```bash
-venv/bin/python -m pytest tests/ -x          # full suite; 924 passing at 2026-09-21
-venv/bin/python -m pytest tests/unit/test_x.py -v   # one file
-```
-
-Use `venv/bin/python`, not the system interpreter: the venv is uv-managed and has no `pip`, and
-`pytest.ini`'s `addopts` carries `--cov=.`, which the system interpreter rejects as
-`unrecognized arguments` — a missing dependency that reads as a broken config. A single-file run
-fails the 20% coverage floor by design; only the full suite's exit code means anything.
-There is no lint step in this project.
+`venv/bin/python -m pytest tests/ -x` (1084 passing at 2026-12-12); one file:
+`venv/bin/python -m pytest tests/unit/test_x.py -v`. Use `venv/bin/python`, never the system
+interpreter. Only the full suite's exit code counts: a single-file run fails the 20% coverage floor
+by design. No lint step.
 
 ## Always-full-depth carve-outs (project additions)
 
@@ -109,14 +80,8 @@ None beyond the skill's own list.
 
 ## Project lenses
 
-- `shell-and-yaml-correctness` — HIGH only, and **only when the diff actually contains shell or
-  YAML**: a changed `*.sh`, a changed `.github/workflows/**`, or a changed executable with a
-  shell shebang. ⚠️ **Corrected 2026-09-21.** The trigger read `scripts/**`, which fires this
-  lens on every Python change under `scripts/` — a shell reviewer sent at a diff with no shell in
-  it, on the commonest kind of change this repo makes there (`detect_schema_drift.py`,
-  `report_span_shortfall.py`). One wasted subagent per review, for months. The framework's own
-  `shell-correctness` lens has the condition right; this one is the project addition that copied
-  the path list instead of the predicate.
+- `shell-and-yaml-correctness` — HIGH only, and only when the diff contains shell or YAML: a changed
+  `*.sh`, `.github/workflows/**`, or an executable with a shell shebang (a predicate, not `scripts/**`).
 
 ```
 You are reviewing shell and GitHub Actions changes for correctness.
@@ -139,11 +104,8 @@ GitHub Actions:
 Report: OK or ISSUE, with the specific bug.
 ```
 
-- `end-to-end-trace` — HIGH only, and only when the diff adds or changes a field, check, severity
-  or quality signal. (Reviewed 2026-09-21: trigger kept as written. Unlike its sibling above, this
-  one is a predicate about the change, not a path list, so it had nothing to correct — the raw
-  "fires on the tiers named in its original heading" phrasing was migration scaffolding, not a
-  rule.)
+- `end-to-end-trace` — HIGH only, and only when the diff adds or changes a field, check, severity or
+  quality signal.
 
 ```
 This project has a documented three-incident failure pattern: a registered behaviour that
