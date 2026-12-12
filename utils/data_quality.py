@@ -1,16 +1,17 @@
 """
-Data Quality Validation Framework (FMEA-based)
------------------------------------------------
-Systematic data quality checks for the energyDataHub pipeline.
-
-Based on Failure Mode and Effects Analysis (FMEA) of the data collection pipeline,
-this module provides validation rules that catch common failure modes:
+Data Quality Validation Framework
+---------------------------------
+Systematic data quality checks for the energyDataHub pipeline. Which failure
+modes they cover, and which checks to build next, is the living FMEA in
+memory/fmea.md (since 2026-12-12; this docstring claimed an FMEA basis and a
+cross-source check before either existed).
 
 1. Value range violations (e.g., negative wind speed, extreme prices)
 2. Completeness checks (expected vs actual data points)
 3. Staleness detection (data older than expected)
 4. Schema consistency (expected fields present)
-5. Cross-source consistency (multiple sources for same data type)
+5. Persistent issues: any warning-or-worse issue recurring 3 slots is listed
+   and mailed (never blocking)
 
 File: utils/data_quality.py
 Created: 2026-03-09
