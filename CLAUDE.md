@@ -26,6 +26,7 @@ Automated energy market data collection platform for electricity price predictio
 | Adding or changing a gate | Name which of {presence, structure, span, values} it covers: `utils/data_quality.py` = presence + values, `utils/shape_signature.py` = structure, `utils/span_signature.py` = span. 96 and 192 records hash identically. Decide detection and blocking separately. |
 | Debugging data quality issues | `utils/data_quality.py`: `DATASET_MISSING_SEVERITY` is the one severity registry. Two graces downgrade to warning — upstream-empty critical feeds, and `PRESENT_EMPTY_GRACE_FEEDS` via `present_empty_feeds()` (**counts points**, not `not ds.data`) — and both escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`=3 consecutive runs (`data/_upstream_empty_streak.json`). Membership is the failure mode, not the vendor. Any warning-or-worse issue recurring `PERSISTENT_ISSUE_RUNS`=3 slots is listed in the report's `persistent_issues` and mailed, never blocking; `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
 | Working with encryption/publish | `utils/secure_data_handler.py`, `docs/CI_CD_SETUP.md` |
+| A data incident, or choosing which quality check to build | `memory/fmea.md`: map the incident to a row (or add one), re-score; its ranked list says what to build next |
 | Stuck or debugging something weird | `memory/gotcha-log.md`; resolved entries in `memory/archive/gotcha-log-archive.md` |
 | About to act on "it's probably transient" / "that's probably safe" | `memory/hypothesis-log.md` — open positions and the method that would settle each |
 | Picking up work that spans sessions | `memory/work-items/` — create one at the *start* of anything spanning >2 sessions (`memory/work-items/README.md`) |
@@ -99,7 +100,7 @@ memory/                      # Tracked agent memory; archive/ is not read by def
 |------|-----------|
 | `settings.ini` | Public config (location, encryption flag) |
 | `secrets.ini` | API keys (gitignored) |
-| `tests/backtest_data_quality.py` | FMEA quality framework over all historical files |
+| `tests/backtest_data_quality.py` | Re-runs the quality validators over all historical files (counts issues; the FMEA itself is `memory/fmea.md`) |
 | `tests/` | Unit + integration tests <!-- verify: venv/bin/python -m pytest tests/ --collect-only -q \| tail -1 --> |
 | `.claude/hooks/verify_edit.py` | Compile check + mapped unit tests; exit 2 + stderr on failure. Needs PyYAML for the workflow branch. <!-- verify: echo '{"tool_input":{"file_path":"collectors/base.py"}}' \| .claude/hooks/verify_edit.py; rc=$?; echo "hook exit $rc (expect 0)"; [ $rc -eq 0 ] --> |
 
