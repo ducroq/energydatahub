@@ -20,8 +20,7 @@
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
 - **NEXT SESSION STARTS HERE (2026-12-11 wrap-up).** On "continue", in order:
-  1. **Did sadalsuud publish slot 2026-12-11?** First real publish, due 12-11 19:30 Dutch time (merged 672dd914). `git pull`, then `data/data_quality_report.json`: `slot_date` 2026-12-11, entsoe >= 184. If not: `ssh sadalsuud "cat ~/.local/state/edh-collector/last_status"`, and `scripts/systemd/README.md`. Never paste `collect.log`: it holds keys.
-  2. **If it did**: check the situla mail timer ran at 06:15 (`systemctl --user list-timers edh-watch.timer`), then close #67; close #102 (its auto-close is dead). Keep #50 until H13's review. Then prune, only now because it is the fallback route: `collect-data.yml`'s dead `schedule` branches in slot-guard.
+  1-2. DONE 12-12: slot 2026-12-11 published (entsoe 192), situla watcher passed, #67 and #102 closed, slot-guard and the schedule-only span-issue steps removed from `collect-data.yml`.
   3. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   4. **If it did, turn Pages off** (Jeroen decided 12-11): in one change remove the `deploy` job and Pages artifact steps from `collect-data.yml`, disable Pages, and fix the Pages lines in `CLAUDE.md`, `docs/CI_CD_SETUP.md`, `README.md`; close #73. Also drop `google-auth` and `google-api-python-client` from `requirements.txt` and the lock if unused (only `storage/`, now deleted, needed them; a lock change rebuilds sadalsuud's venv).
   5. `.claude/review-profile.md`: add `scripts/run_collection.sh` to the guarantee surfaces (the live gate path).

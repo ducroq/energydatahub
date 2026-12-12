@@ -166,16 +166,17 @@ def resolve_collection_day(current_time: datetime, anchor_date: str | None = Non
     """Return local midnight of the day this run collects for.
 
     Without an anchor this is midnight of ``current_time``'s own day. With
-    ``anchor_date`` (``YYYY-MM-DD``, set by the workflow's slot-guard job on
-    every run: the cron slot's UTC date, or date(now - 13:23) on a manual
-    dispatch) it is midnight of THAT day in
+    ``anchor_date`` (``YYYY-MM-DD``, COLLECTION_DATE: the slot's date from
+    scripts/run_collection.sh, or date(now - 13:23 UTC) on a manual
+    dispatch of the workflow) it is midnight of THAT day in
     ``current_time``'s timezone.
 
-    Why: GitHub starts the scheduled cron hours late. Run 37381385635 started
+    Why: a run can start after midnight (GitHub's cron started hours late,
+    and sadalsuud retries into the small hours). Run 37381385635 started
     22:16 UTC on 2026-10-05 = 00:16 Amsterdam on 10-06, so the window rolled
     to 10-06..10-07, tomorrow's day-ahead data did not exist yet,
     generation_forecast came back empty and the drift gate lost the publish.
-    Anchoring keeps a late run on the day it was scheduled for.
+    Anchoring keeps a late run on the day it was meant for.
     """
     if anchor_date:
         day = datetime.strptime(anchor_date, '%Y-%m-%d')
@@ -187,14 +188,14 @@ def quality_report_payload(report_dict: dict, collection_day: datetime) -> dict:
     """Return the published quality report with ``slot_date`` leading it.
 
     ``slot_date`` (``YYYY-MM-DD``) names the day this run collected for: the
-    cron slot's date on a scheduled run, date(now - 13:23 UTC) on a manual one
-    (both via COLLECTION_DATE from the workflow's slot-guard job). For slot D, entsoe covers delivery days D and D+1 (Amsterdam),
+    slot's date on sadalsuud, date(now - 13:23 UTC) on a manual workflow
+    dispatch (both via COLLECTION_DATE). For slot D, entsoe covers delivery days D and D+1 (Amsterdam),
     D+1 being the auction held on D. ``timestamp`` stays the publish time.
 
-    Why: the report is the one plaintext file Augur reads, and a late cron
+    Why: the report is the one plaintext file Augur reads, and a late run
     publishes in the next day's small hours (12-07 slot at 03:05Z on 12-08),
     so arrival time cannot say which slot a publish belongs to (augur#46).
-    The workflow's same-slot guard also reads this field. Additive and
+    scripts/run_collection.sh's same-slot check also reads this field. Additive and
     unversioned: the report carries no schema_version, so no bump.
     """
     return {'slot_date': collection_day.strftime('%Y-%m-%d'), **report_dict}

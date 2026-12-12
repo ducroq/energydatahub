@@ -37,7 +37,7 @@ STATE_DIR="${EDH_STATE_DIR:-$HOME/.local/state/edh-collector}"
 NOTIFY="${EDH_NOTIFY:-$HOME/local_dev/augur/scripts/notify_email.py}"
 BRANCH="${EDH_BRANCH:-main}"
 PUSH_BACKOFF="${EDH_PUSH_BACKOFF:-20}"
-COMPLETE_POINTS=184            # same threshold as collect-data.yml's slot-guard
+COMPLETE_POINTS=184            # entsoe D+D+1 = 192 (188/196 at DST); one day <= 100
 COLLECT_TIMEOUT="${EDH_COLLECT_TIMEOUT:-45m}"
 LOG="$STATE_DIR/collect.log"
 STATUS="$STATE_DIR/last_status"
