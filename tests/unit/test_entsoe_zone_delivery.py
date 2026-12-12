@@ -561,3 +561,77 @@ class TestUnexpectedZoneIsPublished:
         record_zone_delivery(c, {"NL": {}, "FI": {}})
         assert published_zones(c) == ["NL", "FI"]
         assert c._collector_quality_issues == []
+
+
+class TestGenerationActualColumn:
+    """A75 for NL carries ('X', 'Actual Consumption') next to ('X', 'Actual
+    Aggregated'), in an order ENTSO-E's response varies between queries. Taking
+    the first name match published Consumption as generation (2026-12-12)."""
+
+    IDX = pd.date_range("2026-12-10T00:00:00+01:00", periods=4, freq="15min")
+
+    def _multi(self, cols):
+        return pd.DataFrame({c: [v] * 4 for c, v in cols.items()}, index=self.IDX)
+
+    def test_aggregated_is_chosen_whatever_the_column_order(self):
+        df = self._multi({("Wind Onshore", "Actual Consumption"): 0.0,
+                          ("Wind Onshore", "Actual Aggregated"): 884.0})
+        col = EntsoeGenerationCollector._actual_generation_column(df, "Wind Onshore")
+        assert col == ("Wind Onshore", "Actual Aggregated")
+
+    def test_consumption_alone_is_missing_not_generation(self):
+        df = self._multi({("Wind Onshore", "Actual Consumption"): 0.0,
+                          ("Nuclear", "Actual Aggregated"): 484.0})
+        assert EntsoeGenerationCollector._actual_generation_column(df, "Wind Onshore") is None
+
+    def test_flat_columns_still_match_by_name(self):
+        df = pd.DataFrame({"Fossil Hard coal": [3142.0] * 4}, index=self.IDX)
+        assert EntsoeGenerationCollector._actual_generation_column(df, "Hard Coal") == "Fossil Hard coal"
+
+    @pytest.mark.asyncio
+    async def test_collect_publishes_aggregated_and_drops_consumption_only_types(self):
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=["NL"],
+            generation_types=["wind_onshore", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Consumption"): [0.0] * 48,
+             ("Nuclear", "Actual Aggregated"): [484.0] * 48,
+             ("Wind Onshore", "Actual Consumption"): [0.0] * 48},
+            index=pd.date_range("2026-08-29T00:00:00+02:00", periods=48, freq="h"),
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        values = list(dataset.data["NL"].values())
+        assert values and all(v.get("nuclear_actual") == 484.0 for v in values)
+        assert not any("wind_onshore_actual" in v for v in values)
+
+    @pytest.mark.asyncio
+    async def test_consumption_only_type_raises_a_warning(self):
+        # Left out silently, the gap would read as fewer fields, and the
+        # flatline alarm that found the bug would go quiet as NL vanished.
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=["NL"],
+            generation_types=["wind_onshore", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Aggregated"): [484.0] * 48,
+             ("Wind Onshore", "Actual Consumption"): [0.0] * 48},
+            index=pd.date_range("2026-08-29T00:00:00+02:00", periods=48, freq="h"),
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        issues = [i for i in dataset.metadata["collector_quality_issues"]
+                  if i["check_name"] == "actual_aggregated_missing"]
+        assert len(issues) == 1 and issues[0]["severity"] == "warning"
+        assert issues[0]["details"]["zones"] == {"NL": ["wind_onshore"]}

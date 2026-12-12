@@ -22,7 +22,7 @@
 
 - **NEXT SESSION STARTS HERE (2026-12-12).** On "continue", in order:
   1. **Check the 12-12 and 12-13 runs.** 12-12: sadalsuud should have rebuilt its venv (google libs dropped): check it published; TenneT likely missing (quota spent by probing). 12-13: `grid_imbalance` metadata `balance_delta_status` = complete and no `balance_delta_*` issue proves the 4h-window fix; the report gains `persistent_issues`, `collector_errors`.
-  2. **Flatline check built 12-12** (`NEVER_FLAT_SERIES`, warn only). Expect `grid_imbalance:flatline` until the 4h fix works, and `generation_mix:flatline`. **Cause found 12-12**: ENTSO-E serves placeholder NL generation (all types, ~0-2% of real) when we collect, revised within ~1-2 days; DE/BE fine. Fix awaits Jeroen (lag / drop / backfill NL), see `memory/fmea.md` incident log; both reach the persistent mail ~12-14. Next check: cross-source price agreement, then points per local day.
+  2. **Flatline check built 12-12** (`NEVER_FLAT_SERIES`, warn only). Expect `grid_imbalance:flatline` until the 4h fix works, and `generation_mix:flatline`. **Fix pushed 12-12**: the collector published NL's ENTSO-E *Consumption* series as generation (first name match; ENTSO-E varies column order); now Aggregated only. Archive: `scripts/repair_genmix_nl.py`. Tell Augur. Check pending on tonight's run: NL gas in GW, and whether `actual_aggregated_missing` fires; both reach the persistent mail ~12-14. Next check: cross-source price agreement, then points per local day.
   3. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   4. `.claude/review-profile.md`: add `scripts/run_collection.sh` to the guarantee surfaces.
   5. `/update-drift` and `/audit-context` (neither run since 12-08).
