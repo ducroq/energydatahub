@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-11",
-  "timestamp": "2026-12-11T18:32:40.350814+00:00",
+  "slot_date": "2026-12-12",
+  "timestamp": "2026-12-12T18:33:03.177492+00:00",
   "overall_status": "warning",
-  "total_issues": 1,
+  "total_issues": 2,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -13,7 +13,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 192,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -33,7 +33,7 @@
       "source": "EnergyZero API v5.0",
       "status": "info",
       "data_points": 48,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -43,7 +43,7 @@
       "source": "Awattar API (EPEX SPOT)",
       "status": "info",
       "data_points": 47,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -53,7 +53,7 @@
       "source": "Nord Pool Elspot API v2",
       "status": "info",
       "data_points": 24,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -104,14 +104,31 @@
       "status": "warning",
       "data_points": 288,
       "checks_passed": 5,
-      "checks_failed": 1,
+      "checks_failed": 2,
       "issues": [
+        {
+          "check_name": "flatline:balance_delta",
+          "severity": "warning",
+          "message": "balance_delta mostly zero or frozen: 100% zero, longest constant run 96 of 96 points",
+          "details": {
+            "series": "balance_delta",
+            "points": 96,
+            "zero_share": 1.0,
+            "longest_constant_run": 96
+          }
+        },
         {
           "check_name": "balance_delta_synthesised",
           "severity": "warning",
           "message": "TenneT balance_delta endpoint returned no data \u2014 balance_delta values defaulted to 0.0 and direction='unknown' across the published day. Treat as MISSING, not as a balanced grid.",
           "details": {
-            "reason": "endpoint permanent error or empty response"
+            "reason": "rate limited (daily quota exhausted)",
+            "error_type": "HTTPError",
+            "http_status": 429,
+            "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
+            "window": "2026-12-11T00:00:00+01:00/2026-12-11T04:00:00+01:00",
+            "covered_until": null,
+            "quota_remaining_day": "0"
           }
         }
       ]
@@ -122,7 +139,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 624,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -172,7 +189,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 384,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -192,7 +209,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 216,
-      "checks_passed": 5,
+      "checks_passed": 6,
       "checks_failed": 0,
       "issues": []
     },
@@ -256,5 +273,7 @@
       "checks_failed": 0,
       "issues": []
     }
-  ]
+  ],
+  "collector_errors": {},
+  "persistent_issues": []
 }

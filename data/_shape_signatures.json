@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-11T18:32:40+00:00",
+  "computed_at": "2026-12-12T18:33:03+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -995,7 +995,7 @@
       "sources": null
     },
     "grid_imbalance.json": {
-      "shape_hash": "200f27c65561b1f5fb7c3c47415ef5e5",
+      "shape_hash": "1d1a6b9c34dfc0faf900b8af24e60243",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -1032,7 +1032,13 @@
                     "details": {
                       "_kind": "dict",
                       "keys": {
-                        "reason": "str"
+                        "covered_until": "null",
+                        "error_type": "str",
+                        "http_status": "int",
+                        "quota_remaining_day": "str",
+                        "reason": "str",
+                        "response_excerpt": "str",
+                        "window": "str"
                       }
                     },
                     "message": "str",
