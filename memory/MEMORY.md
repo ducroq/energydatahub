@@ -20,14 +20,14 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (2026-12-12).** On "continue", in order:
-  1. **Check the 12-12 and 12-13 runs.** 12-12: sadalsuud should have rebuilt its venv (google libs dropped): check it published; TenneT likely missing (quota spent by probing). 12-13: `grid_imbalance` metadata `balance_delta_status` = complete and no `balance_delta_*` issue proves the 4h-window fix; the report gains `persistent_issues`, `collector_errors`.
-  2. **Flatline check built 12-12** (`NEVER_FLAT_SERIES`, warn only). Expect `grid_imbalance:flatline` until the 4h fix works, and `generation_mix:flatline`. **Fix pushed 12-12**: the collector published NL's ENTSO-E *Consumption* series as generation (first name match; ENTSO-E varies column order); now Aggregated only. Archive: `scripts/repair_genmix_nl.py`. Tell Augur. Check pending on tonight's run: NL gas in GW, and whether `actual_aggregated_missing` fires; both reach the persistent mail ~12-14. Next check: cross-source price agreement, then points per local day.
-  3. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
-  4. `.claude/review-profile.md`: add `scripts/run_collection.sh` to the guarantee surfaces.
-  5. `/update-drift` and `/audit-context` (neither run since 12-08).
-  - Open: TenneT's 8/day quota resets at 00:00 UTC or rolls 24h? (`quota_remaining_day` in issue details). A slot retried for short ENTSO-E publishes TenneT degraded (accepted). A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
-  - Rulings (Jeroen): 12-11 GitHub schedule off, no fallback; nobody needs `publish-failure` issues (augur#49). 12-12 TenneT on the same key; FMEA in memory/, H/M/L, owner Jeroen; settlement 429 retry stays; persistent note in commit subjects is fine.
+- **NEXT SESSION STARTS HERE (from 2026-12-12).** On "continue", in order:
+  1. **Check the 12-12 and 12-13 runs.** 12-12 is the first on the NL fix (`66471ef3`) and the `flatline` check: NL gas in GW, not tens of MW; note whether `actual_aggregated_missing` fires (H14). TenneT likely missing on 12-12 (quota spent probing). 12-13: `balance_delta_status` = complete and no `balance_delta_*` / `flatline:balance_delta` proves the 4h-window fix. Every `flatline:*` key gets a cause (H15).
+  2. **Repair the NL archive (#103).** `venv/bin/python scripts/repair_genmix_nl.py --dry-run` first (one ENTSO-E fetch per file, 272 files, slow; `--since YYMMDD` resumes), then run it, `git add -f data/*_generation_mix.json`, commit. Then tell Augur to re-consolidate NL generation (#103 says what).
+  3. **Prune the read surface** (Jeroen 12-12: thin, mechanize, retire). CLAUDE.md 12.6 KB is next; candidates: rows a hook or test already enforces, history in the Architecture notes. Mechanize: the edit hook times out on unmapped files and calls it a failure (gotcha log). Run `/audit-context` and `/update-drift` (neither since 12-08).
+  4. **Next quality check** (`memory/fmea.md`): cross-source day-ahead price agreement, then points per local day.
+  5. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+  - Open: TenneT's 8/day quota resets at 00:00 UTC or rolls 24h? (`quota_remaining_day` in issue details). A NED/GIE `partial_fetch_failed` streak is a real swallowed error. Never published: 3 generation types (#104, a schema decision).
+  - Rulings (Jeroen): 12-11 GitHub schedule off, no fallback; no `publish-failure` issues (augur#49). 12-12 TenneT on the same key; FMEA in memory/, H/M/L, owner Jeroen; settlement 429 retry stays; a slot retried for short ENTSO-E publishes TenneT degraded (accepted); persistent note in commit subjects is fine.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
@@ -37,4 +37,4 @@
 - **Feeds**: 20 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
-- **Known degraded**: `grid_imbalance` balance_delta synthesised. Cause re-measured 2026-12-12: not a 404 `balance-delta-high-res` caps one request at 4-6h (422 "Period out of bounds"); the collector asked for a day. **The key allows 8 calls/day (shared with sadalsuud, resets ~00:00 UTC): never probe it casually.** Fixed 12-12 (`22718dde`, 4h windows), unproven until a live run. Weekend market staleness fixed by the 96h override (`2fdad76`, #36 closed, H4 resolved).
+- **Known degraded**: NL `generation_mix` history carries Consumption as generation until #103's repair runs. `grid_imbalance` balance_delta synthesised. Cause re-measured 2026-12-12: not a 404 `balance-delta-high-res` caps one request at 4-6h (422 "Period out of bounds"); the collector asked for a day. **The key allows 8 calls/day (shared with sadalsuud, resets ~00:00 UTC): never probe it casually.** Fixed 12-12 (`22718dde`, 4h windows), unproven until a live run. Weekend market staleness fixed by the 96h override (`2fdad76`, #36 closed, H4 resolved).
