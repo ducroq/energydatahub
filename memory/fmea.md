@@ -25,7 +25,7 @@ itself); a warning still active past its escalation window is itself a finding.
 
 | # | Failure mode | S | O | D | Control now | Next |
 |---|---|---|---|---|---|---|
-| 1 | Fallback or synthesised values published as real (TenneT balance_delta zeros on 165 daily reports, 2026-06-08..12-11, counted from git history; ENTSO-E NL onshore wind actuals at least half zero on 23 of 60 days to 12-11, entirely zero on 9) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES` | Find the NL onshore zeros' cause (upstream or the collector) |
+| 1 | Fallback or synthesised values published as real (TenneT balance_delta zeros on 165 daily reports, 2026-06-08..12-11, counted from git history; ENTSO-E NL onshore wind actuals at least half zero on 23 of 60 days to 12-11, entirely zero on 9) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES` | NL A75 is placeholder at collection time: fix pending (incident log 12-12) |
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
 | 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | Measure TenneT reset (00:00 UTC or rolling) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
@@ -59,5 +59,5 @@ Every new check lands as warn + persistent-issue mail, never as a second blockin
 
 | Date | Row | What | Fix |
 |---|---|---|---|
-| 2026-12-12 | 1, 6 | Replaying the new flatline check over 60 slots: NL onshore wind actuals (`generation_mix`) at least half zero on 23 days (entirely zero on 9, latest 12-10 and 12-11); NL offshore too on 10-17 (65% zero); never noticed | Detection only (`flatline`; row 6 D L to M, row 1 already M); cause not yet looked at |
+| 2026-12-12 | 1, 6, 12 | Flatline replay: NL onshore wind actuals (`generation_mix`) at least half zero on 23 of 60 days. Cause, measured against ENTSO-E the same day: at collection time ENTSO-E serves placeholder NL A75 values for every type (12-10 as published: gas 56 MW, coal 0, nuclear 0, offshore 16; served on 12-12: 3389, 3142, 484, 3836). Same on all 8 NL days checked, 10-13..12-10; DE_LU and BE match within 2%. The collector reads the right column. Only zeros trip `flatline`; the other NL types are small, not zero | `flatline` (row 6 D L to M). Fix pending a decision: lag, drop or backfill NL |
 | 2026-12-12 | 1, 14 | balance_delta zeros for 165 reports; the reason hid HTTP 422 "Period out of bounds" | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |
