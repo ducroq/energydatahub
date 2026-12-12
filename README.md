@@ -49,11 +49,11 @@ A robust Python-based system for collecting, processing, and publishing energy p
 │  └───────────────────────────────────────────────────────┘ │
 │  ┌───────────────────────────────────────────────────────┐ │
 │  │  Publishing                                           │ │
-│  │  └── GitHub Pages (Public Encrypted Data)             │ │
+│  │  └── docs/ on main (Public Encrypted Data)            │ │
 │  └───────────────────────────────────────────────────────┘ │
 └────────────────────┬───────────────────────────────────────┘
                      │
-              [GitHub Pages]
+        [raw.githubusercontent.com]
                      │
          ┌───────────┴─────────────┐
          │                         │
@@ -65,7 +65,7 @@ A robust Python-based system for collecting, processing, and publishing energy p
 
 ## 📊 Published Data Endpoints
 
-Encrypted data is committed to `docs/` daily. GitHub Pages is no longer refreshed by the daily run, so read the raw files:
+Encrypted data is committed to `docs/` daily (GitHub Pages is off). Read the raw files:
 
 - **Energy Price Forecast**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/energy_price_forecast.json
 - **Weather Forecast (Multi-Location)**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/weather_forecast_multi_location.json
