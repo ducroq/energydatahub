@@ -198,6 +198,7 @@ class NedCollector(BaseCollector):
                         )
                     except Exception as e:
                         self.logger.warning(f"Failed to fetch {energy_type} forecast: {e}")
+                        self._record_swallowed_error(f"{energy_type} forecast", e)
                         results[energy_type]['forecast'] = []
 
                 # Fetch actual data (current/backcast)
@@ -220,6 +221,7 @@ class NedCollector(BaseCollector):
                         )
                     except Exception as e:
                         self.logger.warning(f"Failed to fetch {energy_type} actual: {e}")
+                        self._record_swallowed_error(f"{energy_type} actual", e)
                         results[energy_type]['actual'] = []
 
         return results

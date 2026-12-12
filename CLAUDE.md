@@ -24,7 +24,7 @@ Automated energy market data collection platform for electricity price predictio
 | Modifying the daily collection | `scripts/run_collection.sh` header (runs on sadalsuud; reinstall per `scripts/systemd/README.md`). |
 | Modifying the emergency workflow or a gate's place in a run | `.github/workflows/collect-data.yml` (`docs/CI_CD_SETUP.md`). **Do not add a second blocking gate**: the drift tripwire runs before publish, so any block costs the day; new detection lands as warn + alert. Measured and declined, do not rebuild: drift-gate time box, 90% volatility floor (`memory/archive/project_session_2026_09_04.md`). |
 | Adding or changing a gate | Name which of {presence, structure, span, values} it covers: `utils/data_quality.py` = presence + values, `utils/shape_signature.py` = structure, `utils/span_signature.py` = span. 96 and 192 records hash identically. Decide detection and blocking separately. |
-| Debugging data quality issues | `utils/data_quality.py`: `DATASET_MISSING_SEVERITY` is the one severity registry. Two graces downgrade to warning — upstream-empty critical feeds, and `PRESENT_EMPTY_GRACE_FEEDS` via `present_empty_feeds()` (**counts points**, not `not ds.data`) — and both escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`=3 consecutive runs (`data/_upstream_empty_streak.json`). Membership is the failure mode, not the vendor. |
+| Debugging data quality issues | `utils/data_quality.py`: `DATASET_MISSING_SEVERITY` is the one severity registry. Two graces downgrade to warning — upstream-empty critical feeds, and `PRESENT_EMPTY_GRACE_FEEDS` via `present_empty_feeds()` (**counts points**, not `not ds.data`) — and both escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`=3 consecutive runs (`data/_upstream_empty_streak.json`). Membership is the failure mode, not the vendor. Any warning-or-worse issue recurring `PERSISTENT_ISSUE_RUNS`=3 slots is listed in the report's `persistent_issues` and mailed, never blocking; `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
 | Working with encryption/publish | `utils/secure_data_handler.py`, `docs/CI_CD_SETUP.md` |
 | Stuck or debugging something weird | `memory/gotcha-log.md`; resolved entries in `memory/archive/gotcha-log-archive.md` |
 | About to act on "it's probably transient" / "that's probably safe" | `memory/hypothesis-log.md` — open positions and the method that would settle each |
@@ -79,7 +79,7 @@ scripts/
   smoketest_alerting.sh      # Six-link alerting smoke test against the real repo, self-cleaning
   probe_*.py                 # One-shot diagnostics
 data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
-                             # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls)
+                             # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls, _issue_streak)
 docs/                        # PUBLISH ROOT, public via raw.githubusercontent.com (Pages off). No internal notes here;
                              # a new file must be listed in tests/unit/test_publish_root.py
 memory/                      # Tracked agent memory; archive/ is not read by default

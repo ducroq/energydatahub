@@ -117,6 +117,7 @@ class EnergyZeroCollector(BaseCollector):
                         all_prices.update(data.prices)
                 except Exception as e:
                     self.logger.warning(f"Failed to fetch {current_date}: {e}")
+                    self._record_swallowed_error(f"prices for {current_date}", e)
 
                 current_date += timedelta(days=1)
 

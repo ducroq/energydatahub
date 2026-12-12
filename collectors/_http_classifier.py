@@ -30,7 +30,8 @@ Created: 2026-06-07
 
 from __future__ import annotations
 
-from typing import Optional
+import re
+from typing import Any, Dict, Optional
 
 from collectors.base import NonRetryableError
 
@@ -80,6 +81,64 @@ def extract_http_status(exc: Exception) -> Optional[int]:
         if isinstance(val, int):
             return val
     return None
+
+
+_EXCERPT_CHARS = 300
+# Scrubbing for anything that lands in a quality record: the report under
+# data/ is PLAINTEXT in a public repo. Never use str(exc) here: requests puts
+# the full URL in it, and ENTSO-E's securityToken rides in the query string.
+_URL_QUERY = re.compile(r'\?\S*')
+_SECRET_PARAM = re.compile(r'(?i)(api[_-]?key|apikey|token|securitytoken|key|secret|password)'
+                           r'(["\']?\s*[:=]\s*["\']?)[^"\'&\s,}]+')
+_AUTH_SCHEME = re.compile(r'(?i)\b(bearer|basic)\s+\S+')
+_LONG_TOKEN = re.compile(r'[A-Za-z0-9_\-]{32,}')
+
+
+def scrub_excerpt(text: str, limit: int = _EXCERPT_CHARS) -> str:
+    """Shorten and de-secret an upstream response body for a quality record."""
+    text = ' '.join(str(text).split())
+    text = _URL_QUERY.sub('?[query removed]', text)
+    text = _SECRET_PARAM.sub(r'\1\2[redacted]', text)
+    text = _AUTH_SCHEME.sub(r'\1 [redacted]', text)
+    text = _LONG_TOKEN.sub('[redacted]', text)
+    return text[:limit] + ('…' if len(text) > limit else '')
+
+
+def describe_http_error(exc: BaseException) -> Dict[str, Any]:
+    """Structured, publishable detail of a failed upstream call.
+
+    Returns {'error_type', 'http_status', 'response_excerpt'}: the exception
+    class, the HTTP status when one is known, and a scrubbed excerpt of the
+    response BODY (not the exception text, which carries the URL). Walks
+    __cause__ so a NonRetryableError wrapping an HTTPError still yields the
+    upstream body.
+
+    Why: TenneT's balance_delta failed on 165 daily runs while the quality
+    record said only "endpoint permanent error or empty response". Measured
+    on 2026-12-12, the answer was HTTP 422 with the body "Period out of
+    bounds": the body named the fix, and no record had kept it.
+    """
+    seen = exc
+    for _ in range(4):  # follow wrapping, bounded
+        if extract_http_status(seen) is not None or seen.__cause__ is None:
+            break
+        seen = seen.__cause__
+    detail: Dict[str, Any] = {
+        'error_type': type(seen).__name__,
+        'http_status': extract_http_status(seen),
+    }
+    body = None
+    response = getattr(seen, 'response', None)
+    if response is not None:
+        try:  # .text can raise (e.g. "content already consumed")
+            body = getattr(response, 'text', None)
+        except Exception:
+            body = None
+    if not isinstance(body, str) or not body.strip():
+        body = getattr(seen, 'message', None)  # aiohttp.ClientResponseError
+    if isinstance(body, str) and body.strip():
+        detail['response_excerpt'] = scrub_excerpt(body)
+    return detail
 
 
 def raise_if_permanent(
