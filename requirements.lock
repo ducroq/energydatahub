@@ -31,9 +31,7 @@ charset-normalizer==3.5.3
 coverage==7.18.0
     # via pytest-cov
 cryptography==46.0.0
-    # via
-    #   -r requirements.txt
-    #   google-auth
+    # via -r requirements.txt
 curl-cffi==0.14.0
     # via yfinance
 easyenergy==2.2.0
@@ -52,28 +50,10 @@ frozenlist==1.8.0
     #   aiosignal
 gie-py==0.4.7
     # via -r requirements.txt
-google-api-core==2.46.1
-    # via google-api-python-client
-google-api-python-client==2.204.1
-    # via -r requirements.txt
-google-auth==2.63.5
-    # via
-    #   -r requirements.txt
-    #   google-api-core
-    #   google-api-python-client
-    #   google-auth-httplib2
-google-auth-httplib2==0.4.4
-    # via google-api-python-client
-googleapis-common-protos==1.76.0
-    # via google-api-core
 h3==4.5.1
     # via timezonefinder
 holidays==0.110
     # via -r requirements.txt
-httplib2==0.32.1
-    # via
-    #   google-api-python-client
-    #   google-auth-httplib2
 idna==3.22
     # via
     #   requests
@@ -97,8 +77,6 @@ numpy==2.5.5
     #   scipy
     #   timezonefinder
     #   yfinance
-opentelemetry-api==1.46.1
-    # via google-api-core
 orjson==3.13.0
     # via nednl
 packaging==26.4
@@ -122,26 +100,14 @@ propcache==0.5.4
     # via
     #   aiohttp
     #   yarl
-proto-plus==1.29.0
-    # via google-api-core
 protobuf==7.37.0
-    # via
-    #   google-api-core
-    #   googleapis-common-protos
-    #   proto-plus
-    #   yfinance
-pyasn1==0.6.5
-    # via pyasn1-modules
-pyasn1-modules==0.4.2
-    # via google-auth
+    # via yfinance
 pycparser==3.12
     # via cffi
 pygments==2.21.0
     # via pytest
 pynordpool==0.4.0
     # via -r requirements.txt
-pyparsing==3.3.3
-    # via httplib2
 pytest==9.2.0
     # via
     #   -r requirements.txt
@@ -170,7 +136,6 @@ requests==2.34.2
     #   -r requirements.txt
     #   entsoe-py
     #   gie-py
-    #   google-api-core
     #   tenneteu-py
     #   yfinance
 reverse-geocoder==1.5.1
@@ -189,15 +154,12 @@ typing-extensions==4.16.0
     #   aiosignal
     #   beautifulsoup4
     #   mashumaro
-    #   opentelemetry-api
     #   pytest-asyncio
 tzdata==2026.6
     # via
     #   -r requirements.txt
     #   pandas
     #   python-dateutil
-uritemplate==4.2.0
-    # via google-api-python-client
 urllib3==2.8.0
     # via requests
 websockets==17.4

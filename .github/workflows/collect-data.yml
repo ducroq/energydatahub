@@ -8,10 +8,10 @@ name: Collect and Publish Data
 on:
   workflow_dispatch:  # Allows manual triggering
 
-# Serialize Pages deployments so a retrying deploy never races a later run.
-# cancel-in-progress: false — never kill an in-flight data collection.
+# One run at a time; cancel-in-progress: false — never kill an in-flight
+# data collection.
 concurrency:
-  group: pages
+  group: collect
   cancel-in-progress: false
 
 jobs:
@@ -147,7 +147,7 @@ jobs:
     # continue-on-error: this record is a diagnostic. data_fetcher deliberately
     # never fails a run over it, and neither should CI — a push race here must
     # not cost a day's publish. Without this, a rejected push aborts the drift
-    # check, the data commit, and the Pages deploy.
+    # check and the data commit.
     - name: Commit shape observation (learning record)
       if: success()
       continue-on-error: true
@@ -269,61 +269,6 @@ jobs:
         curl -X POST -d {} ${{ secrets.NETLIFY_BUILD_HOOK }}
       continue-on-error: true
 
-    # Package docs/ as the Pages artifact. Pages source is "GitHub Actions"
-    # (switched from "Deploy from a branch" on 2026-07-06) so the deploy job
-    # below can retry transient GitHub-side deploy failures — which the
-    # auto-generated pages-build-deployment workflow could not.
-    - name: Configure Pages
-      uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
-    - name: Upload Pages artifact
-      uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
-      with:
-        path: docs
-
-  # Deploy the docs/ artifact to GitHub Pages with a bounded retry. The
-  # actions/deploy-pages step occasionally returns "Deployment failed, try
-  # again later." — a transient GitHub-side fault (observed 2026-07-05).
-  # Three attempts, each a fresh deployment of the same artifact, with a
-  # short backoff. environment.url takes whichever attempt succeeded.
-  deploy:
-    needs: collect-and-publish
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write       # deploy to Pages
-      id-token: write     # OIDC token for deploy-pages
-    environment:
-      name: github-pages
-      url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}
-    steps:
-    - name: Deploy to GitHub Pages (attempt 1)
-      id: d1
-      continue-on-error: true
-      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
-    - name: Backoff before attempt 2
-      if: steps.d1.outcome == 'failure'
-      run: sleep 60
-    - name: Deploy to GitHub Pages (attempt 2)
-      id: d2
-      if: steps.d1.outcome == 'failure'
-      continue-on-error: true
-      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
-    - name: Backoff before attempt 3
-      if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
-      run: sleep 120
-    - name: Deploy to GitHub Pages (attempt 3, final)
-      id: d3
-      if: steps.d1.outcome == 'failure' && steps.d2.outcome == 'failure'
-      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
-
-    # - name: Verify deployment
-    #   run: |
-    #     echo "Current directory:"
-    #     pwd
-    #     echo "Contents of current directory:"
-    #     ls -la
-    #     echo "Contents of docs directory:"
-    #     ls -la docs/
-
   # Alerting (#50). The 2026-08-31..09-03 window lost five consecutive
   # publishes and ran four days before anyone noticed: a failed scheduled run
   # is silent unless someone opens the Actions tab, and GitHub's cron-failure
@@ -331,11 +276,6 @@ jobs:
   # channel anybody here watches. (Of those five, the drift tripwire blocked
   # three; the other two died earlier, in "Collect data". The gate was not the
   # whole story — the missing alarm was.)
-  #
-  # `needs` BOTH jobs so this covers both failure surfaces: collect-and-publish
-  # dying at a tripwire, and the Pages deploy failing after a clean collection.
-  # A skipped deploy (which is what happens when collection fails) reads as
-  # not-'success' and is caught by the same condition.
   #
   # ONE tracking issue, commented per failure — never a new issue per run. An
   # alert that files 30 issues a month is an alert nobody reads, which is the
@@ -359,11 +299,11 @@ jobs:
   # silent alerter is indistinguishable from a healthy pipeline, which is the
   # exact bug class above.
   #
-  # `!cancelled()` rather than `always()`: a cancelled run leaves both results
-  # as 'cancelled', which is != 'success', so `always()` would file a false
+  # `!cancelled()` rather than `always()`: a cancelled run leaves the collect
+  # result as 'cancelled', which is != 'success', so `always()` would file a false
   # alarm every time someone hits Cancel.
   alert:
-    needs: [collect-and-publish, deploy]
+    needs: collect-and-publish
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions: {}          # authenticates with the PAT; GITHUB_TOKEN unused
@@ -374,11 +314,10 @@ jobs:
       LABEL: publish-failure
     steps:
     - name: Open or update the publish-failure issue
-      if: needs.collect-and-publish.result != 'success' || needs.deploy.result != 'success'
+      if: needs.collect-and-publish.result != 'success'
       continue-on-error: true
       env:
         COLLECT_RESULT: ${{ needs.collect-and-publish.result }}
-        DEPLOY_RESULT: ${{ needs.deploy.result }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         set -euo pipefail
@@ -390,7 +329,6 @@ jobs:
           "| Run | ${RUN_URL} |" \
           "| Trigger | ${GITHUB_EVENT_NAME} |" \
           "| collect-and-publish | ${COLLECT_RESULT} |" \
-          "| deploy | ${DEPLOY_RESULT} |" \
           "" \
           "This issue closes automatically on the next fully successful run.")
         # Dedup by label, filtered CLIENT-SIDE off the unfiltered issue list.
@@ -427,7 +365,7 @@ jobs:
         fi
 
     - name: Close the publish-failure issue on recovery
-      if: needs.collect-and-publish.result == 'success' && needs.deploy.result == 'success'
+      if: needs.collect-and-publish.result == 'success'
       continue-on-error: true
       env:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

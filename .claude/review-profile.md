@@ -65,7 +65,7 @@ Check it in this direction: read each entry, then find its tier above.
   inlined, never logged.
 - settings.ini: `encryption = 1`. This is the switch that decides whether the published
   files are ciphertext or plaintext. Any diff that clears, comments out, or conditionalises
-  it publishes the whole dataset in the clear to a public GitHub Pages site. Treat a change
+  it publishes the whole dataset in the clear in a public repo's `docs/`. Treat a change
   here as GUARANTEE WEAKENED unless the diff also explains why publishing plaintext is
   intended.
 - data/_shape_signatures.json: the schema-drift tripwire's baseline — it must stay tracked,
@@ -81,7 +81,7 @@ Check it in this direction: read each entry, then find its tier above.
   tests/unit/test_published_feed_registries.py; the wiring it cannot see is in
   memory/project_published_dataset_checklist.md.
 - .github/workflows/collect-data.yml: completeness tripwire, schema-drift tripwire, quality
-  gate, and the Pages deploy job all still run and still fail loudly. Actions stay SHA-pinned.
+  gate all still run and still fail loudly. Actions stay SHA-pinned.
 - scripts/detect_schema_drift.py: within-feed drift fails; catalog drift warns; removed
   CRITICAL_FEEDS escalate; a diff consisting ONLY of `metadata.collector_quality_issues`
   is excused entirely (2026-09-21); volatile and member drift warn but never on

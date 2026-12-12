@@ -10,7 +10,7 @@ This document provides a comprehensive overview of all data collected by the Ene
 ### Collection Schedule
 - **Frequency**: Daily at 19:30 Dutch time on sadalsuud, retried through the night
 - **Method**: systemd timer on sadalsuud (`scripts/run_collection.sh`)
-- **Storage**: Timestamped JSON files + latest version for GitHub Pages
+- **Storage**: Timestamped JSON files + latest copies in `docs/`, read raw from GitHub
 
 ---
 

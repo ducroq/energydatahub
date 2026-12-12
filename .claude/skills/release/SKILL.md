@@ -140,7 +140,7 @@ Then **stop and report**:
 - The exact command the engineer should run to publish
 - What Augur will see on the next run
 
-**Do not run the following.** The next collection run publishes files stamped with the new version to a public GitHub Pages site, and Augur reads them within the day. Approval to *cut* a schema release is not approval to *publish* it.
+**Do not run the following.** The next collection run publishes files stamped with the new version to the public repo's `docs/`, and Augur reads them within the day. Approval to *cut* a schema release is not approval to *publish* it.
 
     # DO NOT RUN — hand these to the engineer
     git push origin main
