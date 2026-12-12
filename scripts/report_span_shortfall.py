@@ -10,11 +10,11 @@ the measured conclusion from 2026-09-04: the schema-drift tripwire's only
 response to a problem is withholding all 20 feeds, five consecutive publishes
 were lost that way, and a second blocking gate stacked on top would cost far
 more availability than this detection is worth. Detection and blocking are
-separate decisions here — the workflow raises a tracking issue instead, which
-is visible without being fatal.
+separate decisions here: scripts/run_collection.sh puts a note in the publish
+mail instead, which is visible without being fatal.
 
-Prints a `::warning::` per shortfall and sets a `shortfalls` step output so the
-workflow can decide whether to open an alert. Exit 0 also on a missing or
+Prints a `::warning::` per shortfall and sets a `shortfalls` output (GITHUB_OUTPUT)
+that scripts/run_collection.sh reads for that note. Exit 0 also on a missing or
 malformed report: a diagnostic that cannot read its input must not fail a
 publish, and it says so loudly rather than silently reporting "clean".
 
