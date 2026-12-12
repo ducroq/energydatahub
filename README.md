@@ -7,7 +7,7 @@ A robust Python-based system for collecting, processing, and publishing energy p
 - **Multi-Source Data Collection**: Automated collection from 16+ energy, weather, and grid APIs
 - **Robust Architecture**: BaseCollector pattern with retry logic and circuit breakers
 - **Data Validation**: Comprehensive timezone normalization and data type validation
-- **Data Quality Framework**: FMEA-based quality checks (value ranges, completeness, staleness, null ratios) with per-run reports
+- **Data Quality Framework**: quality checks (value ranges, completeness, staleness, null ratios) chosen and ranked by a living FMEA (`memory/fmea.md`), with per-run reports and escalation of persistent issues
 - **Schema Registry**: Versioned data schemas (v1.0→v2.0→v2.1→v2.2→v2.3→v2.4) with automatic migration for backward-compatible reading
 - **Calendar Features**: DST-aware holiday/working-day features for NL/DE/BE/FR (electricity demand prediction)
 - **Secure Publishing**: AES-CBC encryption with HMAC-SHA256 for all published data
