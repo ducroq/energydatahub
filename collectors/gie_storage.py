@@ -159,6 +159,7 @@ class GieStorageCollector(BaseCollector):
                 error_type = type(e).__name__
                 error_msg = str(e) if str(e) else repr(e)
                 self.logger.warning(f"GIE storage: Failed to fetch {date_str}: {error_type}: {error_msg}")
+                self._record_swallowed_error(f"storage for {date_str}", e)
 
             current_date += timedelta(days=1)
 

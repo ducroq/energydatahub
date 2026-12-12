@@ -78,6 +78,10 @@ from utils.data_quality import (
     UPSTREAM_EMPTY_ESCALATION_RUNS,
     PRESENT_EMPTY_GRACE_FEEDS,
     present_empty_feeds,
+    issue_keys,
+    update_issue_streaks,
+    persistent_issues,
+    PERSISTENT_ISSUE_RUNS,
 )
 from utils.data_types import CombinedDataSet, EnhancedDataSet
 from utils.timezone_helpers import get_timezone_and_country
@@ -182,6 +186,28 @@ def resolve_collection_day(current_time: datetime, anchor_date: str | None = Non
         day = datetime.strptime(anchor_date, '%Y-%m-%d')
         return day.replace(tzinfo=current_time.tzinfo)
     return current_time.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def redact_known_secrets(text: str, secrets_config) -> str:
+    """Replace every configured secret value in `text` with [redacted].
+
+    The quality report is PLAINTEXT in a public repo and now carries upstream
+    error excerpts. scrub_excerpt() redacts by pattern, which misses a short
+    key echoed in prose (Alpha Vantage keys are 16 chars); this is the
+    backstop by value. Values under 6 characters are skipped: too likely to
+    match ordinary text, and no key here is that short.
+    """
+    values = set()
+    try:
+        for section in secrets_config.sections():
+            for _, value in secrets_config.items(section):
+                if isinstance(value, str) and len(value.strip()) >= 6:
+                    values.add(value.strip())
+    except Exception:  # a redaction fault must not cost the publish
+        logging.warning("Could not read secrets for report redaction")
+    for value in sorted(values, key=len, reverse=True):
+        text = text.replace(value, '[redacted]')
+    return text
 
 
 def quality_report_payload(report_dict: dict, collection_day: datetime) -> dict:
@@ -650,43 +676,43 @@ async def main() -> None:
         # Collect data from all sources (national/regional for price prediction).
         # Named (key, coroutine) pairs — results are reassembled into a dict
         # after gather, so adding/removing a task requires no index accounting.
-        task_specs: list[tuple[str, Awaitable]] = [
-            ('entsoe_nl', entsoe_collector.collect(today, tomorrow, country_code=country_code)),
-            ('entsoe_de', entsoe_collector_de.collect(today, tomorrow, country_code='DE_LU')),  # German prices (coupled market)
-            ('energy_zero', energy_zero_collector.collect(today, tomorrow)),
-            ('epex', epex_collector.collect(today, tomorrow)),
-            ('strategic_weather', openmeteo_strategic_collector.collect(today, ten_days_ahead)),  # 10-day, strategic CWE+DK
-            ('elspot', elspot_collector.collect(today, tomorrow, country_code=country_code)),
-            ('tennet', tennet_collector.collect(yesterday, today)),  # TenneT data has a delay
-            ('entsoe_wind', entsoe_wind_collector.collect(today, tomorrow)),  # Wind generation forecasts
-            ('solar', openmeteo_solar_collector.collect(today, ten_days_ahead)),  # Solar irradiance for supply
-            ('demand_weather', openmeteo_weather_collector.collect(today, ten_days_ahead)),  # Demand weather (temperature)
-            ('offshore_wind', openmeteo_offshore_wind_collector.collect(today, ten_days_ahead)),
-            ('entsoe_flows', entsoe_flows_collector.collect(yesterday, today)),  # Cross-border flows (historical)
-            ('entsoe_load', entsoe_load_collector.collect(today, tomorrow)),  # Load forecasts
-            ('entsoe_generation', entsoe_generation_collector.collect(today, tomorrow)),  # French nuclear generation
-            ('entsoe_genmix', entsoe_genmix_collector.collect(yesterday, today)),  # Full generation mix (NL, DE, BE)
-            ('entsoe_hydro', entsoe_hydro_collector.collect(hydro_start, today)),  # Nordic hydro reservoirs (#3, weekly)
-            ('buurt_weather', openmeteo_buurt_collector.collect(today, sixteen_days_ahead)),  # FyE B1, 16-day
-            ('buurt_solar', openmeteo_solar_buurt_collector.collect(today, sixteen_days_ahead)),  # FyE B1, 16-day
+        task_specs: list[tuple[str, Any, Awaitable]] = [
+            ('entsoe_nl', entsoe_collector, entsoe_collector.collect(today, tomorrow, country_code=country_code)),
+            ('entsoe_de', entsoe_collector_de, entsoe_collector_de.collect(today, tomorrow, country_code='DE_LU')),  # German prices (coupled market)
+            ('energy_zero', energy_zero_collector, energy_zero_collector.collect(today, tomorrow)),
+            ('epex', epex_collector, epex_collector.collect(today, tomorrow)),
+            ('strategic_weather', openmeteo_strategic_collector, openmeteo_strategic_collector.collect(today, ten_days_ahead)),  # 10-day, strategic CWE+DK
+            ('elspot', elspot_collector, elspot_collector.collect(today, tomorrow, country_code=country_code)),
+            ('tennet', tennet_collector, tennet_collector.collect(yesterday, today)),  # TenneT data has a delay
+            ('entsoe_wind', entsoe_wind_collector, entsoe_wind_collector.collect(today, tomorrow)),  # Wind generation forecasts
+            ('solar', openmeteo_solar_collector, openmeteo_solar_collector.collect(today, ten_days_ahead)),  # Solar irradiance for supply
+            ('demand_weather', openmeteo_weather_collector, openmeteo_weather_collector.collect(today, ten_days_ahead)),  # Demand weather (temperature)
+            ('offshore_wind', openmeteo_offshore_wind_collector, openmeteo_offshore_wind_collector.collect(today, ten_days_ahead)),
+            ('entsoe_flows', entsoe_flows_collector, entsoe_flows_collector.collect(yesterday, today)),  # Cross-border flows (historical)
+            ('entsoe_load', entsoe_load_collector, entsoe_load_collector.collect(today, tomorrow)),  # Load forecasts
+            ('entsoe_generation', entsoe_generation_collector, entsoe_generation_collector.collect(today, tomorrow)),  # French nuclear generation
+            ('entsoe_genmix', entsoe_genmix_collector, entsoe_genmix_collector.collect(yesterday, today)),  # Full generation mix (NL, DE, BE)
+            ('entsoe_hydro', entsoe_hydro_collector, entsoe_hydro_collector.collect(hydro_start, today)),  # Nordic hydro reservoirs (#3, weekly)
+            ('buurt_weather', openmeteo_buurt_collector, openmeteo_buurt_collector.collect(today, sixteen_days_ahead)),  # FyE B1, 16-day
+            ('buurt_solar', openmeteo_solar_buurt_collector, openmeteo_solar_buurt_collector.collect(today, sixteen_days_ahead)),  # FyE B1, 16-day
         ]
 
         # Buurt air quality — one collector per location, historical 24h window.
         # Keys are positional within the buurt_locations list (preserved on unpack).
         for i, c in enumerate(luchtmeetnet_buurt_collectors):
-            task_specs.append((f'buurt_aq_{i}', c.collect(yesterday, today)))
+            task_specs.append((f'buurt_aq_{i}', c, c.collect(yesterday, today)))
 
         # Optionals — only present when an API key is configured.
         if ned_collector:
-            task_specs.append(('ned', ned_collector.collect(today, tomorrow)))
+            task_specs.append(('ned', ned_collector, ned_collector.collect(today, tomorrow)))
         if market_proxy_collector:
-            task_specs.append(('market_proxy', market_proxy_collector.collect(today, today)))
+            task_specs.append(('market_proxy', market_proxy_collector, market_proxy_collector.collect(today, today)))
         # Note: GIE AGSI+ has ~2-3 day publication delay, so we query older dates
         if gie_collector:
-            task_specs.append(('gie_storage', gie_collector.collect(gie_start, gie_end)))
+            task_specs.append(('gie_storage', gie_collector, gie_collector.collect(gie_start, gie_end)))
 
         # ENTSOG gas flows — always collected (no API key required)
-        task_specs.append(('entsog_flows', entsog_flows_collector.collect(yesterday, today)))
+        task_specs.append(('entsog_flows', entsog_flows_collector, entsog_flows_collector.collect(yesterday, today)))
 
         # NOTE: deliberately NOT using return_exceptions=True.
         # BaseCollector.collect() traps internally and returns None on failure
@@ -695,9 +721,10 @@ async def main() -> None:
         # exception object if gather started surfacing exceptions. Don't
         # change this flag without also adding explicit isinstance(_, BaseException)
         # checks before the per-collector save blocks.
-        keys, coros = zip(*task_specs)
+        keys, owners, coros = zip(*task_specs)
         result_list = await asyncio.gather(*coros)
         results: dict[str, Any] = dict(zip(keys, result_list))
+        task_owners = dict(zip(keys, owners))  # for collector_errors, read at report time
 
         # Named extraction — no index accounting, no slice math.
         entsoe_data = results['entsoe_nl']
@@ -1325,9 +1352,46 @@ async def main() -> None:
         quality_report = validate_pipeline(
             quality_datasets, upstream_empty=report_upstream_empty
         )
+        report_dict = quality_report.to_dict()
+        # Why each failed collector failed (HTTP status + scrubbed body), keyed
+        # by task name. Read now, after the ENTSO-E retry rounds: last_error is
+        # cleared by every collect(), so a recovered collector drops out.
+        report_dict['collector_errors'] = {
+            key: owner.last_error for key, owner in task_owners.items()
+            if getattr(owner, 'last_error', None)
+        }
+
+        # Persistent issues, every feed: count consecutive runs per recurring
+        # warning-or-worse issue in a committed sidecar, and list the ones at
+        # PERSISTENT_ISSUE_RUNS or more in the report (run_collection.sh mails
+        # them). Never blocks, and a sidecar fault must not cost the publish.
+        issue_streak_path = os.path.join(output_path, "_issue_streak.json")
+        try:
+            with open(issue_streak_path) as f:
+                prior_issue_streaks = json.load(f)
+        except (OSError, ValueError):  # ValueError: bad JSON or bad UTF-8
+            prior_issue_streaks = {}
+        issue_streaks = update_issue_streaks(
+            prior_issue_streaks, issue_keys(report_dict), today.strftime('%Y-%m-%d')
+        )
+        try:
+            with open(issue_streak_path, 'w') as f:
+                json.dump(issue_streaks, f, indent=2)
+        except OSError as e:
+            logging.warning(f"Could not write issue streak sidecar: {e}")
+        report_dict['persistent_issues'] = persistent_issues(issue_streaks)
+        for hit in report_dict['persistent_issues']:
+            logging.warning(
+                f"Persistent issue: {hit['key']} for {hit['runs']} consecutive runs "
+                f"(since {hit['first_seen']}; threshold {PERSISTENT_ISSUE_RUNS})"
+            )
+
         quality_report_path = os.path.join(output_path, "data_quality_report.json")
+        report_text = redact_known_secrets(
+            json.dumps(quality_report_payload(report_dict, today), indent=2), config
+        )
         with open(quality_report_path, 'w') as f:
-            json.dump(quality_report_payload(quality_report.to_dict(), today), f, indent=2)
+            f.write(report_text)
         logging.info(f"Data quality report: status={quality_report.status}, "
                      f"issues={quality_report.total_issues}, "
                      f"saved to {quality_report_path}")

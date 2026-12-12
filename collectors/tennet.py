@@ -39,6 +39,7 @@ from collectors.base import (
 )
 from collectors._http_classifier import (
     PERMANENT_HTTP_STATUSES as _PERMANENT_HTTP_STATUSES,
+    describe_http_error,
     extract_http_status as _extract_http_status,
     raise_if_permanent,
 )
@@ -93,6 +94,8 @@ class TennetCollector(BaseCollector):
         # had to make it up" (security audit H1). Reset at top of
         # `_fetch_raw_data` each run.
         self._last_balance_delta_status: str = 'unknown'
+        # Per-endpoint detail of a swallowed permanent error (status + body).
+        self._last_endpoint_errors: Dict[str, Dict[str, Any]] = {}
 
     async def _fetch_raw_data(
         self, start_time: datetime, end_time: datetime, **kwargs
@@ -118,6 +121,7 @@ class TennetCollector(BaseCollector):
         # run, not the previous one. (Refactoring-guide H1's `collect()`
         # reset clears `_collector_quality_issues` separately.)
         self._last_balance_delta_status = 'unknown'
+        self._last_endpoint_errors: Dict[str, Dict[str, Any]] = {}
 
         # settlement_prices is the primary signal — its failure aborts
         # the whole collection so the retry/bail-out machinery (issue
@@ -130,15 +134,14 @@ class TennetCollector(BaseCollector):
             fatal_on_permanent=True,
         )
 
-        # balance_delta is the secondary signal. The `balance-delta`
-        # endpoint has been returning HTTP 404 for every window tested
-        # 2026-06-08 (yesterday → 30d back), most likely because TenneT
-        # retired the old endpoint without updating the tenneteu-py
-        # library (the original #25 issue mentioned the now-gone
-        # `balance-delta-high-res` URL). Without an independent error
-        # path the 404 would take settlement_prices down with it — that's
-        # why `grid_imbalance` was silently absent from the published
-        # feed for weeks. Catch permanent errors here; the parser at
+        # balance_delta is the secondary signal. tenneteu-py 0.2 calls
+        # `balance-delta-high-res`, which answers HTTP 422 "Period out of
+        # bounds" for a window over ~4-6h (measured 2026-12-12; the old
+        # `balance-delta` URL is the one that 404s). A day-long request
+        # therefore always fails here. Without an independent error path
+        # that would take settlement_prices down with it — that's why
+        # `grid_imbalance` was silently absent from the published feed
+        # for weeks. Catch permanent errors here; the parser at
         # `_parse_response` already defaults `balance_delta=0.0` and
         # `direction='unknown'` when the DataFrame is None/empty.
         balance_delta_df = await self._fetch_one_endpoint(
@@ -165,7 +168,14 @@ class TennetCollector(BaseCollector):
                     "direction='unknown' across the published day. "
                     "Treat as MISSING, not as a balanced grid."
                 ),
-                details={'reason': 'endpoint permanent error or empty response'},
+                details={
+                    'reason': ('endpoint permanent error'
+                               if 'balance_delta' in self._last_endpoint_errors
+                               else 'empty response'),
+                    # HTTP status + scrubbed body: for 165 runs this said
+                    # only "error" while the body named the cause.
+                    **self._last_endpoint_errors.get('balance_delta', {}),
+                },
             )
         else:
             self._last_balance_delta_status = 'complete'
@@ -229,8 +239,11 @@ class TennetCollector(BaseCollector):
                 raise
 
             if status in _PERMANENT_HTTP_STATUSES:
+                detail = describe_http_error(e)
+                self._last_endpoint_errors[name] = detail
                 self.logger.warning(
-                    f"TenneT {name} returned HTTP {status} (permanent) — "
+                    f"TenneT {name} returned HTTP {status} (permanent): "
+                    f"{detail.get('response_excerpt', '')} — "
                     "continuing without it; secondary signal degraded"
                 )
                 return None
@@ -515,6 +528,7 @@ class TennetCollector(BaseCollector):
             self.logger.warning(
                 f"[{collection_id}] Collection skipped - circuit breaker OPEN"
             )
+            self._note_failure(None)
             return None
 
         self.logger.info(
@@ -593,6 +607,8 @@ class TennetCollector(BaseCollector):
                 f"[{collection_id}] Collection failed after "
                 f"{metrics.duration_seconds:.2f}s: {e}"
             )
+
+            self._note_failure(e)  # last_error, as BaseCollector.collect() does
 
             # Record failure for circuit breaker
             self._record_failure()

@@ -761,18 +761,24 @@ class MarketProxyCollector(BaseCollector):
             self.logger.info(f"Carbon proxy: {carbon_data['ticker']} = ${carbon_data['price']} ({carbon_data.get('source', 'unknown')})")
         else:
             self.logger.warning("Carbon proxy: No data available")
+            self._add_quality_issue('commodity_unavailable', 'warning',
+                                    'Carbon proxy: no data from any source', {'commodity': 'carbon'})
 
         if ttf_data:
             results['gas_ttf'] = ttf_data
             self.logger.info(f"TTF gas: {ttf_data['ticker']} = €{ttf_data['price']}/MWh ({ttf_data.get('source', 'unknown')})")
         else:
             self.logger.warning("TTF gas: No data available")
+            self._add_quality_issue('commodity_unavailable', 'warning',
+                                    'TTF gas: no data from any source', {'commodity': 'gas_ttf'})
 
         if gas_data:
             results['gas'] = gas_data
             self.logger.info(f"Gas proxy: {gas_data['ticker']} = ${gas_data['price']} ({gas_data.get('source', 'unknown')})")
         else:
             self.logger.warning("Gas proxy: No data available")
+            self._add_quality_issue('commodity_unavailable', 'warning',
+                                    'Gas proxy: no data from any source', {'commodity': 'gas'})
 
         # Try to use cache if both failed
         if not results and self._cache_file:
@@ -780,6 +786,9 @@ class MarketProxyCollector(BaseCollector):
             if results:
                 self.logger.warning("Using cached market proxy data")
                 results['from_cache'] = True
+                self._add_quality_issue('served_from_cache', 'warning',
+                                        'Every live source failed; published the cached market proxies',
+                                        {'max_cache_age_seconds': self.CACHE_EXPIRATION_SECONDS})
 
         if not results:
             raise ValueError("No market proxy data available from any source")

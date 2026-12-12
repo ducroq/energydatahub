@@ -572,6 +572,64 @@ def escalated_upstream_feeds(
     return {feed for feed, count in streaks.items() if count >= threshold}
 
 
+# Persistent-issue escalation, every feed (2026-12-12). A warning that recurs
+# run after run becomes background: TenneT's balance_delta was synthesised as
+# zeros on 165 daily reports since 2026-06-08, each carrying the same WARNING,
+# and nothing escalated because only `critical` blocks and only the streaks above
+# count runs. This counts consecutive slots for EVERY recurring issue, keyed
+# "<dataset>:<check_name>" (and "<dataset>:missing" for a missing feed whose
+# registered severity is warning or worse; an 'info' feed's absence is a
+# non-event by registration). It never blocks a run: a key that reaches the
+# threshold is listed in the quality report and mailed once per change of the
+# key set (scripts/run_collection.sh). Replayed over the 84 reports of the 90
+# days to 2026-12-11, 3 slots flags two keys: balance_delta (68) and
+# load_forecast:load_cross_field_consistency (5).
+PERSISTENT_ISSUE_RUNS = 3
+_PERSISTENT_SEVERITIES = ('warning', 'error', 'critical')
+
+
+def issue_keys(report_dict: Dict[str, Any]) -> set:
+    """Keys of the warning-or-worse issues in a quality report dict (to_dict shape)."""
+    keys = set()
+    for ds in report_dict.get('dataset_reports') or []:
+        for issue in ds.get('issues') or []:
+            if issue.get('severity') in _PERSISTENT_SEVERITIES:
+                keys.add(f"{ds.get('dataset_name')}:{issue.get('check_name')}")
+    for name in report_dict.get('datasets_missing') or []:
+        if DATASET_MISSING_SEVERITY.get(name, 'info') in _PERSISTENT_SEVERITIES:
+            keys.add(f"{name}:missing")
+    return keys
+
+
+def update_issue_streaks(
+    prior: Dict[str, Any], keys_now: set, run_date: str
+) -> Dict[str, Dict[str, Any]]:
+    """Advance per-key counts of consecutive slots (`run_date` = the slot date).
+    A key absent this run is dropped (its streak ends); a new key starts at 1.
+    A second run for the same slot (an hourly retry, an emergency re-run) does
+    not count again. Pure. A malformed prior entry restarts at 1 rather than
+    failing the run."""
+    streaks: Dict[str, Dict[str, Any]] = {}
+    for key in sorted(keys_now):
+        old = prior.get(key) if isinstance(prior, dict) else None
+        if isinstance(old, dict) and isinstance(old.get('runs'), int):
+            same_slot = old.get('last_seen') == run_date
+            streaks[key] = {'runs': old['runs'] if same_slot else old['runs'] + 1,
+                            'first_seen': old.get('first_seen', run_date),
+                            'last_seen': run_date}
+        else:
+            streaks[key] = {'runs': 1, 'first_seen': run_date, 'last_seen': run_date}
+    return streaks
+
+
+def persistent_issues(
+    streaks: Dict[str, Dict[str, Any]], threshold: int = PERSISTENT_ISSUE_RUNS
+) -> List[Dict[str, Any]]:
+    """Keys at or past the threshold, longest-running first."""
+    hits = [{'key': k, **v} for k, v in streaks.items() if v.get('runs', 0) >= threshold]
+    return sorted(hits, key=lambda h: (-h['runs'], h['key']))
+
+
 def _is_timestamp_str(s: Any) -> bool:
     """True if `s` is a string that parses as ISO date or datetime."""
     try:
