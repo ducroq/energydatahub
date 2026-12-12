@@ -18,7 +18,7 @@ resume after a context reset.
   savepoint directory into a second, unmaintained archive — the session files already cover
   that role.
 
-These live under `memory/`, not `docs/`, on purpose: `docs/` is the GitHub Pages publish
+These live under `memory/`, not `docs/`, on purpose: `docs/` is the public publish
 root, and a work item describes what is *not yet fixed*. This directory was created under
 `docs/work-items/` and moved on 2026-08-08 before anything was published.
 

@@ -1,4 +1,4 @@
-"""docs/ is the GitHub Pages publish root of a PUBLIC repo: everything in it is served verbatim.
+"""docs/ is the publish root of a PUBLIC repo: everything in it is served verbatim.
 
 Content not meant to be public has reached it three times. A new file under docs/ must therefore be listed here on purpose, after reading it.
 """

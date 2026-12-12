@@ -22,7 +22,7 @@
 - **NEXT SESSION STARTS HERE (2026-12-11 wrap-up).** On "continue", in order:
   1-2. DONE 12-12: slot 2026-12-11 published (entsoe 192), situla watcher passed, #67 and #102 closed, slot-guard and the schedule-only span-issue steps removed from `collect-data.yml`.
   3. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
-  4. **If it did, turn Pages off** (Jeroen decided 12-11): in one change remove the `deploy` job and Pages artifact steps from `collect-data.yml`, disable Pages, and fix the Pages lines in `CLAUDE.md`, `docs/CI_CD_SETUP.md`, `README.md`; close #73. Also drop `google-auth` and `google-api-python-client` from `requirements.txt` and the lock if unused (only `storage/`, now deleted, needed them; a lock change rebuilds sadalsuud's venv).
+  4. DONE 12-12: Pages deploy removed, Pages disabled, google libs dropped (sadalsuud rebuilds its venv on the next run: check it published).
   5. `.claude/review-profile.md`: add `scripts/run_collection.sh` to the guarantee surfaces (the live gate path).
   6. `/update-drift` and `/audit-context` (neither run since 12-08).
   - Rulings (Jeroen, 12-11): GitHub schedule off, no hybrid, no GitHub fallback. Nobody needs `publish-failure` issues: Augur retires that probe (augur#49).

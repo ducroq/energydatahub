@@ -94,7 +94,7 @@ The dashboard automatically updates daily through a webhook system:
 
 1. **energyDataHub collects** on sadalsuud, daily at 19:30 Dutch time (`scripts/run_collection.sh`)
 
-2. **It commits the data** to `docs/` on `main`. GitHub Pages is not redeployed
+2. **It commits the data** to `docs/` on `main`. GitHub Pages is off
 
 3. **It calls the Netlify build hook**, if one is set on sadalsuud
 
