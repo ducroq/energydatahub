@@ -48,10 +48,13 @@ from collectors.base import BaseCollector, RetryConfig, CircuitBreakerConfig
 from collectors._entsoe_shared import (
     ENTSOE_API_HOST,
     ENTSOE_BENIGN_EXCEPTIONS,
+    drop_issues,
     published_zones,
     record_zone_delivery,
     record_zone_request,
 )
+
+AGGREGATED_MISSING_CHECK = 'actual_aggregated_missing'
 from utils.timezone_helpers import normalize_timestamp_to_amsterdam
 
 
@@ -147,6 +150,28 @@ class EntsoeGenerationCollector(BaseCollector):
             f"forecast={include_forecast}, actual={include_actual}"
         )
 
+    @staticmethod
+    def _actual_generation_column(df: pd.DataFrame, type_name: str):
+        """The column holding generation of `type_name`, or None.
+
+        A75 columns are 'Nuclear' (flat) or ('Nuclear', 'Actual Aggregated') next to
+        ('Nuclear', 'Actual Consumption') (MultiIndex) for zones that report both.
+        Consumption is never generation: when Aggregated is absent the type is
+        missing, not substituted. Taking the first name match published NL's
+        Consumption series as generation on days checked from 2026-10-13: ENTSO-E's
+        response lists the two series in an order that changed between queries
+        (measured 2026-12-12; entsoe-py keeps the response's order; memory/fmea.md).
+        Not covered: a response holding ONLY Consumption comes back with the second
+        level dropped (plain 'Fossil Gas'), indistinguishable here; not seen live.
+        """
+        for col in df.columns:
+            if isinstance(col, tuple):
+                if type_name.lower() in str(col[0]).lower() and col[-1] == 'Actual Aggregated':
+                    return col
+            elif type_name.lower() in str(col).lower():
+                return col
+        return None
+
     async def _fetch_raw_data(
         self,
         start_time: datetime,
@@ -167,6 +192,7 @@ class EntsoeGenerationCollector(BaseCollector):
             Exception: If API call fails
         """
         record_zone_request(self)
+        self._consumption_only = {}  # zone -> types served as Consumption but not Aggregated
         self.logger.debug(
             f"Fetching generation for {self.country_codes}, types: {self.generation_types}"
         )
@@ -207,15 +233,16 @@ class EntsoeGenerationCollector(BaseCollector):
                     # Filter to requested types
                     for gen_type in self.generation_types:
                         type_name = self.TYPE_NAMES.get(gen_type, gen_type)
-                        # ENTSO-E returns columns like 'Nuclear' or 'Fossil Gas'
-                        matching_cols = [
-                            c for c in actual_df.columns
-                            if type_name.lower() in str(c).lower()
-                        ]
-                        if matching_cols:
+                        column = self._actual_generation_column(actual_df, type_name)
+                        if column is None and any(
+                            isinstance(c, tuple) and type_name.lower() in str(c[0]).lower()
+                            for c in actual_df.columns
+                        ):
+                            self._consumption_only.setdefault(code, []).append(gen_type)
+                        if column is not None:
                             if gen_type not in country_results:
                                 country_results[gen_type] = {}
-                            country_results[gen_type]['actual'] = actual_df[matching_cols[0]]
+                            country_results[gen_type]['actual'] = actual_df[column]
                             self.logger.debug(f"{code} {gen_type} actual: {len(actual_df)} points")
 
             # Fetch generation forecast
@@ -358,6 +385,19 @@ class EntsoeGenerationCollector(BaseCollector):
         warnings = []
         # Measured against the parsed data — see collectors/_entsoe_shared.py.
         record_zone_delivery(self, data)
+        # A type ENTSO-E served only as 'Actual Consumption' is left out (see
+        # _actual_generation_column); say so, or the gap reads as fewer fields.
+        drop_issues(self, AGGREGATED_MISSING_CHECK)
+        consumption_only = getattr(self, '_consumption_only', None)
+        if consumption_only:
+            self._add_quality_issue(
+                check_name=AGGREGATED_MISSING_CHECK,
+                severity='warning',
+                message=('ENTSO-E served Consumption but no Aggregated generation for '
+                         + '; '.join(f"{z}: {', '.join(t)}" for z, t in sorted(consumption_only.items()))
+                         + ' (left out, not substituted)'),
+                details={'zones': {z: sorted(t) for z, t in consumption_only.items()}},
+            )
 
         if not data:
             warnings.append("No generation data collected")
