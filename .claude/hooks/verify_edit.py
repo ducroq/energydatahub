@@ -16,7 +16,7 @@ the paths that actually run in production, plus a YAML parse for the workflows. 
 CLAUDE.md or memory/ triggers nothing.
 
 Depth is mapped, not global: an edit to collectors/entsoe_hydro.py runs
-tests/unit/test_entsoe_hydro_collector.py (~1s), not the 681-test suite (~10s). The
+tests/unit/test_entsoe_hydro_collector.py (~1s), not the whole unit suite (slow; it can exceed TIMEOUT). The
 mapping is derived by glob from the filename, not hand-maintained — this repo's own
 "derive classifications from state, don't hand-maintain exception lists" rule.
 
@@ -58,6 +58,7 @@ SKIPPED = ("venv/", "legacy/", "data/", "docs/", "htmlcov/", "__pycache__/", "te
 # Budget in seconds. A slow hook burns context on output the agent cannot act on and
 # trains you to disable it.
 TIMEOUT = 90
+TIMED_OUT = "timed out"   # run()'s code for a timeout; no process returns a string (-1 is SIGHUP)
 
 
 def fail(msg):
@@ -71,8 +72,9 @@ def run(cmd):
         p = subprocess.run(
             cmd, cwd=REPO, capture_output=True, text=True, timeout=TIMEOUT
         )
-    except subprocess.TimeoutExpired:
-        return 1, "", f"timed out after {TIMEOUT}s: {' '.join(cmd)}"
+    except subprocess.TimeoutExpired as e:
+        partial = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        return TIMED_OUT, partial, f"timed out after {TIMEOUT}s: {' '.join(cmd)}"
     return p.returncode, p.stdout, p.stderr
 
 
@@ -150,14 +152,23 @@ def main():
 
     tests = mapped_tests(rel)
     if not tests:
-        # No mapped test. Fall back to the full unit suite (~10s) rather than nothing:
+        # No mapped test. Fall back to the full unit suite (it can exceed TIMEOUT) rather than nothing:
         # unmapped files here are orchestration (data_fetcher.py), which is where a
         # regression is most expensive and least visible.
         tests = ["tests/unit"]
 
     code, out, err = run(
-        [PY, "-m", "pytest", *tests, "-q", "--no-cov", "-p", "no:cacheprovider", "--tb=short"]
+        [PY, "-m", "pytest", *tests, "-x", "-q", "--no-cov", "-p", "no:cacheprovider", "--tb=short"]
     )
+    if code == TIMED_OUT:
+        # A timeout says nothing about the edit (2026-12-12: four edits blocked as
+        # "tests failed" when the fallback suite only ran past TIMEOUT). -x above makes a
+        # failing test end the run, so a failure is reported as one, not as a timeout.
+        fail(
+            f"[verify-hook] NOT verified: {err}\n"
+            "No test failed; the run hit the hook's time limit. Run the tests yourself:\n"
+            f"    {PY} -m pytest {' '.join(tests)} -q --no-cov"
+        )
     if code != 0:
         # An interpreter that cannot parse pytest.ini's addopts exits non-zero too.
         # Blaming that on the edit sends the agent hunting a bug in working code —

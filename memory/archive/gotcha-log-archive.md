@@ -419,3 +419,24 @@ The first storm-replay test advanced one shared fake clock by every `asyncio.sle
 ### `docs/` published files nobody meant to publish (2026-12-10) [x3] [RESOLVED]
 **Problem**: the 12-08 leak was fixed for the one file it named; the rest of the publish root was not checked, and two more such files were found two days later.
 **Fix**: when one file leaks, audit the whole directory it leaked through. Mechanized: `tests/unit/test_publish_root.py`. Also check `gh api repos/{owner}/{repo}/secret-scanning/alerts`.
+
+_Archived 2026-12-13: resolved._
+
+### Matching an upstream column by substring takes whichever comes first (2026-12-12, #103, #104) [RESOLVED]
+**Problem**: NL `generation_mix` was ENTSO-E's Consumption series, and 3 configured types were never published.
+**Root cause**: `entsoe_generation.py` took the first column containing the type name; NL's A75 lists Consumption beside Aggregated in a varying order, and 3 names never occur.
+**Fix**: select by exact label (`_actual_generation_column`); archive repaired (#103, c6797e6e); #104 closed, hydro types kept (removing them is drift). Never select an upstream column by first substring match.
+
+_Archived 2026-12-13: resolved._
+
+### The local venv drifted from requirements.lock (2026-12-12) [RESOLVED]
+**Problem**: the first local reproduction ran entsoe-py 0.8.0; production runs 1.0.0 (lock).
+**Root cause**: the venv is installed from `requirements.txt` (`>=` pins), production from `requirements.lock`.
+**Fix**: synced 2026-12-12 with `uv pip install --python venv/bin/python -r requirements.lock`; reproduce production behaviour on the lock.
+
+_Archived 2026-12-13: resolved._
+
+### The edit hook times out on files with no mapped test, and reports it as a failure (2026-12-12) [RESOLVED]
+**Problem**: four edits (`collectors/entsoe_generation.py`, `scripts/repair_genmix_nl.py`) were blocked with "tests failed"; no test had failed.
+**Root cause**: an unmapped file falls back to the whole unit suite, which hit the hook's 90 s limit each time (the hook's own message); the hook docstring's ~10 s is stale.
+**Fix**: 2026-12-13 the hook reports a timeout as "NOT verified … No test failed" (exercised: pass, real failure, timeout). A timeout still means run the tests yourself.
