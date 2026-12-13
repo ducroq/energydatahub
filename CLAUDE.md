@@ -1,6 +1,6 @@
 ---
 stack: Python 3.12, asyncio/aiohttp, pandas, GitHub Actions CI/CD
-status: Production (daily automated collection since Oct 2024)
+status: Production
 repo: github.com/ducroq/energydatahub
 framework: agent-ready-projects v1.57.0   # a NUMBER, not a status — never write "current" here; the framework's release cadence falsifies the adjective, not the pin
 ---
@@ -9,22 +9,19 @@ framework: agent-ready-projects v1.57.0   # a NUMBER, not a status — never wri
 
 Automated energy market data collection platform for electricity price prediction at HAN University of Applied Sciences. Collects from 15+ APIs (ENTSO-E, NED, weather, gas/carbon markets) into encrypted JSON, committed to `docs/` on `main` for downstream ML consumers (Augur).
 
-<!-- Thinned 2026-10-06 (read-surface pass 2). The pre-thinning text, with the incident
-     history behind each rule, is verbatim in memory/archive/claude-md-2026-10-06.md. -->
-
 ## Before You Start
 
 | When | Read |
 |------|------|
 | Picking up where the last session left off | `memory/MEMORY.md` — **the index itself, not the topic files it lists**. Nothing loads it automatically; this row is the only thing that does, so keep it near the top. |
 | Starting any session | Run `/update-drift` — triages framework releases since the stamp; stops before editing anything normative. |
-| Adding a new collector | `collectors/base.py` (pattern), `collectors/entsoe_generation.py` (good example), `collectors/entsoe_hydro.py` (minimal). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **If the host is already hit by another collector, pass `host_breaker_key`** — per-instance breakers cannot see a host-wide outage. |
+| Adding a new collector | `collectors/base.py` (pattern), `collectors/entsoe_generation.py` (good example), `collectors/entsoe_hydro.py` (minimal). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **Shared host: pass `host_breaker_key`.** |
 | Adding a published dataset | Run `tests/unit/test_published_feed_registries.py --no-cov`: it names every publish list you missed. What it cannot see: `memory/project_published_dataset_checklist.md`. **A missed list silently breaks publishing.** |
-| Changing data output format | `utils/data_types.py`, `utils/schema_registry.py`. **Any shape change = bump `CURRENT_SCHEMA_VERSION` + add `_migrate_X_to_Y` + a SCHEMA_CHANGELOG entry**; `scripts/detect_schema_drift.py` enforces it. |
+| Changing data output format | `utils/schema_registry.py`. **Any shape change = version bump + migration + changelog entry**; `scripts/detect_schema_drift.py` enforces it. |
 | Modifying the daily collection | `scripts/run_collection.sh` header (runs on sadalsuud; reinstall per `scripts/systemd/README.md`). |
-| Modifying the emergency workflow or a gate's place in a run | `.github/workflows/collect-data.yml` (`docs/CI_CD_SETUP.md`). **Do not add a second blocking gate**: the drift tripwire runs before publish, so any block costs the day; new detection lands as warn + alert. Measured and declined, do not rebuild: drift-gate time box, 90% volatility floor (`memory/archive/project_session_2026_09_04.md`). |
+| Modifying the emergency workflow or a gate's place in a run | `.github/workflows/collect-data.yml` (`docs/CI_CD_SETUP.md`). **Do not add a second blocking gate**: the drift tripwire runs before publish, so any block costs the day; new detection lands as warn + alert. Declined, do not rebuild: drift-gate time box, 90% volatility floor (`memory/archive/project_session_2026_09_04.md`). |
 | Adding or changing a gate | Name which of {presence, structure, span, values} it covers: `utils/data_quality.py` = presence + values, `utils/shape_signature.py` = structure, `utils/span_signature.py` = span. 96 and 192 records hash identically. Decide detection and blocking separately. |
-| Debugging data quality issues | `utils/data_quality.py`: `DATASET_MISSING_SEVERITY` is the one severity registry. Two graces downgrade to warning — upstream-empty critical feeds, and `PRESENT_EMPTY_GRACE_FEEDS` via `present_empty_feeds()` (**counts points**, not `not ds.data`) — and both escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`=3 consecutive runs (`data/_upstream_empty_streak.json`). Membership is the failure mode, not the vendor. Any warning-or-worse issue recurring `PERSISTENT_ISSUE_RUNS`=3 slots is listed in the report's `persistent_issues` and mailed, never blocking; `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
+| Debugging data quality issues | `utils/data_quality.py`; graces escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`, recurring issues mail after `PERSISTENT_ISSUE_RUNS` (comments at each constant). `DATASET_MISSING_SEVERITY` is the one severity registry; "empty" **counts points**, not `not ds.data`. `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
 | Working with encryption/publish | `utils/secure_data_handler.py`, `docs/CI_CD_SETUP.md` |
 | A data incident, or choosing which quality check to build | `memory/fmea.md`: map the incident to a row (or add one), re-score; its ranked list says what to build next |
 | Stuck or debugging something weird | `memory/gotcha-log.md`; resolved entries in `memory/archive/gotcha-log-archive.md` |
@@ -44,9 +41,9 @@ Automated energy market data collection platform for electricity price predictio
 - Never commit secrets.ini or API keys — use environment variables in CI (enforced by GitHub secret-scanning push protection since 2026-06-14; secrets.ini is gitignored)
 - Schema changes must be backward-compatible (see `utils/schema_registry.py` migration chain)
 - Collectors must inherit from BaseCollector — provides retry, circuit breaker, validation
-- Never claim tests pass without running them: `venv/bin/python -m pytest tests/ -x`. System python fails with `unrecognized arguments: --cov=.` (no `pytest-cov`), which is not a config bug. The uv venv has no `pip`: `uv pip install --python venv/bin/python -r requirements.lock` (the lock pins exact versions, as production installs; `requirements.txt` gives ranges).
+- Never claim tests pass without running them: `venv/bin/python -m pytest tests/ -x` (system python lacks `pytest-cov`; venv setup in `memory/gotcha-log.md`).
 - **Tests are not modified to make them pass.** If a test is wrong, say so and stop: the hook's failing-test pressure is what produces a loosened assertion or a `@pytest.mark.skip`. Sole exception: a schema bump's version literal, as narrowly as `/release` spells out.
-- **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** It fires on `Edit`/`Write`/`MultiEdit` only — a Bash rewrite (`sed -i`, heredoc, `patch`, `git checkout`) is never verified. It covers `collectors/ utils/ scripts/ tests/ data_fetcher.py` + workflow YAML only: not `pytest.ini`, `requirements.txt`, `tests/conftest.py` (resets the host-breaker registry; a break silently un-isolates every ENTSO-E test) or itself. A file with no mapped test falls back to a suite that may not import it. Exit 0 is never a coverage claim: run the full suite before committing.
+- **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** A Bash rewrite (`sed -i`, heredoc, `git checkout`) is never verified, it does not watch `pytest.ini` or `requirements.txt`, and a file with no mapped test, such as `tests/conftest.py` (resets the host-breaker registry; a break silently un-isolates every ENTSO-E test), gets only a fallback suite. Coverage map in its docstring. Run the full suite before committing.
 
 ## Architecture
 
@@ -88,9 +85,7 @@ memory/                      # Tracked agent memory; archive/ is not read by def
                              # Every other skill named here is user-global.
 .github/                     # dependabot.yml: weekly bumps; every action is SHA-pinned — keep it so
   workflows/
-    collect-data.yml         # Manual emergency route; the daily run is scripts/run_collection.sh. slot date → collect →
-                             # completeness → quality gate → observation commit → drift gate → span check →
-                             # publish → alert
+    collect-data.yml         # Manual emergency route; the daily run is scripts/run_collection.sh
     alerting-selfcheck.yml   # Manual: smoketest with secrets.PAT. Run after rotating the PAT.
 ```
 
@@ -114,10 +109,10 @@ venv/bin/python -m pytest tests/ -x
 venv/bin/python data_fetcher.py
 
 # Backfill the one-day feeds of a run that failed to publish (then: git add -f data/<yymmdd>_235959_*.json)
-venv/bin/python scripts/backfill_missed_run.py --run-date 2026-10-04 --dry-run
+venv/bin/python scripts/backfill_missed_run.py --run-date YYYY-MM-DD --dry-run
 
 # Archive decrypted data into 05. Data/<YYYY-MM>/ (idempotent)
-venv/bin/python scripts/archive_to_monthly.py --since 260201
+venv/bin/python scripts/archive_to_monthly.py --since YYMMDD
 
 # Run data quality backtest on historical files
 venv/bin/python tests/backtest_data_quality.py
@@ -138,10 +133,7 @@ cd ~/repos/agent-ready-projects && ./scripts/install-global-skills.sh --check ~/
 
 ## Commit Conventions
 
-Imperative mood, concise. Examples from history:
-- `Add data quality framework, schema registry, and DST-aware calendar features`
-- `Update energy data`
-- `Fix EnergyZero hour-00 edge case`
+Imperative mood, concise (`Fix EnergyZero hour-00 edge case`).
 
 ## Savepoint
 - Handoff: memory/MEMORY.md § In flight (cap 2500 bytes)
