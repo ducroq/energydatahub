@@ -60,10 +60,12 @@ def test_equal_hour_prices_pass_across_dst_and_other_feeds_are_ignored():
     assert agreement_issues(report) == {}
 
 
-def test_one_wrong_hour_warns_on_both_feeds_and_recurs():
+@pytest.mark.parametrize('high', ['elspot', 'entsoe'])
+def test_one_wrong_hour_warns_on_both_feeds_and_recurs(high):
+    low = 'entsoe' if high == 'elspot' else 'elspot'
     report = validate_pipeline({
-        'entsoe': price_dataset('entsoe'),
-        'elspot': price_dataset('elspot', bump={3: 5.0}),
+        high: price_dataset(high, bump={3: 5.0}),
+        low: price_dataset(low),
     })
     issues = agreement_issues(report)
     assert set(issues) == {'entsoe', 'elspot'}
@@ -74,7 +76,7 @@ def test_one_wrong_hour_warns_on_both_feeds_and_recurs():
         assert issue.details['disagreeing_timestamps'] == 1
         first = issue.details['first_disagreement']
         assert first['timestamp'] == hour3.isoformat()
-        assert first['elspot'] - first['entsoe'] == pytest.approx(5.0)
+        assert first[high] - first[low] == pytest.approx(5.0)
 
     streaks = {}
     for date in ('2026-10-25', '2026-10-26', '2026-10-27'):
