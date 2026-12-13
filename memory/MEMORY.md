@@ -20,14 +20,14 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-12).** On "continue", in order:
-  1. **Check the 12-12 and 12-13 runs.** 12-12 is the first on the NL fix (`66471ef3`) and the `flatline` check: NL gas in GW, not tens of MW; note whether `actual_aggregated_missing` fires (H14). TenneT likely missing on 12-12 (quota spent probing). 12-13: `balance_delta_status` = complete and no `balance_delta_*` / `flatline:balance_delta` proves the 4h-window fix. Every `flatline:*` key gets a cause (H15).
-  2. **Repair the NL archive (#103).** `venv/bin/python scripts/repair_genmix_nl.py --dry-run` first (one ENTSO-E fetch per file, 272 files, slow; `--since YYMMDD` resumes), then run it, `git add -f data/*_generation_mix.json`, commit. Dry-run 2026-12-13: 67 files, 12,828 cells, 0 fetch failures. Then comment on augur#51 so Augur re-consolidates NL generation.
-  3. **Prune the read surface** (Jeroen 12-12: thin, mechanize, retire). CLAUDE.md 12.6 KB is next; candidates: rows a hook or test already enforces, history in the Architecture notes. Mechanize: the edit hook times out on unmapped files and calls it a failure (gotcha log). Run `/audit-context` and `/update-drift` (neither since 12-08).
-  4. **Next quality check** (`memory/fmea.md`): points per local day (price agreement built 12-13, first live run 12-13). `epex` (api.awattar.at = AT) and `entsoe_de` are labelled `country_code: NL`: relabel once augur#51 raises no objection, with a date announced there.
+- **NEXT SESSION STARTS HERE (from 2026-12-13).** On "continue", in order:
+  1. **Check the 12-13 run** (first with the price check, relabels, FR forecast off). `balance_delta_status` = complete and no `balance_delta_*` / `flatline:balance_delta` proves the 4h-window fix. `day_ahead_price_agreement` should not fire (replay: 0/117). `epex` metadata says AT, `entsoe_de` DE_LU. Every `flatline:*` gets a cause (H15); tally H14.
+  2. **#103 done** (e9d6acff + c6797e6e, 68 files): watch augur#51 for Augur's re-consolidation and its call on the 11 uncertain onshore-only files listed there.
+  3. **Next quality check** (`memory/fmea.md`): points per local day.
+  4. **Read surface**: CLAUDE.md thinned to 11.4 KB 12-13; `/audit-context` not run since 12-08. Mechanize: the edit hook times out on unmapped files and calls it a failure (gotcha log).
   5. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
-  - Open: TenneT's 8/day quota resets at 00:00 UTC or rolls 24h? (`quota_remaining_day` in issue details). A NED/GIE `partial_fetch_failed` streak is a real swallowed error. Never published: 3 generation types (#104, a schema decision).
-  - Rulings (Jeroen): 12-11 GitHub schedule off, no fallback; no `publish-failure` issues (augur#49). 12-12 TenneT on the same key; FMEA in memory/, H/M/L, owner Jeroen; settlement 429 retry stays; a slot retried for short ENTSO-E publishes TenneT degraded (accepted); persistent note in commit subjects is fine.
+  - Open: TenneT's 8/day quota resets at 00:00 UTC or rolls 24h? (`quota_remaining_day` in issue details). A NED/GIE `partial_fetch_failed` streak is a real swallowed error.
+  - Rulings (Jeroen): 12-13 relabel epex AT / entsoe_de DE_LU done; #104 closed (hydro types kept: removing them is drift); #103 repairs only known-bug files. 12-11 GitHub schedule off, no fallback; no `publish-failure` issues (augur#49). 12-12 TenneT on the same key; FMEA in memory/, H/M/L, owner Jeroen; settlement 429 retry stays; a slot retried for short ENTSO-E publishes TenneT degraded (accepted); persistent note in commit subjects is fine.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
