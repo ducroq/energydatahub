@@ -628,7 +628,7 @@ async def main() -> None:
             api_key=entsoe_api_key,
             country_codes=['FR'],  # France - largest nuclear fleet in Europe
             generation_types=['nuclear'],
-            include_forecast=True,
+            include_forecast=False,  # 0 of 406 archived files ever carried nuclear_forecast (#104)
             include_actual=True
         )
 
@@ -640,6 +640,9 @@ async def main() -> None:
             generation_types=[
                 'nuclear', 'fossil_gas', 'fossil_hard_coal',
                 'wind_onshore', 'wind_offshore', 'solar',
+                # The two hydro types never match ENTSO-E's names and are never published
+                # (#104). Kept: removing them drops metadata.type_names keys, which the
+                # drift tripwire blocks as a shape change. They cost no extra request.
                 'hydro_run_of_river', 'hydro_reservoir',
             ],
             include_forecast=False,  # A75 actual generation per type

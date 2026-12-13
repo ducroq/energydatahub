@@ -153,3 +153,28 @@ class TestEntsoeParseGuard:
         series = pd.Series([50.0] * 24, index=idx)
         parsed = collector._parse_response(series, START, END)
         assert len(parsed) == 24
+
+
+class TestCountryCodeMetadata:
+    """metadata.country_code names the zone fetched; entsoe_de was labelled NL (augur#51)."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('zone', ['NL', 'DE_LU'])
+    async def test_metadata_reports_fetched_zone(self, zone):
+        import pandas as pd
+
+        collector = EntsoeCollector(api_key="test", retry_config=RetryConfig(max_attempts=1, initial_delay=0.01))
+        mock_client = MagicMock()
+        idx = pd.date_range('2026-06-30T00:00', periods=24, freq='h', tz=AMS)
+        mock_client.query_day_ahead_prices.return_value = pd.Series([50.0] * 24, index=idx)
+        with patch('collectors.entsoe.EntsoePandasClient', return_value=mock_client):
+            result = await collector.collect(START, END, country_code=zone)
+        assert mock_client.query_day_ahead_prices.call_args.kwargs['country_code'] == zone
+        assert result.metadata['country_code'] == zone
+
+    def test_epex_is_labelled_austria(self):
+        from collectors.epex import EpexCollector
+
+        collector = EpexCollector()
+        assert 'awattar.at' in collector.base_url
+        assert collector._get_metadata(START, END)['country_code'] == 'AT'

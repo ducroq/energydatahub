@@ -153,7 +153,8 @@ class EpexCollector(BaseCollector):
 
         # Add EPEX-specific metadata
         metadata.update({
-            'country_code': 'NL',
+            # api.awattar.at serves the Austrian day-ahead price, not NL (augur#51).
+            'country_code': 'AT',
             'market': 'EPEX SPOT day-ahead',
             'currency': 'EUR',
             'resolution': 'hourly',
