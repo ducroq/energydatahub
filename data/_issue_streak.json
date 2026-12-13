@@ -1,12 +1,17 @@
 {
-  "grid_imbalance:balance_delta_synthesised": {
+  "grid_imbalance:balance_delta_partial": {
     "runs": 1,
-    "first_seen": "2026-12-12",
-    "last_seen": "2026-12-12"
+    "first_seen": "2026-12-13",
+    "last_seen": "2026-12-13"
   },
   "grid_imbalance:flatline:balance_delta": {
-    "runs": 1,
+    "runs": 2,
     "first_seen": "2026-12-12",
-    "last_seen": "2026-12-12"
+    "last_seen": "2026-12-13"
+  },
+  "grid_imbalance:value_range": {
+    "runs": 1,
+    "first_seen": "2026-12-13",
+    "last_seen": "2026-12-13"
   }
 }
