@@ -22,6 +22,7 @@ import logging
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
 from enum import Enum
+from math import isfinite
 from typing import Dict, Any, List, Optional
 
 from utils.data_types import EnhancedDataSet, CombinedDataSet
@@ -1614,6 +1615,69 @@ def validate_flatline(data: Dict[str, Any], dataset_name: str) -> List[QualityIs
     return issues
 
 
+# Day-ahead price agreement (memory/fmea.md row 10). ENTSO-E and Nord Pool Elspot
+# both publish the NL SDAC price, EUR/MWh before taxes, so at every shared
+# timestamp they must match (Elspot keeps each hour's first quarter). Replayed over 117 slots to 2026-12-12 (~2,800 hours): largest
+# difference 0.00. EnergyZero is excluded (retail EUR/kWh incl. VAT), and so is
+# EPEX: its Awattar endpoint is api.awattar.at, an Austrian price.
+PRICE_AGREEMENT_PAIR = ('entsoe', 'elspot')
+PRICE_AGREEMENT_TOL_EUR_MWH = 0.5
+
+
+def _prices_by_instant(dataset: EnhancedDataSet) -> Dict[datetime, float]:
+    """{aware instant: price}; keyed by instant, so both DST fall-back hours stay."""
+    prices = {}
+    for timestamp, price in dataset.data.items():
+        if not isinstance(price, (int, float)) or isinstance(price, bool) or not isfinite(price):
+            continue
+        try:
+            delivery = datetime.fromisoformat(timestamp)
+        except (TypeError, ValueError):
+            continue
+        if delivery.utcoffset() is not None:
+            prices[delivery] = price
+    return prices
+
+
+def _check_price_agreement(
+    datasets: Dict[str, Optional[EnhancedDataSet]],
+    reports: List[DatasetQualityReport],
+) -> None:
+    """Warn on both feeds when any shared hour differs; it cannot tell which is wrong."""
+    series = {}
+    for name in PRICE_AGREEMENT_PAIR:
+        ds = datasets.get(name)
+        if ds is None or (ds.metadata.get('country_code'), ds.metadata.get('units'),
+                          ds.metadata.get('market')) != ('NL', 'EUR/MWh', 'day-ahead'):
+            return
+        series[name] = _prices_by_instant(ds)
+    a, b = (series[n] for n in PRICE_AGREEMENT_PAIR)
+    hours = a.keys() & b.keys()
+    if not hours:
+        return
+    bad = sorted(h for h in hours if abs(a[h] - b[h]) > PRICE_AGREEMENT_TOL_EUR_MWH)
+    for report in reports:
+        if report.dataset_name not in series:
+            continue
+        if not bad:
+            report.checks_passed += 1
+            continue
+        report.checks_failed += 1
+        first = bad[0]
+        report.issues.append(QualityIssue(
+            check_name='day_ahead_price_agreement',
+            severity=Severity.WARNING,
+            message=(f"NL day-ahead price: ENTSO-E and Elspot differ by more than "
+                     f"{PRICE_AGREEMENT_TOL_EUR_MWH} EUR/MWh in {len(bad)} of {len(hours)} shared timestamps"),
+            details={
+                'compared_sources': list(PRICE_AGREEMENT_PAIR),
+                'shared_timestamps': len(hours),
+                'disagreeing_timestamps': len(bad),
+                'first_disagreement': {'timestamp': first.isoformat(), 'entsoe': a[first], 'elspot': b[first]},
+            },
+        ))
+
+
 def validate_pipeline(
     datasets: Dict[str, Optional[EnhancedDataSet]],
     upstream_empty: Optional[set] = None,
@@ -1672,6 +1736,8 @@ def validate_pipeline(
             continue
         dataset_report = validate_dataset(dataset, name)
         report.dataset_reports.append(dataset_report)
+
+    _check_price_agreement(datasets, report.dataset_reports)
 
     # Log overall summary
     status = report.status

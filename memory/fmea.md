@@ -34,7 +34,7 @@ itself); a warning still active past its escalation window is itself a finding.
 | 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
-| 10 | One price source wrong while the others are right | H | L | L | None: four day-ahead sources, never compared | **Cross-source price agreement** |
+| 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third NL source would name the wrong one |
 | 11 | Schema or structure drift | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`) | |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
@@ -47,7 +47,7 @@ itself); a warning still active past its escalation window is itself a finding.
 ## Checks to build, ranked by this table
 
 1. ~~Flatline and zero-share~~ built 2026-12-12 as an explicit list, not against each series' own history: balance_delta was zero on every slot of the 60-day window, so a history baseline would have learned the defect (`utils/data_quality.py` `NEVER_FLAT_SERIES`).
-2. **Cross-source day-ahead price agreement**: ENTSO-E, EnergyZero, EPEX, Elspot (row 10). S H, D L.
+2. ~~Cross-source day-ahead price agreement~~ built 2026-12-13 for ENTSO-E vs Elspot, tolerance 0.5 EUR/MWh: replayed over 117 slots they never differed. EnergyZero is retail incl. VAT; EPEX comes from api.awattar.at (Austria), though its metadata says NL.
 3. **Points per local day**: 92/96/100 on DST days (row 9). S H, D L, cheap.
 4. **Step and level-shift checks against a trailing window** (rows 7, 8). Needs a history store; check 1 was built without one.
 5. **Known degradations expire** (row 18) and **flows mark missing, not 0** (row 17).
