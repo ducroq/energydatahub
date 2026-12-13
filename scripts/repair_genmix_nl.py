@@ -12,11 +12,9 @@ Aggregated. DE_LU and BE carry no Consumption series and were right.
 
 The rule is per cell, not per file: a published NL value (timestamp, field) is
 replaced by the Aggregated value only when it EQUALS the Consumption value ENTSO-E
-serves for that instant (within TOL_MW) and Aggregated differs, or when it lies
-nearer Consumption than Aggregated and the two are more than SEPARATION_MW apart
-(pass 2, 2026-12-13: ENTSO-E revises Consumption too, so a published Consumption
-value can match neither). A value nearer Aggregated, such as an ordinary later
-revision, stays as published; so do
+serves for that instant (within TOL_MW) and Aggregated differs, or when its whole
+series in the file reads as Consumption (pass 2, 2026-12-13; rule in repair_cells).
+Any other value, such as an ordinary later revision, stays as published; so do
 absent fields and timestamps. Nothing else in the file changes, and no point or
 field is added. Each file is rewritten in place (same name, so Augur's
 filename-ordered merge is unaffected) through a temporary file that is decrypted
@@ -35,6 +33,7 @@ import glob
 import json
 import logging
 import os
+import statistics
 import sys
 from datetime import datetime, timezone
 
@@ -49,6 +48,8 @@ from utils.secure_data_handler import SecureDataHandler  # noqa: E402
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOL_MW = 0.01
 SEPARATION_MW = 10.0   # below this, the two series are too close to tell apart
+SERIES_RATIO = 0.1     # median |v-Cons|/|Agg-Cons| under this: the series is Consumption
+SERIES_MIN_CELLS = 12  # fewer judgeable cells: no series verdict, exact matches only
 AGG, CONS = 'Actual Aggregated', 'Actual Consumption'
 
 
@@ -69,7 +70,20 @@ def column_pair(df: pd.DataFrame, fragment: str):
 
 
 def repair_cells(published: dict, df: pd.DataFrame) -> dict:
-    """{(ts, field): new_value} for every published cell equal to Consumption.
+    """{(ts, field): new_value} for every published cell that carries Consumption.
+
+    A cell is replaced when it equals Consumption (pass 1), or when its whole
+    series in this file (one field) reads as Consumption: the original bug took
+    the wrong column for an entire query, and ENTSO-E has since revised
+    Consumption, so exact matches miss it (09-05 gas: published 68.4,
+    Consumption now 65.9, Aggregated 1498.9). A series reads as Consumption
+    when, over all its cells where the two series are more than SEPARATION_MW
+    apart, the median of |value - Cons| / |Agg - Cons| is under SERIES_RATIO.
+    Cells already equal to Aggregated vote too (ratio 1), so a correct series
+    with a few early readings revised since is not judged on those alone. Run it
+    on the ORIGINAL files: pass 1's replacements would vote as Aggregated. Per cell, judging only by
+    nearness would also replace early Aggregated readings that ENTSO-E later
+    revised (03-27 onshore wind: 79 of 96 cells nearer Consumption, none near it).
 
     Matching is by instant (UTC), so the doubled hour on the October DST day
     keeps its two offsets apart.
@@ -78,7 +92,7 @@ def repair_cells(published: dict, df: pd.DataFrame) -> dict:
         return {}
     index_utc = df.index.tz_convert('UTC')
     by_instant = {t: i for i, t in enumerate(index_utc)}
-    fixes = {}
+    cells = []          # (ts, field, value, agg, cons)
     for ts, fields in published.items():
         row = by_instant.get(pd.Timestamp(ts).tz_convert('UTC'))
         if row is None:
@@ -93,15 +107,24 @@ def repair_cells(published: dict, df: pd.DataFrame) -> dict:
             agg, cons = df[agg_col].iloc[row], df[cons_col].iloc[row]
             if pd.isna(agg) or pd.isna(cons):
                 continue
-            exact = abs(value - cons) <= TOL_MW and abs(value - agg) > TOL_MW
-            # ENTSO-E revises Consumption too: 09-04 gas published 68.4 against
-            # today's Consumption 65.9 and Aggregated 1498.9. A value nearer
-            # Consumption, where the two series are far apart, is taken as
-            # Consumption. Worst case (an old Aggregated value past the midpoint):
-            # it becomes today's Aggregated, a newer vintage of the right series.
-            nearer = abs(agg - cons) > SEPARATION_MW and abs(value - cons) < abs(value - agg)
-            if exact or nearer:
-                fixes[(ts, field)] = float(agg)
+            cells.append((ts, field, value, float(agg), float(cons)))
+
+    ratios = {}
+    for _, field, value, agg, cons in cells:
+        if abs(agg - cons) > SEPARATION_MW:
+            ratios.setdefault(field, []).append(abs(value - cons) / abs(agg - cons))
+    consumption_series = {
+        f for f, r in ratios.items()
+        if len(r) >= SERIES_MIN_CELLS and statistics.median(r) < SERIES_RATIO
+    }
+
+    fixes = {}
+    for ts, field, value, agg, cons in cells:
+        exact = abs(value - cons) <= TOL_MW and abs(value - agg) > TOL_MW
+        in_series = (field in consumption_series and abs(agg - cons) > SEPARATION_MW
+                     and abs(value - cons) < abs(value - agg))
+        if exact or in_series:
+            fixes[(ts, field)] = agg
     return fixes
 
 
