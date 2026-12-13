@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-12",
-  "timestamp": "2026-12-12T18:33:03.177492+00:00",
+  "slot_date": "2026-12-13",
+  "timestamp": "2026-12-13T18:33:14.384785+00:00",
   "overall_status": "warning",
-  "total_issues": 2,
+  "total_issues": 3,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -13,7 +13,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 192,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -53,7 +53,7 @@
       "source": "Nord Pool Elspot API v2",
       "status": "info",
       "data_points": 24,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -103,32 +103,46 @@
       "source": "TenneT TSO (tennet.eu API)",
       "status": "warning",
       "data_points": 288,
-      "checks_passed": 5,
-      "checks_failed": 2,
+      "checks_passed": 4,
+      "checks_failed": 3,
       "issues": [
         {
-          "check_name": "flatline:balance_delta",
+          "check_name": "value_range",
           "severity": "warning",
-          "message": "balance_delta mostly zero or frozen: 100% zero, longest constant run 96 of 96 points",
+          "message": "2 values outside range [-500.0, 10000.0] EUR/MWh",
           "details": {
-            "series": "balance_delta",
-            "points": 96,
-            "zero_share": 1.0,
-            "longest_constant_run": 96
+            "count": 2,
+            "examples": [
+              "balance_delta/2026-12-12T07:00:00+01:00: -546.9746666666666",
+              "balance_delta/2026-12-12T07:30:00+01:00: -515.4426666666667"
+            ]
           }
         },
         {
-          "check_name": "balance_delta_synthesised",
+          "check_name": "flatline:balance_delta",
           "severity": "warning",
-          "message": "TenneT balance_delta endpoint returned no data \u2014 balance_delta values defaulted to 0.0 and direction='unknown' across the published day. Treat as MISSING, not as a balanced grid.",
+          "message": "balance_delta mostly zero or frozen: 67% zero, longest constant run 64 of 96 points",
           "details": {
+            "series": "balance_delta",
+            "points": 96,
+            "zero_share": 0.67,
+            "longest_constant_run": 64
+          }
+        },
+        {
+          "check_name": "balance_delta_partial",
+          "severity": "warning",
+          "message": "TenneT balance_delta: 2 of 6 request windows arrived; the rest of the day defaulted to 0.0 / direction='unknown'. Treat those as MISSING.",
+          "details": {
+            "chunks_ok": 2,
+            "chunks_total": 6,
             "reason": "rate limited (daily quota exhausted)",
             "error_type": "HTTPError",
             "http_status": 429,
             "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
-            "window": "2026-12-11T00:00:00+01:00/2026-12-11T04:00:00+01:00",
-            "covered_until": null,
-            "quota_remaining_day": "0"
+            "window": "2026-12-12T08:00:00+01:00/2026-12-12T12:00:00+01:00",
+            "covered_until": "2026-12-12T08:00:00+01:00",
+            "quota_remaining_day": "6"
           }
         }
       ]
@@ -238,7 +252,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 27,
+      "data_points": 26,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -248,7 +262,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 139,
+      "data_points": 138,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
