@@ -34,7 +34,7 @@ itself); a warning still active past its escalation window is itself a finding.
 | 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
-| 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third NL source would name the wrong one |
+| 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third independent NL source would name the wrong one, assuming one fault at a time |
 | 11 | Schema or structure drift | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`) | |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
