@@ -1,5 +1,5 @@
-"""scripts/repair_genmix_nl.py: replace a published NL cell only when it equals
-ENTSO-E's Consumption value and Aggregated differs (2026-12-12)."""
+"""scripts/repair_genmix_nl.py: replace a published NL cell when it equals ENTSO-E's
+Consumption value (2026-12-12), or when its whole series reads as Consumption (2026-12-13)."""
 
 import importlib.util
 from pathlib import Path
@@ -55,14 +55,63 @@ def test_equal_series_are_a_no_op():
     assert repair.repair_cells({t: {"wind_onshore_actual": 0.0}}, df) == {}
 
 
-def test_revised_consumption_cell_is_replaced():
-    """Measured 2026-09-04: published 68.353 = Consumption as served then; now 65.883."""
+def _day(n=96):
+    return [f"2026-09-04T{h:02d}:{m:02d}:00+02:00" for h in range(24) for m in (0, 15, 30, 45)][:n]
+
+
+def test_revised_consumption_series_is_replaced():
+    """09-05 shape: every cell ~2-3 MW from today's Consumption, ~1400 MW from Aggregated."""
+    stamps = _day()
+    agg = [1400.0 + i for i in range(96)]
+    cons = [66.0 + (i % 5) for i in range(96)]
+    df = frame(stamps, {("Fossil Gas", AGG): agg, ("Fossil Gas", CONS): cons})
+    published = {t: {"fossil_gas_actual": c + 2.5} for t, c in zip(stamps, cons)}   # revised by 2.5 MW
+    fixes = repair.repair_cells(published, df)
+    assert fixes == {(t, "fossil_gas_actual"): a for t, a in zip(stamps, agg)}
+
+
+def test_revised_aggregated_series_is_left_alone():
+    """03-27 shape: early Aggregated readings later revised up; nearer Consumption, but not near it."""
+    stamps = _day()
+    df = frame(stamps, {("Wind Onshore", AGG): [1250.0] * 96, ("Wind Onshore", CONS): [5.0] * 96})
+    published = {t: {"wind_onshore_actual": 576.0} for t in stamps}   # 571 from Cons, 674 from Agg
+    assert repair.repair_cells(published, df) == {}
+
+
+def test_single_revised_cell_gets_no_series_verdict():
     t = "2026-09-04T00:00:00+02:00"
     df = frame([t], {("Fossil Gas", AGG): [1498.872], ("Fossil Gas", CONS): [65.883]})
-    assert repair.repair_cells({t: {"fossil_gas_actual": 68.353}}, df) == {(t, "fossil_gas_actual"): 1498.872}
+    assert repair.repair_cells({t: {"fossil_gas_actual": 68.353}}, df) == {}
 
 
 def test_close_series_are_not_judged_by_nearness():
     t = "2026-09-04T12:00:00+02:00"
     df = frame([t], {("Solar", AGG): [8.0], ("Solar", CONS): [1.0]})   # 7 MW apart: under SEPARATION_MW
     assert repair.repair_cells({t: {"solar_actual": 2.0}}, df) == {}
+
+
+def test_correct_series_with_a_few_revised_readings_is_left_alone():
+    """codex review: 84 readings equal Aggregated, 12 early ones revised since; all 12 nearer Cons."""
+    stamps = _day()
+    df = frame(stamps, {("Solar", AGG): [100.0] * 96, ("Solar", CONS): [0.0] * 96})
+    published = {t: {"solar_actual": 5.0 if i < 12 else 100.0} for i, t in enumerate(stamps)}
+    assert repair.repair_cells(published, df) == {}
+
+
+def test_even_count_uses_the_true_median():
+    """Six ratios 0.05 and six 0.13: median 0.09 < SERIES_RATIO, so the series qualifies."""
+    stamps = _day(12)
+    df = frame(stamps, {("Solar", AGG): [100.0] * 12, ("Solar", CONS): [0.0] * 12})
+    published = {t: {"solar_actual": 5.0 if i < 6 else 13.0} for i, t in enumerate(stamps)}
+    assert len(repair.repair_cells(published, df)) == 12
+
+
+def test_close_cell_inside_a_consumption_series_is_left_alone():
+    """codex review: 12 cells qualify the series; a 13th whose series are 7 MW apart is not judged."""
+    stamps = _day(13)
+    agg = [100.0] * 12 + [8.0]
+    cons = [0.0] * 12 + [1.0]
+    df = frame(stamps, {("Solar", AGG): agg, ("Solar", CONS): cons})
+    published = {t: {"solar_actual": 2.0} for t in stamps}
+    fixes = repair.repair_cells(published, df)
+    assert (stamps[12], "solar_actual") not in fixes and len(fixes) == 12
