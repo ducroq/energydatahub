@@ -53,3 +53,16 @@ def test_equal_series_are_a_no_op():
     t = "2026-12-10T03:00:00+01:00"   # night: onshore Aggregated and Consumption both 0
     df = frame([t], {("Wind Onshore", AGG): [0.0], ("Wind Onshore", CONS): [0.0]})
     assert repair.repair_cells({t: {"wind_onshore_actual": 0.0}}, df) == {}
+
+
+def test_revised_consumption_cell_is_replaced():
+    """Measured 2026-09-04: published 68.353 = Consumption as served then; now 65.883."""
+    t = "2026-09-04T00:00:00+02:00"
+    df = frame([t], {("Fossil Gas", AGG): [1498.872], ("Fossil Gas", CONS): [65.883]})
+    assert repair.repair_cells({t: {"fossil_gas_actual": 68.353}}, df) == {(t, "fossil_gas_actual"): 1498.872}
+
+
+def test_close_series_are_not_judged_by_nearness():
+    t = "2026-09-04T12:00:00+02:00"
+    df = frame([t], {("Solar", AGG): [8.0], ("Solar", CONS): [1.0]})   # 7 MW apart: under SEPARATION_MW
+    assert repair.repair_cells({t: {"solar_actual": 2.0}}, df) == {}

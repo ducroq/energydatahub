@@ -12,8 +12,11 @@ Aggregated. DE_LU and BE carry no Consumption series and were right.
 
 The rule is per cell, not per file: a published NL value (timestamp, field) is
 replaced by the Aggregated value only when it EQUALS the Consumption value ENTSO-E
-serves for that instant (within TOL_MW) and Aggregated differs. A value that
-matches neither, such as an ordinary later revision, stays as published; so do
+serves for that instant (within TOL_MW) and Aggregated differs, or when it lies
+nearer Consumption than Aggregated and the two are more than SEPARATION_MW apart
+(pass 2, 2026-12-13: ENTSO-E revises Consumption too, so a published Consumption
+value can match neither). A value nearer Aggregated, such as an ordinary later
+revision, stays as published; so do
 absent fields and timestamps. Nothing else in the file changes, and no point or
 field is added. Each file is rewritten in place (same name, so Augur's
 filename-ordered merge is unaffected) through a temporary file that is decrypted
@@ -45,6 +48,7 @@ from utils.secure_data_handler import SecureDataHandler  # noqa: E402
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOL_MW = 0.01
+SEPARATION_MW = 10.0   # below this, the two series are too close to tell apart
 AGG, CONS = 'Actual Aggregated', 'Actual Consumption'
 
 
@@ -89,7 +93,14 @@ def repair_cells(published: dict, df: pd.DataFrame) -> dict:
             agg, cons = df[agg_col].iloc[row], df[cons_col].iloc[row]
             if pd.isna(agg) or pd.isna(cons):
                 continue
-            if abs(value - cons) <= TOL_MW and abs(value - agg) > TOL_MW:
+            exact = abs(value - cons) <= TOL_MW and abs(value - agg) > TOL_MW
+            # ENTSO-E revises Consumption too: 09-04 gas published 68.4 against
+            # today's Consumption 65.9 and Aggregated 1498.9. A value nearer
+            # Consumption, where the two series are far apart, is taken as
+            # Consumption. Worst case (an old Aggregated value past the midpoint):
+            # it becomes today's Aggregated, a newer vintage of the right series.
+            nearer = abs(agg - cons) > SEPARATION_MW and abs(value - cons) < abs(value - agg)
+            if exact or nearer:
                 fixes[(ts, field)] = float(agg)
     return fixes
 
