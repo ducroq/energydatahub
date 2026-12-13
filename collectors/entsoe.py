@@ -90,6 +90,8 @@ class EntsoeCollector(BaseCollector):
             Exception: If API call fails
         """
         self.logger.debug(f"Fetching ENTSO-E data for {country_code}")
+        # Metadata reports the zone actually fetched (entsoe_de was labelled NL, augur#51).
+        self._country_code = country_code
 
         # Convert to pandas Timestamp and UTC for API
         start_timestamp = pd.Timestamp(start_time).tz_convert('UTC')
@@ -272,7 +274,7 @@ class EntsoeCollector(BaseCollector):
         # Resolution is detected from actual data: NL switched from hourly
         # to 15-min on 1 Oct 2025. We store whatever the API returns.
         metadata.update({
-            'country_code': 'NL',  # Could be made configurable
+            'country_code': getattr(self, '_country_code', 'NL'),
             'market': 'day-ahead',
             'currency': 'EUR',
             'resolution': 'as-returned',
