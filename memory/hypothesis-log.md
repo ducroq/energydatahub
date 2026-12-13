@@ -33,6 +33,11 @@
 **Tally**: 1/30. 12-12 `flatline:balance_delta`: real defect: the report's `balance_delta_synthesised` issue says the balance_delta endpoint returned 429 (quota spent probing) and values defaulted to 0.0.
 **Review by**: 2027-01-11.
 
+### H16 — The 11 onshore-only series left as published are early Aggregated readings, not Consumption (#103) (2026-12-13)
+**Position**: the series vote flagged them but they sit outside the known-bug files, and NL onshore Aggregated is revised up heavily for months (03-27: 79/96 cells nearer Consumption, none near it). **Counter**: they are Consumption (05-31: published 7-14 MW, Consumption 7-8, Aggregated 130-135), and Augur trains on them.
+**Method**: compare each against NED's independent NL onshore-wind actual (`ned_production`, same day). Published near NED: position holds. Published far below NED and near ENTSO-E Consumption: repair those files with the series rule and tell Augur on augur#51. Files listed there.
+**Review by**: 2027-01-11.
+
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)
 
 - **H6** — `MEMBER_MAPPED_FEEDS` + member homogeneity suffices for member drift (#44). **Reopens when a new per-location feed is added.**

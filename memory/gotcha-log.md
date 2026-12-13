@@ -22,7 +22,7 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Silent quality-gate skip. **A check reports its DENOMINATOR (`M of N judged`), and tests assert it.** Recurred after promotion 5× | 8 (2026-12-12: both `grid_imbalance` flatline paths resolved to nothing, caught by replay) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
 | Data-driven within-feed shape churn → drift false positives; sampling fixed by `_merge_signatures`, cross-day churn by history-derived volatility. A field gone from a whole member is #79, not this | 7 (2026-11-17) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
-| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement — a grep and a `<!-- verify -->` probe ARE guards. Ablate (revert the predicate, delete the entry) and see red. Recurred after promotion | 4 (2026-09-10) | `memory/project_active_decisions.md` |
+| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement — a grep and a `<!-- verify -->` probe ARE guards. Ablate (revert the predicate, delete the entry) and see red. Recurred after promotion (again 2026-12-13: a repair rule ran without its known-good case) | 5 (2026-12-13) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 
 ## Mechanized
@@ -45,22 +45,24 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 **Problem**: collection moved to sadalsuud, but `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml`. #102 says it closes itself; it no longer can, and Augur's gate polled `publish-failure` (being retired, augur#49).
 **Fix**: when a job moves, list what its old home opened, closed or deployed (issues, Pages, webhooks), and what reads each, before switching.
 
-### Matching an upstream column by substring takes whichever comes first (2026-12-12, #103, #104)
-**Problem**: NL `generation_mix` was ENTSO-E's Consumption series, and 3 configured types were never published.
-**Root cause**: `entsoe_generation.py` took the first column containing the type name; NL's A75 lists Consumption beside Aggregated in a varying order, and 3 names never occur.
-**Fix**: select by exact label (`_actual_generation_column`); #104 for the never-matched types. Never select an upstream column by first substring match.
-
 ### A root cause asserted from one measurement was wrong twice (2026-12-12)
 **Problem**: "upstream placeholders", then "Aggregated absent at collection time", were each written up as fact before a rival was ruled out.
 **Root cause**: one query per explanation; the evidence fitted several mechanisms. Repeated queries showed the column order varying.
 **Fix**: a mechanism is established only by the measurement that separates it from the alternatives; until then write it as a hypothesis.
 
-### The local venv drifted from requirements.lock (2026-12-12)
-**Problem**: the first local reproduction ran entsoe-py 0.8.0; production runs 1.0.0 (lock).
-**Root cause**: the venv is installed from `requirements.txt` (`>=` pins), production from `requirements.lock`.
-**Fix**: synced 2026-12-12 with `uv pip install --python venv/bin/python -r requirements.lock`; reproduce production behaviour on the lock.
+### A repair heuristic wrote to the archive before its scope was checked (2026-12-13)
+**Problem**: a per-cell "nearer Consumption" rule rewrote 239 files, including genuine onshore-wind readings ENTSO-E had revised since; stopped and reverted before commit. A reviewer (codex) had named the edge; it got a reworded comment, not a measurement.
+**Root cause**: the bug was per series (one wrong column per query) and the rule judged per cell; no dry-run scope check before writing.
+**Fix**: before a repair writes, dry-run and check the touched set against the suspect set, and sample the changes by field. A reviewer's counterexample gets a run on real data, not a comment.
 
-### The edit hook times out on files with no mapped test, and reports it as a failure (2026-12-12)
-**Problem**: four edits (`collectors/entsoe_generation.py`, `scripts/repair_genmix_nl.py`) were blocked with "tests failed"; no test had failed.
-**Root cause**: an unmapped file falls back to the whole unit suite, which hit the hook's 90 s limit each time (the hook's own message); the hook docstring's ~10 s is stale.
-**Fix**: none yet. Map these files in `.claude/hooks/verify_edit.py`, or report a timeout as a timeout. Until then, run the mapped test file yourself.
+### Dropping a config entry changed a published metadata dict (2026-12-13)
+**Problem**: removing two dead types from the genmix config would have dropped `metadata.type_names` keys, a shape change that blocks the publish.
+**Fix**: before changing config that feeds metadata, run `compute_shape_signature` on a real file with the change applied (done here; the change was reverted to a comment).
+
+### `pgrep -f` matched its own shell (2026-12-13)
+**Problem**: a `while pgrep -f "codex exec"` wait loop never ended, and a later check printed "STILL RUNNING" for a process that had stopped.
+**Fix**: `ps -eo pid,args | grep "[p]attern"`, or wait on the PID.
+
+### Resumed a live peer session to message it (2026-12-13)
+**Problem**: the Augur session was not in `ListAgents`, so `claude --resume <id> -p` was used to deliver a message; Jeroen: "it is running". Two processes on one transcript; stopped before it answered.
+**Fix**: never resume a session to message it. Not reachable: a GitHub issue in the peer's repo is the route (augur#51 worked; Jeroen's call).
