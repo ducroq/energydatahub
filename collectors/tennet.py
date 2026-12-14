@@ -24,6 +24,7 @@ import logging
 import time
 import uuid
 from datetime import datetime, timedelta
+from collections.abc import Mapping
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -204,6 +205,19 @@ class TennetCollector(BaseCollector):
     # 2026-12-12). The key allows 8 calls a day, shared with every machine
     # using it: one settlement call + 6 four-hour windows = 7 for a day.
     BALANCE_DELTA_CHUNK = timedelta(hours=4)
+    # The 12-13 run: settlement + 2 windows passed within a second, the 3rd
+    # window got a 429 67 ms later, and the last Remaining-Day seen was 6.
+    # Hypothesis (not settled: 8 - 3 = 5, so that 6 may lag): a burst limit,
+    # not the day quota. TenneT's portal says limits are enforced exactly
+    # from Monday 7 December (2026) and publishes no figure. A 429 whose OWN
+    # headers say day quota is left (Remaining-Day > 0, or else a Retry-After
+    # up to BALANCE_BURST_MAX_WAIT_S) gets one retry per run after
+    # max(BALANCE_BURST_RETRY_S, Retry-After); the windows after it are
+    # spaced by that wait. Balance delta then costs at most 6 windows + 1
+    # (7 + 1 on the 25-hour October DST day), on top of settlement's own
+    # base-class retries (kept, ruled 2026-12-12). Any other 429 stops at once.
+    BALANCE_BURST_RETRY_S = 30.0
+    BALANCE_BURST_MAX_WAIT_S = 120.0
     BALANCE_COVERAGE_MIN = 0.95  # share of price intervals that must get a balance value
 
     async def _fetch_balance_delta_chunked(
@@ -212,9 +226,11 @@ class TennetCollector(BaseCollector):
         """Fetch balance delta in BALANCE_DELTA_CHUNK windows, as 15-min means.
 
         Returns (DataFrame or None, chunks_ok, chunks_total). Never raises.
-        Stops at the first failed window: after a 429 or 422 every further
-        call would fail too and only burn the shared daily quota. The
-        failure's status + scrubbed body go to _last_endpoint_errors.
+        Stops at the first failed window: after a 422 or a day-quota 429
+        every further call would fail too and only burn the shared daily
+        quota. The one exception is a burst-limit 429 (_burst_wait): one
+        retry per run, then paced windows. The failure's status, scrubbed
+        body and the 429's own rate-limit headers go to _last_endpoint_errors.
         """
         # Windows in UTC: wall-clock arithmetic makes the October DST day's
         # first window 5h, past the measured 4h limit.
@@ -226,18 +242,40 @@ class TennetCollector(BaseCollector):
             cursor = windows[-1][1]
         loop = asyncio.get_event_loop()
         frames, ok = [], 0
+        retries, pace = 0, 0.0
         for w_start, w_end in windows:
             w_start, w_end = w_start.tz_convert(tz), w_end.tz_convert(tz)
             try:
-                frame = self._to_quarter_hours(await loop.run_in_executor(
-                    None, self.client.query_balance_delta, w_start, w_end,
-                ), w_start, w_end)
+                if pace:
+                    await asyncio.sleep(pace)
+                try:
+                    raw = await loop.run_in_executor(
+                        None, self.client.query_balance_delta, w_start, w_end)
+                except Exception as e:
+                    wait = self._burst_wait(e)
+                    if wait is None or retries:
+                        raise
+                    retries, pace = 1, wait
+                    self.logger.info(
+                        f"TenneT balance_delta window {w_start}: burst-limit 429 "
+                        f"({self._rate_limit_headers(e)}); retrying once in {wait:.0f}s, "
+                        "then spacing the remaining windows")
+                    await asyncio.sleep(wait)
+                    raw = await loop.run_in_executor(
+                        None, self.client.query_balance_delta, w_start, w_end)
+                frame = self._to_quarter_hours(raw, w_start, w_end)
             except Exception as e:
                 detail = describe_http_error(e)
+                own = self._rate_limit_headers(e)
                 self._last_endpoint_errors['balance_delta'] = {
                     **detail, 'window': f"{w_start.isoformat()}/{w_end.isoformat()}",
                     'covered_until': windows[ok - 1][1].tz_convert(tz).isoformat() if ok else None,
-                    'quota_remaining_day': self._quota_remaining}
+                    # From the failed response itself; None if it carried none.
+                    'quota_remaining_day': own.get('X-RateLimit-Remaining-Day'),
+                    # Last value any earlier response reported (may be stale).
+                    'quota_last_seen': self._quota_remaining,
+                    'rate_limit_headers': own,
+                    'burst_retries': retries}
                 self.logger.warning(
                     f"TenneT balance_delta window {w_start}..{w_end} failed "
                     f"(HTTP {detail.get('http_status')}): "
@@ -288,13 +326,57 @@ class TennetCollector(BaseCollector):
             self._quota_remaining = remaining
         return response
 
+    @staticmethod
+    def _rate_limit_headers(exc: BaseException) -> Dict[str, str]:
+        """X-RateLimit-* and Retry-After headers of the exception's OWN response."""
+        headers = getattr(getattr(exc, 'response', None), 'headers', None)
+        if not isinstance(headers, Mapping):
+            return {}
+        out = {}
+        for k, v in headers.items():
+            if str(k).lower().startswith(('x-ratelimit', 'retry-after')):
+                # Canonical casing for the two keys the code reads.
+                key = {'x-ratelimit-remaining-day': 'X-RateLimit-Remaining-Day',
+                       'retry-after': 'Retry-After'}.get(str(k).lower(), str(k))
+                out[key] = str(v)
+        return out
+
+    def _burst_wait(self, exc: BaseException) -> Optional[float]:
+        """Seconds to wait before retrying a burst-limit 429, else None.
+
+        Judged on the 429's own headers only, never on an earlier response's:
+        Remaining-Day > 0 is a burst limit, <= 0 the day quota. Without it, a
+        Retry-After up to BALANCE_BURST_MAX_WAIT_S counts as a burst limit.
+        Neither header: unknown, so no retry.
+        """
+        if describe_http_error(exc).get('http_status') != 429:
+            return None
+        own = self._rate_limit_headers(exc)
+        try:
+            retry_after = float(own['Retry-After'])
+        except (KeyError, ValueError):
+            retry_after = None
+        try:
+            if int(own['X-RateLimit-Remaining-Day']) <= 0:
+                return None
+        except (KeyError, ValueError):
+            if retry_after is None:
+                return None
+        wait = max(self.BALANCE_BURST_RETRY_S, retry_after or 0.0)
+        return wait if wait <= self.BALANCE_BURST_MAX_WAIT_S else None
+
     def _balance_failure_reason(self) -> str:
         err = self._last_endpoint_errors.get('balance_delta')
         if not err:
             return 'empty response'
         status = err.get('http_status')
         if status == 429:
-            return 'rate limited (daily quota exhausted)'
+            try:
+                day_left = int(err.get('quota_remaining_day')) > 0
+            except (TypeError, ValueError):
+                return 'rate limited (which limit unknown)'
+            return ('rate limited (burst limit; day quota not spent)' if day_left
+                    else 'rate limited (daily quota exhausted)')
         if status in _PERMANENT_HTTP_STATUSES:
             return 'endpoint permanent error'
         return f"HTTP {status}" if status else err.get('error_type', 'error')

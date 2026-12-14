@@ -626,6 +626,34 @@ class TestLoadFieldRanges:
         assert len(issues) == 1
 
 
+class TestGridImbalanceFieldRanges:
+    """grid_imbalance carries a price (EUR/MWh) and a power (balance_delta,
+    MW) in the field-first shape {field: {ts: value}}. The blanket price
+    range flagged the 12-13 run's real -547 MW balance_delta."""
+
+    @staticmethod
+    def _data(price=150.0, delta=-546.97):
+        ts = '2026-12-12T07:00:00+01:00'
+        return {'imbalance_price': {ts: price}, 'balance_delta': {ts: delta},
+                'direction': {ts: 'down'}}
+
+    def test_real_balance_delta_passes(self):
+        assert validate_value_ranges(self._data(), 'grid_imbalance', 'grid_imbalance') == []
+
+    def test_dataset_routes_grid_imbalance_per_field(self):
+        from utils.data_quality import DATA_TYPE_RANGE_MAP
+        assert DATA_TYPE_RANGE_MAP["grid_imbalance"] == "grid_imbalance"
+
+    def test_out_of_range_power_flagged(self):
+        (issue,) = validate_value_ranges(self._data(delta=3000.0), 'grid_imbalance', 'g')
+        assert issue.check_name == 'value_range'
+        assert 'balance_delta' in issue.details['examples'][0]
+
+    def test_price_bound_unchanged(self):
+        (issue,) = validate_value_ranges(self._data(price=-600.0), 'grid_imbalance', 'g')
+        assert 'imbalance_price' in issue.details['examples'][0]
+
+
 class TestLoadCrossFieldConsistency:
     """Issue #30: defence-in-depth check on the load triple
     (load_forecast, load_actual, forecast_error). After #28's per-field

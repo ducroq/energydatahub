@@ -737,6 +737,105 @@ class TestTennetBalanceDeltaSplit:
             assert issue['details']['http_status'] == status
             assert (issue['details']['chunks_ok'], issue['details']['chunks_total']) == (1, 6)
 
+    def _429(self, **headers):
+        """A 429 whose own response carries these headers."""
+        exc = Exception("429 Client Error: Too Many Requests for url: ...")
+        exc.response = MagicMock(status_code=429, headers=headers)
+        return exc
+
+    async def _run(self, side_effect, last_seen=None):
+        collector = TennetCollector(api_key="test_api_key")
+        collector._quota_remaining = last_seen
+        collector.client.query_settlement_prices = Mock(
+            return_value=create_sample_settlement_prices_df())
+        collector.client.query_balance_delta = Mock(side_effect=side_effect)
+        start = datetime(2026, 6, 7, 0, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
+        sleeps = []
+        async def fake_sleep(s):
+            sleeps.append(s)
+        with patch('collectors.tennet.asyncio.sleep', fake_sleep):
+            await collector._fetch_raw_data(start, start + timedelta(days=1))
+        partial = [i for i in collector._collector_quality_issues
+                   if i['check_name'] == 'balance_delta_partial']
+        return collector, partial, sleeps
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_balance_delta_burst_429_retries_once_then_paces(self):
+        """A 429 whose own headers say day quota is left (Remaining-Day 6) is
+        a burst limit: the window is retried once, every later window waits
+        the same pause first, and the day completes."""
+        df = create_sample_balance_delta_df()
+        collector, partial, sleeps = await self._run(
+            [df, df, self._429(**{'X-RateLimit-Remaining-Day': '6'}), df, df, df, df])
+        assert collector.client.query_balance_delta.call_count == 7
+        assert partial == []
+        assert sleeps == [30.0] * 4  # the retry, then windows 4-6
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_balance_delta_retry_after_sets_the_wait(self):
+        """No Remaining-Day on the 429, a short Retry-After: burst, and the
+        wait honours Retry-After; a long one is not worth a call."""
+        df = create_sample_balance_delta_df()
+        _, partial, sleeps = await self._run(
+            [df, self._429(**{'Retry-After': '45'}), df, df, df, df, df])
+        assert partial == [] and sleeps[0] == 45
+        collector, partial, sleeps = await self._run(
+            [df, self._429(**{'Retry-After': '3600'}), df])
+        assert collector.client.query_balance_delta.call_count == 2 and sleeps == []
+        assert partial[0]['details']['rate_limit_headers'] == {'Retry-After': '3600'}
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_balance_delta_429_without_day_quota_does_not_retry(self):
+        """Day quota spent per the 429 itself, or no rate-limit headers on it:
+        stop at once. A quota left over from an EARLIER response ('5') must
+        not count, since a retry would only burn a call."""
+        df = create_sample_balance_delta_df()
+        for err, reason in (
+            (self._429(**{'X-RateLimit-Remaining-Day': '0'}), 'rate limited (daily quota exhausted)'),
+            (self._429(), 'rate limited (which limit unknown)'),
+        ):
+            collector, (issue,), sleeps = await self._run([df, err, df], last_seen='5')
+            assert collector.client.query_balance_delta.call_count == 2
+            assert sleeps == []
+            assert issue['details']['reason'] == reason
+            assert issue['details']['quota_last_seen'] == '5'
+            assert issue['details']['burst_retries'] == 0
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_balance_delta_burst_read_from_real_requests_error(self):
+        """tenneteu raises requests' own HTTPError (raise_for_status); its
+        headers are case-insensitive and may arrive lowercase."""
+        import requests
+        resp = requests.Response()
+        resp.status_code = 429
+        resp.headers['x-ratelimit-remaining-day'] = '6'
+        resp.headers['x-ratelimit-limit-second'] = '3'
+        err = requests.exceptions.HTTPError('429 Client Error', response=resp)
+        df = create_sample_balance_delta_df()
+        collector, partial, _ = await self._run([df, err, df, df, df, df, df])
+        assert collector.client.query_balance_delta.call_count == 7 and partial == []
+        assert collector._rate_limit_headers(err) == {
+            'X-RateLimit-Remaining-Day': '6', 'x-ratelimit-limit-second': '3'}
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_balance_delta_only_one_burst_retry_per_run(self):
+        """A second burst 429, on the retry or a later window, stops: at most
+        6 windows + 1 retry for balance delta on a 24-hour day."""
+        df = create_sample_balance_delta_df()
+        burst = lambda: self._429(**{'X-RateLimit-Remaining-Day': '6'})
+        collector, (issue,), _ = await self._run([df, burst(), burst(), df])
+        assert collector.client.query_balance_delta.call_count == 3
+        assert issue['details']['reason'] == 'rate limited (burst limit; day quota not spent)'
+        assert issue['details']['burst_retries'] == 1
+        assert issue['details']['rate_limit_headers'] == {'X-RateLimit-Remaining-Day': '6'}
+        collector, (issue,), _ = await self._run([df, burst(), df, burst(), df])
+        assert collector.client.query_balance_delta.call_count == 4
+
     @pytest.mark.unit
     @pytest.mark.asyncio
     async def test_settlement_prices_permanent_still_bails_out(self):
