@@ -649,8 +649,14 @@ class TestGridImbalanceFieldRanges:
         assert issue.check_name == 'value_range'
         assert 'balance_delta' in issue.details['examples'][0]
 
-    def test_price_bound_unchanged(self):
-        (issue,) = validate_value_ranges(self._data(price=-600.0), 'grid_imbalance', 'g')
+    def test_real_price_spikes_pass(self):
+        """+-15000 EUR/MWh (Jeroen, 2026-12-14): the observed -3895 and +15000
+        are real market spikes, not defects."""
+        for price in (-3895.0, 15000.0):
+            assert validate_value_ranges(self._data(price=price), 'grid_imbalance', 'g') == []
+
+    def test_price_beyond_cap_flagged(self):
+        (issue,) = validate_value_ranges(self._data(price=-16000.0), 'grid_imbalance', 'g')
         assert 'imbalance_price' in issue.details['examples'][0]
 
 
