@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-13T19:30:08.748056+01:00",
+  "cached_at": "2026-12-14T19:30:08.161452+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -15,29 +15,68 @@
       "source": "alpha_vantage",
       "description": "EU Carbon Allowance (EUA) proxy",
       "units": "USD/share (correlates to EUR/tonne EUA)",
-      "name": "KraneShares European Carbon Allowance ETF"
+      "name": "KraneShares European Carbon Allowance ETF",
+      "price_lag1": 22.82,
+      "price_lag2": 22.82,
+      "price_lag7": 22.87,
+      "mean_7d": 22.83,
+      "volatility_7d": 0.02,
+      "trend_7d": "down",
+      "mean_30d": 23.45,
+      "history": {
+        "2026-03-20": 22.82,
+        "2026-03-19": 22.82,
+        "2026-03-18": 22.82,
+        "2026-03-17": 22.82,
+        "2026-03-16": 22.82,
+        "2026-03-13": 22.82,
+        "2026-03-12": 22.87,
+        "2026-03-11": 22.87,
+        "2026-03-10": 22.82,
+        "2026-03-09": 22.8,
+        "2026-03-06": 22.82,
+        "2026-03-05": 22.88,
+        "2026-03-04": 22.86,
+        "2026-03-03": 22.86,
+        "2026-03-02": 22.93,
+        "2026-02-27": 22.75,
+        "2026-02-26": 23.16,
+        "2026-02-25": 23.68,
+        "2026-02-24": 23.11,
+        "2026-02-23": 23.31,
+        "2026-02-20": 23.92,
+        "2026-02-19": 23.16,
+        "2026-02-18": 23.42,
+        "2026-02-17": 22.81,
+        "2026-02-13": 23.13,
+        "2026-02-12": 23.82,
+        "2026-02-11": 25.97,
+        "2026-02-10": 25.8,
+        "2026-02-09": 26.8,
+        "2026-02-06": 25.92
+      }
     },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 74.67,
-      "date": "2026-12-11",
-      "open": 76.14,
-      "high": 76.14,
-      "low": 73.57,
-      "volume": 198,
-      "prev_close": 78.14,
-      "change_pct": -4.45,
+      "price": 69.93,
+      "date": "2026-12-14",
+      "open": 71.76,
+      "high": 71.76,
+      "low": 69.93,
+      "volume": 65,
+      "prev_close": 74.67,
+      "change_pct": -6.35,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
       "name": "Dutch TTF Natural Gas Futures",
       "note": "Primary European natural gas price benchmark, traded on ICE",
       "currency": "EUR",
-      "price_lag1": 78.14,
-      "price_lag2": 75.95,
-      "price_lag7": 87.53,
-      "mean_7d": 77.77,
-      "volatility_7d": 2.56,
+      "price_lag1": 74.67,
+      "price_lag2": 78.14,
+      "price_lag7": 81.45,
+      "mean_7d": 76.12,
+      "volatility_7d": 3.27,
       "trend_7d": "down",
       "history": {
         "2026-11-09": 82.5,
@@ -63,7 +102,8 @@
         "2026-12-08": 79.44,
         "2026-12-09": 75.95,
         "2026-12-10": 78.14,
-        "2026-12-11": 74.67
+        "2026-12-11": 74.67,
+        "2026-12-14": 69.93
       }
     },
     "gas": {
@@ -84,5 +124,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "00e21ad5256efa337c76a184be64ebe5052fb2234caec7ec252367fe3df5d05b"
+  "signature": "d26b0ba5296003e1755a4aa3ef4733a3c0e28f0c07b5d594581f90c1db4de85d"
 }

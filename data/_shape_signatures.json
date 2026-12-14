@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-13T18:33:14+00:00",
+  "computed_at": "2026-12-14T18:33:26+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -995,7 +995,7 @@
       "sources": null
     },
     "grid_imbalance.json": {
-      "shape_hash": "a600058feab376b9ad7bb9505148b93a",
+      "shape_hash": "fc42b079d7f659cae7ea210a249b84e1",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -1023,31 +1023,6 @@
               "balance_delta_status": "str",
               "collection_timestamp": "str",
               "collector": "str",
-              "collector_quality_issues": {
-                "_kind": "list",
-                "value_shape": {
-                  "_kind": "dict",
-                  "keys": {
-                    "check_name": "str",
-                    "details": {
-                      "_kind": "dict",
-                      "keys": {
-                        "chunks_ok": "int",
-                        "chunks_total": "int",
-                        "covered_until": "str",
-                        "error_type": "str",
-                        "http_status": "int",
-                        "quota_remaining_day": "str",
-                        "reason": "str",
-                        "response_excerpt": "str",
-                        "window": "str"
-                      }
-                    },
-                    "message": "str",
-                    "severity": "str"
-                  }
-                }
-              },
               "country": "str",
               "country_code": "str",
               "data_fields": {
@@ -2436,7 +2411,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "e5231b062e10a6aba4721e9f781c4133",
+      "shape_hash": "5cb5451783cc5c3e79ea91bc882a081a",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2451,14 +2426,25 @@
                   "date": "str",
                   "description": "str",
                   "high": "float",
+                  "history": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
                   "low": "float",
+                  "mean_30d": "float",
+                  "mean_7d": "float",
                   "name": "str",
                   "open": "float",
                   "prev_close": "float",
                   "price": "float",
+                  "price_lag1": "float",
+                  "price_lag2": "float",
+                  "price_lag7": "float",
                   "source": "str",
                   "ticker": "str",
+                  "trend_7d": "str",
                   "units": "str",
+                  "volatility_7d": "float",
                   "volume": "int"
                 }
               },
@@ -2626,7 +2612,7 @@
       "sources": null
     },
     "gas_storage.json": {
-      "shape_hash": "cf3ac47c345e440cd864fff9351b8b73",
+      "shape_hash": "79a9956a3fbb6a93028afb1d29a7ca52",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2649,6 +2635,25 @@
             "keys": {
               "api_documentation": "str",
               "collector": "str",
+              "collector_quality_issues": {
+                "_kind": "list",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "check_name": "str",
+                    "details": {
+                      "_kind": "dict",
+                      "keys": {
+                        "error_type": "str",
+                        "http_status": "null",
+                        "scope": "str"
+                      }
+                    },
+                    "message": "str",
+                    "severity": "str"
+                  }
+                }
+              },
               "country_code": "str",
               "data_frequency": "str",
               "data_type": "str",

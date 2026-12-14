@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-13",
-  "timestamp": "2026-12-13T18:33:14.384785+00:00",
-  "overall_status": "warning",
-  "total_issues": 3,
+  "slot_date": "2026-12-14",
+  "timestamp": "2026-12-14T18:33:26.600235+00:00",
+  "overall_status": "error",
+  "total_issues": 2,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -101,51 +101,11 @@
       "dataset_name": "grid_imbalance",
       "data_type": "grid_imbalance",
       "source": "TenneT TSO (tennet.eu API)",
-      "status": "warning",
+      "status": "info",
       "data_points": 288,
-      "checks_passed": 4,
-      "checks_failed": 3,
-      "issues": [
-        {
-          "check_name": "value_range",
-          "severity": "warning",
-          "message": "2 values outside range [-500.0, 10000.0] EUR/MWh",
-          "details": {
-            "count": 2,
-            "examples": [
-              "balance_delta/2026-12-12T07:00:00+01:00: -546.9746666666666",
-              "balance_delta/2026-12-12T07:30:00+01:00: -515.4426666666667"
-            ]
-          }
-        },
-        {
-          "check_name": "flatline:balance_delta",
-          "severity": "warning",
-          "message": "balance_delta mostly zero or frozen: 67% zero, longest constant run 64 of 96 points",
-          "details": {
-            "series": "balance_delta",
-            "points": 96,
-            "zero_share": 0.67,
-            "longest_constant_run": 64
-          }
-        },
-        {
-          "check_name": "balance_delta_partial",
-          "severity": "warning",
-          "message": "TenneT balance_delta: 2 of 6 request windows arrived; the rest of the day defaulted to 0.0 / direction='unknown'. Treat those as MISSING.",
-          "details": {
-            "chunks_ok": 2,
-            "chunks_total": 6,
-            "reason": "rate limited (daily quota exhausted)",
-            "error_type": "HTTPError",
-            "http_status": 429,
-            "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
-            "window": "2026-12-12T08:00:00+01:00/2026-12-12T12:00:00+01:00",
-            "covered_until": "2026-12-12T08:00:00+01:00",
-            "quota_remaining_day": "6"
-          }
-        }
-      ]
+      "checks_passed": 6,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "wind_forecast",
@@ -251,11 +211,22 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "info",
-      "data_points": 26,
-      "checks_passed": 4,
-      "checks_failed": 0,
-      "issues": []
+      "status": "error",
+      "data_points": 56,
+      "checks_passed": 3,
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "staleness",
+          "severity": "error",
+          "message": "Newest data is 6474.6h old (threshold: 96h)",
+          "details": {
+            "newest_timestamp": "2026-03-20T00:00:00+00:00",
+            "age_hours": 6474.6,
+            "threshold_hours": 96
+          }
+        }
+      ]
     },
     {
       "dataset_name": "market_history",
@@ -271,11 +242,22 @@
       "dataset_name": "gas_storage",
       "data_type": "gas_storage",
       "source": "GIE AGSI+",
-      "status": "info",
-      "data_points": 8,
+      "status": "warning",
+      "data_points": 7,
       "checks_passed": 5,
-      "checks_failed": 0,
-      "issues": []
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "partial_fetch_failed",
+          "severity": "warning",
+          "message": "GieStorageCollector: storage for 2026-12-06 failed (NoMatchingDataError); published without it",
+          "details": {
+            "scope": "storage for 2026-12-06",
+            "error_type": "NoMatchingDataError",
+            "http_status": null
+          }
+        }
+      ]
     },
     {
       "dataset_name": "gas_flows",
