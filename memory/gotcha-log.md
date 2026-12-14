@@ -45,8 +45,8 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 **Problem**: collection moved to sadalsuud, but `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml`. #102 says it closes itself; it no longer can, and Augur's gate polled `publish-failure` (being retired, augur#49).
 **Fix**: when a job moves, list what its old home opened, closed or deployed (issues, Pages, webhooks), and what reads each, before switching.
 
-### A root cause asserted from one measurement was wrong twice (2026-12-12)
-**Problem**: "upstream placeholders", then "Aggregated absent at collection time", were each written up as fact before a rival was ruled out.
+### A root cause asserted from one measurement was wrong twice (2026-12-12) [x2]
+**Problem**: "upstream placeholders", then "Aggregated absent at collection time", were each written up as fact before a rival was ruled out. Again 2026-12-14: "burst limit, not day quota" went into code, memory and H15 from one header reading that did not add up (8 - 3 != 6); review caught it, now H17.
 **Root cause**: one query per explanation; the evidence fitted several mechanisms. Repeated queries showed the column order varying.
 **Fix**: a mechanism is established only by the measurement that separates it from the alternatives; until then write it as a hypothesis.
 
