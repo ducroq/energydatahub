@@ -345,6 +345,19 @@ LOAD_FIELD_RANGES = {
     'forecast_error': (-20000.0,  25000.0),
 }
 
+# Per-field ranges for TenneT grid_imbalance. Its blanket 'energy_price'
+# route held balance_delta, a power in MW (IGCC in - out), to EUR/MWh
+# bounds: 69 of the 208 history files with real balance_delta (2025-11-17
+# to 2026-05-07) went below -500, and the first real values after the
+# synthesised months (2026-12-13, -547 MW) raised a false value_range.
+# Over the 399 history files: balance_delta observed [-937, 1186] MW, bound
+# [-2500, 2500] (about 2x). imbalance_price keeps the price bound it had;
+# its history reaches [-3895, 15000], so loosening it is a separate call.
+GRID_IMBALANCE_FIELD_RANGES = {
+    'imbalance_price': (-500.0, 10000.0),
+    'balance_delta':   (-2500.0, 2500.0),
+}
+
 # data_type → per-field range registry. When a data_type is registered here,
 # `validate_value_ranges` walks each nested-dict sub-key against its own
 # range instead of applying a single blanket range. Same pattern weather
@@ -356,6 +369,7 @@ FIELD_RANGES_BY_TYPE = {
     'hydro_reservoir': HYDRO_RESERVOIR_FIELD_RANGES,
     'solar': SOLAR_FIELD_RANGES,
     'load': LOAD_FIELD_RANGES,
+    'grid_imbalance': GRID_IMBALANCE_FIELD_RANGES,
 }
 
 # Expected minimum data points per dataset/source for a standard daily collection.
@@ -776,7 +790,17 @@ def validate_value_ranges(
                             f"{timestamp}/{sub_key}: {sub_value}"
                         )
         elif isinstance(value, (int, float)) and value is not None:
-            if range_spec and (value < range_spec['min'] or value > range_spec['max']):
+            if field_ranges is not None:
+                # Field-first shape ({field: {ts: value}}, grid_imbalance):
+                # the flattened key is "field/ts".
+                field = str(timestamp).split('/', 1)[0]
+                if _check_field_range(field, value, field_ranges):
+                    out_of_range_count += 1
+                    if len(out_of_range_examples) < 5:
+                        lo, hi = field_ranges[field]
+                        out_of_range_examples.append(
+                            f"{timestamp}={value} (range {lo}-{hi})")
+            elif range_spec and (value < range_spec['min'] or value > range_spec['max']):
                 out_of_range_count += 1
                 if len(out_of_range_examples) < 5:
                     out_of_range_examples.append(f"{timestamp}: {value}")
@@ -1215,7 +1239,7 @@ DATA_TYPE_RANGE_MAP = {
     'weather': 'weather',                # routed via FIELD_RANGES_BY_TYPE
     'load': 'load',                      # routed via FIELD_RANGES_BY_TYPE (#28)
     'generation': 'generation_mw',
-    'grid_imbalance': 'energy_price',    # Imbalance prices in EUR/MWh
+    'grid_imbalance': 'grid_imbalance',  # routed via FIELD_RANGES_BY_TYPE (price + MW)
     'cross_border_flows': 'flow_mw',
     'gas_storage': 'gas_storage',        # routed via FIELD_RANGES_BY_TYPE
     'hydro_reservoir': 'hydro_reservoir',  # routed via FIELD_RANGES_BY_TYPE
