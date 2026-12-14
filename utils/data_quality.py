@@ -351,10 +351,13 @@ LOAD_FIELD_RANGES = {
 # to 2026-05-07) went below -500, and the first real values after the
 # synthesised months (2026-12-13, -547 MW) raised a false value_range.
 # Over the 399 history files: balance_delta observed [-937, 1186] MW, bound
-# [-2500, 2500] (about 2x). imbalance_price keeps the price bound it had;
-# its history reaches [-3895, 15000], so loosening it is a separate call.
+# [-2500, 2500] (about 2x). imbalance_price: 15 of the 399 files broke the
+# old [-500, 10000] on real spikes (observed [-3895, 15000]; +15000 looks
+# like a cap), so it widens to +-15000 (Jeroen, 2026-12-14). A x1000 unit
+# error or a corrupt value is still caught; a x10 or x100 error, or a sign
+# flip, now passes (accepted).
 GRID_IMBALANCE_FIELD_RANGES = {
-    'imbalance_price': (-500.0, 10000.0),
+    'imbalance_price': (-15000.0, 15000.0),
     'balance_delta':   (-2500.0, 2500.0),
 }
 
