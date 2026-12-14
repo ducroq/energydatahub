@@ -1,17 +1,12 @@
 {
-  "grid_imbalance:balance_delta_partial": {
+  "gas_storage:partial_fetch_failed": {
     "runs": 1,
-    "first_seen": "2026-12-13",
-    "last_seen": "2026-12-13"
+    "first_seen": "2026-12-14",
+    "last_seen": "2026-12-14"
   },
-  "grid_imbalance:flatline:balance_delta": {
-    "runs": 2,
-    "first_seen": "2026-12-12",
-    "last_seen": "2026-12-13"
-  },
-  "grid_imbalance:value_range": {
+  "market_proxies:staleness": {
     "runs": 1,
-    "first_seen": "2026-12-13",
-    "last_seen": "2026-12-13"
+    "first_seen": "2026-12-14",
+    "last_seen": "2026-12-14"
   }
 }
