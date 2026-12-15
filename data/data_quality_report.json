@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-14",
-  "timestamp": "2026-12-14T18:33:26.600235+00:00",
-  "overall_status": "error",
-  "total_issues": 2,
+  "slot_date": "2026-12-15",
+  "timestamp": "2026-12-15T18:33:21.685629+00:00",
+  "overall_status": "info",
+  "total_issues": 0,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -192,7 +192,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 22,
+      "data_points": 20,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -211,22 +211,11 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "error",
-      "data_points": 56,
-      "checks_passed": 3,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "staleness",
-          "severity": "error",
-          "message": "Newest data is 6474.6h old (threshold: 96h)",
-          "details": {
-            "newest_timestamp": "2026-03-20T00:00:00+00:00",
-            "age_hours": 6474.6,
-            "threshold_hours": 96
-          }
-        }
-      ]
+      "status": "info",
+      "data_points": 27,
+      "checks_passed": 4,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "market_history",
@@ -242,22 +231,11 @@
       "dataset_name": "gas_storage",
       "data_type": "gas_storage",
       "source": "GIE AGSI+",
-      "status": "warning",
-      "data_points": 7,
+      "status": "info",
+      "data_points": 8,
       "checks_passed": 5,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "partial_fetch_failed",
-          "severity": "warning",
-          "message": "GieStorageCollector: storage for 2026-12-06 failed (NoMatchingDataError); published without it",
-          "details": {
-            "scope": "storage for 2026-12-06",
-            "error_type": "NoMatchingDataError",
-            "http_status": null
-          }
-        }
-      ]
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "gas_flows",
