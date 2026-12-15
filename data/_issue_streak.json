@@ -1,12 +1,1 @@
-{
-  "gas_storage:partial_fetch_failed": {
-    "runs": 1,
-    "first_seen": "2026-12-14",
-    "last_seen": "2026-12-14"
-  },
-  "market_proxies:staleness": {
-    "runs": 1,
-    "first_seen": "2026-12-14",
-    "last_seen": "2026-12-14"
-  }
-}
+{}
