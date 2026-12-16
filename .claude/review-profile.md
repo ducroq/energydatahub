@@ -145,3 +145,10 @@ None.
 ## Project procedure kept with the profile
 
 None.
+
+## Outside reader
+
+For a reader outside Claude, run `outside-run review --repo energydatahub --tier LOW|MEDIUM|HIGH --diff A..B`. It picks the
+engine for the tier, holds back what may not be sent, and lists what a fresh Claude reader still has to do (exit 7). The rules
+and the engine table are in infra's `ai-tooling/stack.md` §5, "Who reviews a change". A direct `codex`, `vibe` or `copilot`
+call is refused by a hook. (Added from the infra session with the engineer's ok, 2026-12-16.)
