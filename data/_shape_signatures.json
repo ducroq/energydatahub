@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-15T18:33:21+00:00",
+  "computed_at": "2026-12-16T18:32:16+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -2326,7 +2326,7 @@
       "sources": null
     },
     "calendar_features.json": {
-      "shape_hash": "0ed9b8506dc94c2ab28494f16a233862",
+      "shape_hash": "c3982c9f7dea1de43e6748a8e76c9632",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2340,11 +2340,11 @@
                 "day_of_year": "int",
                 "dst_utc_offset_hours": "int",
                 "holiday_count": "int",
-                "holiday_impact": "int",
-                "holiday_name_be": "null",
-                "holiday_name_de": "null",
-                "holiday_name_fr": "null",
-                "holiday_name_nl": "null",
+                "holiday_impact": "float",
+                "holiday_name_be": "str",
+                "holiday_name_de": "str",
+                "holiday_name_fr": "str",
+                "holiday_name_nl": "str",
                 "hour": "int",
                 "is_bridge_day": "bool",
                 "is_dst": "bool",
