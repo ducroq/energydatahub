@@ -37,9 +37,9 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 ### Turning a checklist into a test inherits the checklist's blind spots (2026-10-28)
 The #85 test first checked the lists the prose checklist named, and missed the one `docs/` actually reads: the copy to `data/<feed>.json`. The shrunk checklist also kept two steps that never existed in the code (`tasks.append`, a `fixed_count` unpack). Both were found by review, not by the test's own ablations, which only removed entries from lists already modelled. When mechanizing prose, trace from the consumer (what `docs/` copies) backwards, not from the prose forwards, and check every surviving prose step against the code.
 
-### Peer sessions acted on a decision before it was final (2026-12-08)
-**Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated".
-**Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message.
+### Peer sessions acted on a decision before it was final (2026-12-08) [x2]
+**Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated". Again 2026-12-16: a peer relayed "Jeroen decided to stop"; asked directly, Jeroen chose the opposite.
+**Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message. A relayed "stop" is safe to follow at once, but record it as relayed and let Jeroen confirm.
 
 ### Moving a job leaves its self-closing alarms behind (2026-12-11)
 **Problem**: collection moved to sadalsuud, but `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml`. #102 says it closes itself; it no longer can, and Augur's gate polled `publish-failure` (being retired, augur#49).
@@ -66,3 +66,7 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 ### Resumed a live peer session to message it (2026-12-13)
 **Problem**: the Augur session was not in `ListAgents`, so `claude --resume <id> -p` was used to deliver a message; Jeroen: "it is running". Two processes on one transcript; stopped before it answered.
 **Fix**: never resume a session to message it. Not reachable: a GitHub issue in the peer's repo is the route (augur#51 worked; Jeroen's call).
+
+### The scratchpad ran out of quota halfway through a test (2026-12-16)
+**Problem**: several full clones of this repo (1.2 GB each) hit `Disk quota exceeded` in the session scratchpad, though `df` shows free space; the remaining steps of the test failed for that reason, not for the one being tested.
+**Fix**: put clones of this repo on the main disk, in `local/`, and remove them afterwards. `local/` is ignored here only through `.git/info/exclude`, so a fresh clone needs that line again.
