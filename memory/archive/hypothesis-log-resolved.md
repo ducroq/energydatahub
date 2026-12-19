@@ -168,3 +168,9 @@ Nothing else here needs revisiting. If a future audit surfaces repo size again w
 **Standing conclusion**: the position does not hold. Every failure since 08-14 had a distinct, findable cause; the defect is that each all-or-nothing gate's only lever is withholding all 20 feeds. Remedy chosen 2026-09-04: detect, don't relent (#50 alerting, #53 span check). **Do not rebuild a relent** (measured and declined: `memory/archive/project_session_2026_09_04.md`).
 **Last run**: 2026-12-10. 29 collecting runs (11-10 → 12-10): 2 failures (7%), both with known causes: `44197847187` (#79, shipped 12-08) and `44829093119` (Open-Meteo quota, H10). Every run since 11-20 published.
 **Review by**: 2027-01-10, same Method.
+
+### H17 — [RESOLVED 2026-12-19, position holds] TenneT's 12-13 429 was a burst limit, not the day quota (2026-12-14)
+**Position**: 4 calls in 1.3 s; the 4th got a 429 67 ms after the 3rd, with 6 left per the last `X-RateLimit-Remaining-Day` seen. **Counter**: 8 - 3 = 5, so that 6 lags or the quota is not 8; the 429 may be the day quota after all, and the 12-14 retry would only add calls.
+**Method**: read `balance_delta_partial.details.rate_limit_headers` (the 429's own headers) and `burst_retries` in the next runs' quality reports; a `complete` status after a burst retry settles it for burst.
+**Evidence 2026-12-19**: holds. 12-16, 12-17, 12-18 and 12-19: one 429 right after a fast call, the same window accepted ~30 s later, the day complete. Also measured from the 12-18/19 retries: the quota is 8 a day for balance-delta ALONE (settlement kept returning 200 after it was spent); a refused burst call counts (6 + 1 + 1 = 8 on both days); it resets at 00:00 UTC (spent at 23:30Z, full at 00:30Z; the 429's `Retry-After` points there too).
+**Review by**: 2026-12-21.
