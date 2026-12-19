@@ -13,5 +13,9 @@ slot="${slot:-none}"; points="${points:-0}"
 if [[ ! "$slot" < "$WANT" && "$slot" != none && "$points" -ge 184 ]]; then
     echo "OK: slot $slot, entsoe $points points"; exit 0
 fi
-printf 'The newest EDH publish is slot %s (entsoe %s points); expected %s with at least 184.\n\nIs sadalsuud up?  ssh sadalsuud "cat ~/.local/state/edh-collector/last_status; systemctl list-timers edh-collect.timer"\n' \
-    "$slot" "$points" "$WANT" | python3 "$NOTIFY" "[EDH] no complete publish for $WANT" --secrets "$SECRETS" | tee /dev/stderr | grep -q '^SENT:'
+# Not `tee /dev/stderr`: under systemd stderr is a socket, which cannot be opened by
+# path, so a SENT mail counted as a failure and went out again every 15 minutes.
+sent="$(printf 'The newest EDH publish is slot %s (entsoe %s points); expected %s with at least 184.\n\nIs sadalsuud up?  ssh sadalsuud "cat ~/.local/state/edh-collector/last_status; systemctl list-timers edh-collect.timer"\n' \
+    "$slot" "$points" "$WANT" | python3 "$NOTIFY" "[EDH] no complete publish for $WANT" --secrets "$SECRETS")" || { echo "$sent"; exit 1; }
+echo "$sent"
+grep -q '^SENT:' <<< "$sent"
