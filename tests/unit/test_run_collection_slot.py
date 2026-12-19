@@ -254,3 +254,9 @@ def test_failed_fetch_does_not_cost_a_sound_clone(box):
     git('remote', 'set-url', 'origin', '/nonexistent', cwd=box.clone)
     (box.clone / '.git' / 'keep').touch()
     assert box.run().returncode == 1 and (box.clone / '.git' / 'keep').exists()
+
+
+def test_the_collector_gets_a_tennet_cache_that_survives_the_clone_reset(box):
+    seen = box.tmp / 'seen'
+    assert box.run(STUB_DURING=f'printf %s "$EDH_TENNET_CACHE" > {seen}').returncode == 0
+    assert seen.read_text() == str(box.state / 'tennet_day.json')
