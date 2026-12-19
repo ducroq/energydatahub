@@ -20,7 +20,10 @@ API Registration: https://www.tennet.eu/registration-api-token
 
 import asyncio
 import copy
+import json
 import logging
+import math
+import os
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -699,6 +702,76 @@ class TennetCollector(BaseCollector):
 
         return dataset
 
+    # One complete day, kept between runs in the file this variable names
+    # (set by scripts/run_collection.sh; unset = off). A held slot is collected
+    # again every hour, and each try needs 6-7 of the 8 daily balance-delta calls: on
+    # 2026-12-19 that published zeros after two runs had fetched the full day.
+    DAY_CACHE_ENV = 'EDH_TENNET_CACHE'
+
+    @staticmethod
+    def _window_key(start_time: datetime, end_time: datetime) -> str:
+        return f"{start_time.isoformat()}/{end_time.isoformat()}"
+
+    @staticmethod
+    def _is_full_day(data: Any, start_time: datetime, end_time: datetime) -> bool:
+        """Every 15-min interval has a price and a real balance value."""
+        if not isinstance(data, dict):
+            return False
+        # Via UTC: same-zone subtraction is wall-clock, an hour off on DST days.
+        expected = pd.date_range(
+            pd.Timestamp(start_time).tz_convert('UTC'),
+            pd.Timestamp(end_time).tz_convert('UTC'),
+            freq='15min', inclusive='left').tz_convert('Europe/Amsterdam')
+        return set(data) == {ts.isoformat() for ts in expected} and all(
+            isinstance(v, dict)
+            and all(type(v.get(k)) in (int, float) and math.isfinite(v[k])
+                    for k in ('imbalance_price', 'balance_delta'))
+            and v.get('direction') in ('long', 'short', 'balanced')
+            for v in data.values())
+
+    def _load_complete_day(
+        self, start_time: datetime, end_time: datetime
+    ) -> Optional[Dict[str, Any]]:
+        """The saved day for exactly this window, else None. Never raises."""
+        path = os.environ.get(self.DAY_CACHE_ENV)
+        if not path or not os.path.exists(path):
+            return None
+        try:
+            with open(path) as fh:
+                saved = json.load(fh)
+            if saved['window'] != self._window_key(start_time, end_time):
+                return None
+            datetime.fromisoformat(saved['collected_at'])
+            if self._is_full_day(saved['data'], start_time, end_time):
+                return saved
+            self.logger.warning("Saved TenneT day is incomplete; fetching again")
+        except Exception as e:
+            self.logger.warning(
+                f"Saved TenneT day is unreadable ({type(e).__name__}); fetching again")
+        return None
+
+    def _save_complete_day(
+        self, data: Dict[str, Dict[str, Any]], start_time: datetime,
+        end_time: datetime, collected_at: str
+    ) -> None:
+        """Save a complete day only, so a partial one is always retried. Never raises."""
+        path = os.environ.get(self.DAY_CACHE_ENV)
+        if not path or self._last_balance_delta_status != 'complete' \
+                or self._collector_quality_issues:
+            return
+        try:
+            if not self._is_full_day(data, start_time, end_time):
+                self.logger.warning(
+                    "TenneT day has gaps, so it is not kept; a retry will fetch it again")
+                return
+            tmp = f"{path}.tmp"
+            with open(tmp, 'w') as fh:
+                json.dump({'window': self._window_key(start_time, end_time),
+                           'collected_at': collected_at, 'data': data}, fh)
+            os.replace(tmp, path)
+        except Exception as e:
+            self.logger.warning(f"Could not save the TenneT day: {type(e).__name__}")
+
     async def collect(
         self, start_time: datetime, end_time: datetime, **kwargs
     ) -> Optional[EnhancedDataSet]:
@@ -750,24 +823,39 @@ class TennetCollector(BaseCollector):
         )
 
         try:
-            # Step 1: Fetch raw data with retry
-            self.logger.debug(f"[{collection_id}] Fetching raw data...")
-            raw_data = await self._retry_with_backoff(
-                self._fetch_raw_data, start_time, end_time, **kwargs
-            )
-            metrics.attempt_count = self.retry_config.max_attempts
+            saved = self._load_complete_day(start_time, end_time)
+            if saved:
+                normalized_data = saved['data']
+                self._last_balance_delta_status = 'complete'
+                self.logger.info(
+                    f"[{collection_id}] Reusing the complete TenneT day collected at "
+                    f"{saved['collected_at']}; no API calls"
+                )
+            else:
+                # Step 1: Fetch raw data with retry
+                self.logger.debug(f"[{collection_id}] Fetching raw data...")
+                raw_data = await self._retry_with_backoff(
+                    self._fetch_raw_data, start_time, end_time, **kwargs
+                )
+                metrics.attempt_count = self.retry_config.max_attempts
 
-            # Step 2: Parse response
-            self.logger.debug(f"[{collection_id}] Parsing response...")
-            parsed_data = self._parse_response(raw_data, start_time, end_time)
+                # Step 2: Parse response
+                self.logger.debug(f"[{collection_id}] Parsing response...")
+                parsed_data = self._parse_response(raw_data, start_time, end_time)
 
-            # Step 3: Normalize timestamps
-            self.logger.debug(f"[{collection_id}] Normalizing timestamps...")
-            normalized_data = self._normalize_timestamps(parsed_data)
+                # Step 3: Normalize timestamps
+                self.logger.debug(f"[{collection_id}] Normalizing timestamps...")
+                normalized_data = self._normalize_timestamps(parsed_data)
 
             # Step 4: Create EnhancedDataSet with complex structure
             self.logger.debug(f"[{collection_id}] Creating dataset...")
             dataset = self._create_dataset(normalized_data, start_time, end_time)
+            if saved:
+                dataset.metadata['collection_timestamp'] = saved['collected_at']
+            else:
+                self._save_complete_day(
+                    normalized_data, start_time, end_time,
+                    dataset.metadata['collection_timestamp'])
 
             # Auto-inject `collector_quality_issues` into the dataset's
             # metadata — mirrors BaseCollector.collect()'s contract so

@@ -13,6 +13,9 @@
 # with a failing exit code so the alert mail goes out. A slot published short is
 # only republished with more points: each publish advances the upstream-empty streak.
 #
+# TENNET. 8 balance-delta calls a day, a run needs 6-7: a complete day is kept in
+# STATE_DIR/tennet_day.json, so a retry of a held slot does not fetch it again.
+#
 # DRIFT BLOCK. Ends the slot: the observation it records would let the next try
 # through. After a fix, delete STATE_DIR/blocked to collect that slot again.
 #
@@ -166,7 +169,7 @@ RC=0
 # Keys reach this one process only. TZ=UTC: file names and report timestamps are
 # compared as strings downstream, and Actions wrote them in UTC.
 ( set -a; . "$ENV_FILE"; set +a
-  export TZ=UTC COLLECTION_DATE="$SLOT"; unset NETLIFY_BUILD_HOOK
+  export TZ=UTC COLLECTION_DATE="$SLOT" EDH_TENNET_CACHE="$STATE_DIR/tennet_day.json"; unset NETLIFY_BUILD_HOOK
   exec timeout -k 60 "$COLLECT_TIMEOUT" "$PY" data_fetcher.py ) >> "$LOG" 2>&1 || RC=$?
 [ "$RC" = 0 ] || die "slot $SLOT: data_fetcher.py exited $RC"
 
