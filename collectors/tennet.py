@@ -205,13 +205,13 @@ class TennetCollector(BaseCollector):
 
     # TenneT's balance-delta-high-res refuses a window over ~4-6h with HTTP
     # 422 "Period out of bounds" (4h accepted, 6h refused, measured
-    # 2026-12-12). The key allows 8 calls a day, shared with every machine
-    # using it: one settlement call + 6 four-hour windows = 7 for a day.
+    # 2026-12-12). The key allows 8 balance-delta calls per UTC day, refused
+    # ones included, shared with every machine using it: a day needs 6 windows.
     BALANCE_DELTA_CHUNK = timedelta(hours=4)
     # The 12-13 run: settlement + 2 windows passed within a second, the 3rd
     # window got a 429 67 ms later, and the last Remaining-Day seen was 6.
-    # Hypothesis (not settled: 8 - 3 = 5, so that 6 may lag): a burst limit,
-    # not the day quota. TenneT's portal says limits are enforced exactly
+    # That was a burst limit, not the day quota (H17, settled 2026-12-19).
+    # TenneT's portal says limits are enforced exactly
     # from Monday 7 December (2026) and publishes no figure. A 429 whose OWN
     # headers say day quota is left (Remaining-Day > 0, or else a Retry-After
     # up to BALANCE_BURST_MAX_WAIT_S) gets one retry per run after
