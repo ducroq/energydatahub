@@ -26,10 +26,10 @@
   3. **Prune further** (Jeroen's standing ask: prune, thin, mechanize, retire). Run `/audit-context` (no `Last audit:` yet; add one); vibe or codex drafts and reviews the cuts, a fresh reader compares old and new. Next: CLAUDE.md 11.3k chars, `project_active_decisions.md` 7k, `fmea.md`.
   4. **#103**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   5. **Next quality check** (`memory/fmea.md`): points per local day.
-  6. **#106, Jeroen decides**: remove the leftover `publish-failure` alert job from `collect-data.yml` (new issues were ruled out 12-11) and switch off the stale Pages site? Augur uses neither.
+  6. **#106, decided by Jeroen 12-19: remove it all**: the `alert` job in `collect-data.yml`, `alerting-selfcheck.yml`, `scripts/smoketest_alerting.sh`, and their mentions (CLAUDE.md, docs, tests, review profile). The field-drift alerting in `collect-data.yml` is separate: not decided. Pages is already off (404, checked 12-19). Small: may go before 3.
   7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise (single GIE days failed on 12-18/19).
-  - Vibe review fails here until `local/vibe-home/config.toml` exists (infra's route; Codex lapses ~12-26).
+  - **Vibe, decided 12-19: set it up, before ~12-26** (Codex lapses): `local/vibe-home/config.toml` as infra prescribes (`ai-tooling/stack.md` rule 1; other repos have one), then review the #34 change with both Vibe and Codex. Standing claim: `edh-vibe-standing`, max USD 2 per run.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
