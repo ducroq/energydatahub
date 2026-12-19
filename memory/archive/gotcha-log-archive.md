@@ -440,3 +440,57 @@ _Archived 2026-12-13: resolved._
 **Problem**: four edits (`collectors/entsoe_generation.py`, `scripts/repair_genmix_nl.py`) were blocked with "tests failed"; no test had failed.
 **Root cause**: an unmapped file falls back to the whole unit suite, which hit the hook's 90 s limit each time (the hook's own message); the hook docstring's ~10 s is stale.
 **Fix**: 2026-12-13 the hook reports a timeout as "NOT verified … No test failed" (exercised: pass, real failure, timeout). A timeout still means run the tests yourself.
+
+## Archived 2026-12-19 (read-surface pass; rules kept in memory/gotcha-log.md § Open lessons)
+
+### Turning a checklist into a test inherits the checklist's blind spots (2026-10-28)
+The #85 test first checked the lists the prose checklist named, and missed the one `docs/` actually reads: the copy to `data/<feed>.json`. The shrunk checklist also kept two steps that never existed in the code (`tasks.append`, a `fixed_count` unpack). Both were found by review, not by the test's own ablations, which only removed entries from lists already modelled. When mechanizing prose, trace from the consumer (what `docs/` copies) backwards, not from the prose forwards, and check every surviving prose step against the code.
+
+### Peer sessions acted on a decision before it was final (2026-12-08) [x2]
+**Problem**: Augur asked infra for the #67 dispatch timer; infra built and enabled it the same morning while this session, with Jeroen, chose three crons instead. Three sessions, three versions of "the plan"; Jeroen: "we are making things complicated". Again 2026-12-16: a peer relayed "Jeroen decided to stop"; asked directly, Jeroen chose the opposite.
+**Fix**: before deciding anything that another session may be building, `ListAgents` and ask the owning session (infra) for its state; a peer message describes intent, not what exists. Tell every affected session the decision in one message. A relayed "stop" is safe to follow at once, but record it as relayed and let Jeroen confirm.
+
+### Moving a job leaves its self-closing alarms behind (2026-12-11)
+**Problem**: collection moved to sadalsuud, but `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml`. #102 says it closes itself; it no longer can, and Augur's gate polled `publish-failure` (being retired, augur#49).
+**Fix**: when a job moves, list what its old home opened, closed or deployed (issues, Pages, webhooks), and what reads each, before switching.
+
+### A root cause asserted from one measurement was wrong twice (2026-12-12) [x2]
+**Problem**: "upstream placeholders", then "Aggregated absent at collection time", were each written up as fact before a rival was ruled out. Again 2026-12-14: "burst limit, not day quota" went into code, memory and H15 from one header reading that did not add up (8 - 3 != 6); review caught it, now H17.
+**Root cause**: one query per explanation; the evidence fitted several mechanisms. Repeated queries showed the column order varying.
+**Fix**: a mechanism is established only by the measurement that separates it from the alternatives; until then write it as a hypothesis.
+
+### A repair heuristic wrote to the archive before its scope was checked (2026-12-13)
+**Problem**: a per-cell "nearer Consumption" rule rewrote 239 files, including genuine onshore-wind readings ENTSO-E had revised since; stopped and reverted before commit. A reviewer (codex) had named the edge; it got a reworded comment, not a measurement.
+**Root cause**: the bug was per series (one wrong column per query) and the rule judged per cell; no dry-run scope check before writing.
+**Fix**: before a repair writes, dry-run and check the touched set against the suspect set, and sample the changes by field. A reviewer's counterexample gets a run on real data, not a comment.
+
+### Dropping a config entry changed a published metadata dict (2026-12-13)
+**Problem**: removing two dead types from the genmix config would have dropped `metadata.type_names` keys, a shape change that blocks the publish.
+**Fix**: before changing config that feeds metadata, run `compute_shape_signature` on a real file with the change applied (done here; the change was reverted to a comment).
+
+### `pgrep -f` matched its own shell (2026-12-13)
+**Problem**: a `while pgrep -f "codex exec"` wait loop never ended, and a later check printed "STILL RUNNING" for a process that had stopped.
+**Fix**: `ps -eo pid,args | grep "[p]attern"`, or wait on the PID.
+
+### Resumed a live peer session to message it (2026-12-13)
+**Problem**: the Augur session was not in `ListAgents`, so `claude --resume <id> -p` was used to deliver a message; Jeroen: "it is running". Two processes on one transcript; stopped before it answered.
+**Fix**: never resume a session to message it. Not reachable: a GitHub issue in the peer's repo is the route (augur#51 worked; Jeroen's call).
+
+### The scratchpad ran out of quota halfway through a test (2026-12-16)
+**Problem**: several full clones of this repo (1.2 GB each) hit `Disk quota exceeded` in the session scratchpad, though `df` shows free space; the remaining steps of the test failed for that reason, not for the one being tested.
+**Fix**: put clones of this repo on the main disk, in `local/`, and remove them afterwards. `local/` is ignored here only through `.git/info/exclude`, so a fresh clone needs that line again.
+
+### A mail loop: the watchdog mailed every 15 minutes for 11 hours (2026-12-19) [RESOLVED]
+**Problem**: `scripts/watch_collection.sh` ended in `| tee /dev/stderr | grep`. Under systemd stderr is a socket and cannot be opened by path, so the pipeline failed after the mail went out; `Restart=on-failure` ran it again, about 47 times.
+**Root cause**: only ever run from a terminal, where it works. A unit that retries on failure turns a wrong exit code into repeated mail.
+**Fix**: `ffbd3e7e`; `tests/unit/test_watch_collection.py` runs it with its output on a socket (red on the old script).
+
+### A retry loop spent a shared quota and replaced good data with zeros (2026-12-19) [RESOLVED]
+**Problem**: slot 2026-12-18 was held for a short ENTSO-E; 11 retries refetched TenneT, two of them complete, and the published one had zeros.
+**Root cause**: a retry for one feed recollects all feeds, and a run keeps nothing for the next.
+**Fix**: `b379b785`: a complete TenneT day is kept in `STATE_DIR/tennet_day.json` and reused.
+
+### My own checks passed while measuring nothing, twice (2026-12-19)
+**Problem**: `echo "$(basename $f) rc=$?"` printed basename's exit code, so the broken script looked fine; and `pytest --co -q` under this repo's `-v` addopts lists no test ids, so three "shards" each ran the whole suite.
+**Root cause**: neither check was tried on a known-bad case, or its count compared with the expected total, before it was believed.
+**Fix**: `rc=$?` on its own line. For shards: `--co -q -o addopts=`, stop when the list is empty, and compare the passed total with the collected total.

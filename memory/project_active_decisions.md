@@ -16,8 +16,16 @@ Read before changing severities, adding a collector against a shared host, addin
 - Time resolution: store each source at native resolution, defer alignment to consumers — see [ADR-001](../docs/decisions/ADR-001-time-resolution-strategy.md)
 - In-repo memory (this file + topic files) over auto-memory, per agent-ready-projects ADR-001
 - **#79 field drift may downgrade `load_forecast` (critical), for `load_actual`/`forecast_error` only** (2026-12-08, Jeroen). Augur reads only NL's `load_forecast` field (augur `ml/data/consolidate.py::parse_load_file`; nothing in augur `ml/` reads the actuals, grep 2026-12-08). Any other critical feed or field still enforces: `FIELD_DRIFT_CRITICAL_EXCEPTIONS` in `scripts/detect_schema_drift.py`. Recheck Augur before adding an entry.
-- **`DATASET_MISSING_SEVERITY['entsoe'] = 'critical'` is load-bearing for Augur's training target — do not relax it without telling them first.** Augur's consolidate merges elspot/epex/entsoe later-writes-win, so with entsoe absent the worst source (epex, +16 EUR/MWh level bias, measured 2026-09-01) becomes the target. The fail-closed gate is what bounds that. Publishing a partial price feed would not save the vintage either: `load_forecast` is entsoe-only and in Augur's `FEATURE_COLUMNS`.
+- **`DATASET_MISSING_SEVERITY['entsoe'] = 'critical'` is load-bearing for Augur's training target — do not relax it without telling them first.** With entsoe absent, Augur's consolidate falls back to elspot, then epex (order changed there 2026-12-19). Elspot has no D+1 before midnight (#34), so those hours still get the worst source (epex, Austrian, +16 EUR/MWh level bias, measured 2026-09-01) as the target. The fail-closed gate is what bounds that. Publishing a partial price feed would not save the vintage either: `load_forecast` is entsoe-only and in Augur's `FEATURE_COLUMNS`.
 - **Publish what was DELIVERED, never what was configured.** Measure at `_validate_data` against the parsed data, not at `_fetch_raw_data`: a zone/location can fetch and still be dropped by the parser. Done for locations (`_openmeteo_shared.record_location_delivery`) and bidding zones (`_entsoe_shared.record_zone_delivery`). The time axis (delivered span vs requested window) has no equivalent check yet.
+
+## Rulings (Jeroen)
+
+- **Collection** (12-11): the GitHub schedule stays off, no fallback; no `publish-failure` issues (augur#49). A persistent-issue note in commit subjects is fine (12-12).
+- **TenneT**: same key as sadalsuud; settlement 429 retry stays (12-12); one burst retry per run, then spaced windows; one extra call and up to ~12 min slower accepted (12-14). Retries of a short slot degrading TenneT was accepted 12-12; since `b379b785` (12-19, his go) a complete day is reused instead.
+- **Prices**: `imbalance_price` bound +-15000 EUR/MWh (12-14); epex is labelled AT, entsoe_de DE_LU (12-13).
+- **generation_mix**: hydro types kept (#104 closed); #103 repairs only known-bug files (12-13).
+- **FMEA**: in `memory/`, scored H/M/L, owner Jeroen (12-12).
 
 ## Collectors on a shared host
 

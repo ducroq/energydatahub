@@ -27,9 +27,9 @@ itself); a warning still active past its escalation window is itself a finding.
 |---|---|---|---|---|---|---|
 | 1 | Fallback or synthesised values published as real (TenneT balance_delta zeros on 165 daily reports, 2026-06-08..12-11, counted from git history; ENTSO-E NL onshore wind actuals at least half zero on 23 of 60 days to 12-11, entirely zero on 9) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES` | NL Consumption fixed 12-12 (incident log); the TenneT part keeps the scores. Open: archive repair + Augur (#103); hydro_run_of_river / hydro_reservoir and the FR nuclear forecast never published (#104) |
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
-| 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | TenneT reset measured 12-19: 00:00 UTC; complete day reused by retries |
+| 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | Quota measured 12-19: 8 balance-delta calls per UTC day, refused ones included; a complete day is reused by retries |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
-| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails | |
+| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails | #34: elspot carries no D+1, so no Dutch fallback before midnight |
 | 6 | Frozen or stale values: same value repeated, or an old cache | H | L | M | `flatline` check (registered series, within one run) + persistent-issue mail; run-time staleness; market-proxy cache expiry | Repeat-run (today's values = yesterday's) not covered |
 | 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
@@ -47,7 +47,7 @@ itself); a warning still active past its escalation window is itself a finding.
 ## Checks to build, ranked by this table
 
 1. ~~Flatline and zero-share~~ built 2026-12-12 as an explicit list, not against each series' own history: balance_delta was zero on every slot of the 60-day window, so a history baseline would have learned the defect (`utils/data_quality.py` `NEVER_FLAT_SERIES`).
-2. ~~Cross-source day-ahead price agreement~~ built 2026-12-13 for ENTSO-E vs Elspot, tolerance 0.5 EUR/MWh: replayed over 117 slots they never differed. EnergyZero is retail incl. VAT; EPEX comes from api.awattar.at (Austria), though its metadata says NL.
+2. ~~Cross-source day-ahead price agreement~~ built 2026-12-13 for ENTSO-E vs Elspot, tolerance 0.5 EUR/MWh: replayed over 117 slots they never differed. EnergyZero is retail incl. VAT; EPEX comes from api.awattar.at (Austria), labelled AT since 12-13.
 3. **Points per local day**: 92/96/100 on DST days (row 9). S H, D L, cheap.
 4. **Step and level-shift checks against a trailing window** (rows 7, 8). Needs a history store; check 1 was built without one.
 5. **Known degradations expire** (row 18) and **flows mark missing, not 0** (row 17).
@@ -57,7 +57,12 @@ Every new check lands as warn + persistent-issue mail, never as a second blockin
 
 ## Incident log (latest first)
 
+Full text of the 12-12 rows: `memory/archive/fmea-incidents.md`.
+
 | Date | Row | What | Fix |
 |---|---|---|---|
-| 2026-12-12 | 1, 6 | Flatline replay: NL onshore wind actuals (`generation_mix`) at least half zero on 23 of 60 days. Cause: NL's A75 carries ('X', 'Actual Consumption') beside ('X', 'Actual Aggregated'), and ENTSO-E's response lists them in an order that changed between queries (Consumption first for 12-09 and 10-11, Aggregated first for 12-11); the collector took the first name match, so on those days it published Consumption as generation (the 23 flatline days are inferred, not each checked) (12-10 equalled Consumption to 0.00 MW in every field; gas 56 vs 3389 MW). DE_LU and BE carry no Consumption. An earlier entry blamed upstream placeholders: wrong | `_actual_generation_column` takes Aggregated only, `actual_aggregated_missing` warns when only Consumption came; `scripts/repair_genmix_nl.py` replaces each archived NL cell that equals Consumption; `flatline` (row 6 D L to M) |
-| 2026-12-12 | 1, 14 | balance_delta zeros for 165 reports; the reason hid HTTP 422 "Period out of bounds" | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |
+| 2026-12-19 | 13 | The 06:15 watcher mailed every 15 minutes for 11 hours | `ffbd3e7e`; test runs it on a socket |
+| 2026-12-19 | 3, 1 | Retries of a held slot spent TenneT's quota: slot 12-18 published balance_delta zeros | `b379b785` keeps the complete day |
+| 2026-12-19 | 5 | ENTSO-E has no NL prices for delivery day 12-19: slot 12-18 short (96 points) | Held, then published short, as designed. Next: #34 (elspot D+1) |
+| 2026-12-12 | 1, 6 | NL `generation_mix` published Consumption as generation | Aggregated only; `actual_aggregated_missing` warns; `scripts/repair_genmix_nl.py`; `flatline` |
+| 2026-12-12 | 1, 14 | balance_delta zeros on 165 reports; the logged reason hid HTTP 422 | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |
