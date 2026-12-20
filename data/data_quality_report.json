@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-18",
-  "timestamp": "2026-12-19T03:34:31.523625+00:00",
-  "overall_status": "warning",
-  "total_issues": 3,
+  "slot_date": "2026-12-19",
+  "timestamp": "2026-12-20T03:32:44.545885+00:00",
+  "overall_status": "info",
+  "total_issues": 0,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -13,7 +13,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 96,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -53,7 +53,7 @@
       "source": "Nord Pool Elspot API v2",
       "status": "info",
       "data_points": 24,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -101,46 +101,11 @@
       "dataset_name": "grid_imbalance",
       "data_type": "grid_imbalance",
       "source": "TenneT TSO (tennet.eu API)",
-      "status": "warning",
+      "status": "info",
       "data_points": 288,
-      "checks_passed": 5,
-      "checks_failed": 2,
-      "issues": [
-        {
-          "check_name": "flatline:balance_delta",
-          "severity": "warning",
-          "message": "balance_delta mostly zero or frozen: 100% zero, longest constant run 96 of 96 points",
-          "details": {
-            "series": "balance_delta",
-            "points": 96,
-            "zero_share": 1.0,
-            "longest_constant_run": 96
-          }
-        },
-        {
-          "check_name": "balance_delta_synthesised",
-          "severity": "warning",
-          "message": "TenneT balance_delta endpoint returned no data \u2014 balance_delta values defaulted to 0.0 and direction='unknown' across the published day. Treat as MISSING, not as a balanced grid.",
-          "details": {
-            "reason": "rate limited (daily quota exhausted)",
-            "error_type": "HTTPError",
-            "http_status": 429,
-            "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
-            "window": "2026-12-17T00:00:00+01:00/2026-12-17T04:00:00+01:00",
-            "covered_until": null,
-            "quota_remaining_day": "0",
-            "quota_last_seen": "0",
-            "rate_limit_headers": {
-              "X-RateLimit-Limit-Second": "1",
-              "X-RateLimit-Limit-Day": "8",
-              "Retry-After": "73796",
-              "X-RateLimit-Remaining-Second": "1",
-              "X-RateLimit-Remaining-Day": "0"
-            },
-            "burst_retries": 0
-          }
-        }
-      ]
+      "checks_passed": 6,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "wind_forecast",
@@ -266,22 +231,11 @@
       "dataset_name": "gas_storage",
       "data_type": "gas_storage",
       "source": "GIE AGSI+",
-      "status": "warning",
-      "data_points": 7,
+      "status": "info",
+      "data_points": 8,
       "checks_passed": 5,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "partial_fetch_failed",
-          "severity": "warning",
-          "message": "GieStorageCollector: storage for 2026-12-15 failed (TypeError); published without it",
-          "details": {
-            "scope": "storage for 2026-12-15",
-            "error_type": "TypeError",
-            "http_status": null
-          }
-        }
-      ]
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "gas_flows",
