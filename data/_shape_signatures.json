@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-19T03:34:31+00:00",
+  "computed_at": "2026-12-20T03:32:44+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -993,7 +993,7 @@
       "sources": null
     },
     "grid_imbalance.json": {
-      "shape_hash": "49e06a30cb68ca6591eb07aa5d038880",
+      "shape_hash": "fc42b079d7f659cae7ea210a249b84e1",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -1021,41 +1021,6 @@
               "balance_delta_status": "str",
               "collection_timestamp": "str",
               "collector": "str",
-              "collector_quality_issues": {
-                "_kind": "list",
-                "value_shape": {
-                  "_kind": "dict",
-                  "keys": {
-                    "check_name": "str",
-                    "details": {
-                      "_kind": "dict",
-                      "keys": {
-                        "burst_retries": "int",
-                        "covered_until": "null",
-                        "error_type": "str",
-                        "http_status": "int",
-                        "quota_last_seen": "str",
-                        "quota_remaining_day": "str",
-                        "rate_limit_headers": {
-                          "_kind": "dict",
-                          "keys": {
-                            "Retry-After": "str",
-                            "X-RateLimit-Limit-Day": "str",
-                            "X-RateLimit-Limit-Second": "str",
-                            "X-RateLimit-Remaining-Day": "str",
-                            "X-RateLimit-Remaining-Second": "str"
-                          }
-                        },
-                        "reason": "str",
-                        "response_excerpt": "str",
-                        "window": "str"
-                      }
-                    },
-                    "message": "str",
-                    "severity": "str"
-                  }
-                }
-              },
               "country": "str",
               "country_code": "str",
               "data_fields": {
@@ -2634,7 +2599,7 @@
       "sources": null
     },
     "gas_storage.json": {
-      "shape_hash": "79a9956a3fbb6a93028afb1d29a7ca52",
+      "shape_hash": "cf3ac47c345e440cd864fff9351b8b73",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2657,25 +2622,6 @@
             "keys": {
               "api_documentation": "str",
               "collector": "str",
-              "collector_quality_issues": {
-                "_kind": "list",
-                "value_shape": {
-                  "_kind": "dict",
-                  "keys": {
-                    "check_name": "str",
-                    "details": {
-                      "_kind": "dict",
-                      "keys": {
-                        "error_type": "str",
-                        "http_status": "null",
-                        "scope": "str"
-                      }
-                    },
-                    "message": "str",
-                    "severity": "str"
-                  }
-                }
-              },
               "country_code": "str",
               "data_frequency": "str",
               "data_type": "str",

@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-19T04:30:06.558119+01:00",
+  "cached_at": "2026-12-20T04:30:06.615564+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -19,14 +19,14 @@
     },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 70.46,
+      "price": 71.69,
       "date": "2026-12-18",
       "open": 70.36,
-      "high": 72.46,
-      "low": 70.23,
-      "volume": 52,
+      "high": 72.73,
+      "low": 70.36,
+      "volume": 569,
       "prev_close": 69.79,
-      "change_pct": 0.95,
+      "change_pct": 2.72,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
@@ -36,8 +36,8 @@
       "price_lag1": 69.79,
       "price_lag2": 67.0,
       "price_lag7": 75.95,
-      "mean_7d": 71.73,
-      "volatility_7d": 3.37,
+      "mean_7d": 71.91,
+      "volatility_7d": 3.33,
       "trend_7d": "down",
       "history": {
         "2026-11-13": 90.95,
@@ -64,7 +64,7 @@
         "2026-12-15": 71.68,
         "2026-12-16": 67.0,
         "2026-12-17": 69.79,
-        "2026-12-18": 70.46
+        "2026-12-18": 71.69
       }
     },
     "gas": {
@@ -74,7 +74,7 @@
       "open": 10.2,
       "high": 10.23,
       "low": 10.09,
-      "volume": 12706830,
+      "volume": 12757478,
       "prev_close": 10.28,
       "change": -0.11,
       "change_pct": -1.07,
@@ -85,5 +85,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "c0ffce0b8c29767f3f68d82cb40ee4f27d381b536ad35ce7171d6f4f6865d53d"
+  "signature": "6eed78473d337e7666fa4f0cc7f9d7b5d0f60e8cec25fa879b85ba2647f3cb6c"
 }
