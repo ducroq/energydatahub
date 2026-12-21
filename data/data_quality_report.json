@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-20",
-  "timestamp": "2026-12-20T18:33:07.702200+00:00",
-  "overall_status": "warning",
-  "total_issues": 5,
+  "slot_date": "2026-12-21",
+  "timestamp": "2026-12-21T18:35:34.185970+00:00",
+  "overall_status": "info",
+  "total_issues": 0,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -101,48 +101,11 @@
       "dataset_name": "grid_imbalance",
       "data_type": "grid_imbalance",
       "source": "TenneT TSO (tennet.eu API)",
-      "status": "warning",
+      "status": "info",
       "data_points": 288,
-      "checks_passed": 5,
-      "checks_failed": 2,
-      "issues": [
-        {
-          "check_name": "flatline:balance_delta",
-          "severity": "warning",
-          "message": "balance_delta mostly zero or frozen: 83% zero, longest constant run 80 of 96 points",
-          "details": {
-            "series": "balance_delta",
-            "points": 96,
-            "zero_share": 0.83,
-            "longest_constant_run": 80
-          }
-        },
-        {
-          "check_name": "balance_delta_partial",
-          "severity": "warning",
-          "message": "TenneT balance_delta: 1 of 6 request windows arrived; the rest of the day defaulted to 0.0 / direction='unknown'. Treat those as MISSING.",
-          "details": {
-            "chunks_ok": 1,
-            "chunks_total": 6,
-            "reason": "rate limited (daily quota exhausted)",
-            "error_type": "HTTPError",
-            "http_status": 429,
-            "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
-            "window": "2026-12-19T04:00:00+01:00/2026-12-19T08:00:00+01:00",
-            "covered_until": "2026-12-19T04:00:00+01:00",
-            "quota_remaining_day": "0",
-            "quota_last_seen": "0",
-            "rate_limit_headers": {
-              "X-RateLimit-Remaining-Second": "1",
-              "X-RateLimit-Remaining-Day": "0",
-              "X-RateLimit-Limit-Second": "1",
-              "X-RateLimit-Limit-Day": "8",
-              "Retry-After": "19793"
-            },
-            "burst_retries": 0
-          }
-        }
-      ]
+      "checks_passed": 6,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "wind_forecast",
@@ -218,34 +181,11 @@
       "dataset_name": "generation_mix",
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
-      "status": "warning",
+      "status": "info",
       "data_points": 216,
-      "checks_passed": 5,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "flatline:NL/wind_onshore_actual",
-          "severity": "warning",
-          "message": "NL/wind_onshore_actual mostly zero or frozen: 57% zero, longest constant run 55 of 96 points",
-          "details": {
-            "series": "NL/wind_onshore_actual",
-            "points": 96,
-            "zero_share": 0.57,
-            "longest_constant_run": 55
-          }
-        },
-        {
-          "check_name": "flatline:NL/wind_offshore_actual",
-          "severity": "warning",
-          "message": "NL/wind_offshore_actual mostly zero or frozen: 57% zero, longest constant run 55 of 96 points",
-          "details": {
-            "series": "NL/wind_offshore_actual",
-            "points": 96,
-            "zero_share": 0.57,
-            "longest_constant_run": 55
-          }
-        }
-      ]
+      "checks_passed": 6,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "nordic_hydro",
@@ -271,20 +211,11 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "warning",
-      "data_points": 54,
+      "status": "info",
+      "data_points": 27,
       "checks_passed": 4,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "commodity_unavailable",
-          "severity": "warning",
-          "message": "Carbon proxy: no data from any source",
-          "details": {
-            "commodity": "carbon"
-          }
-        }
-      ]
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "market_history",
