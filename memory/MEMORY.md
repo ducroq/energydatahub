@@ -20,16 +20,15 @@
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-19).** On "continue", in order:
-  1. **Check the runs.** Slot 12-20 (Sunday 19:30) must be complete: 192 entsoe points, no mail after it. Slot 12-19 is expected short, with failure mails until Sunday evening (ENTSO-E has no NL prices for delivery day 12-19, nor, inferred, DE_LU sequence 1), but must carry real `balance_delta` if `~/.local/state/edh-collector/tennet_day.json` on sadalsuud was used (log: "Reusing the complete TenneT day"). The situla watcher sends at most one mail a morning. If slot 12-20 is short: diagnose first, and skip 2.
-  2. **#34, agreed with Jeroen 12-19**: elspot fetches D and D+1 from the slot date (COLLECTION_DATE), not the wall clock. Check the schema/shape and span baselines (elspot 24 → 48 points); tell Augur via the issue.
-  3. **Prune further** (Jeroen's standing ask: prune, thin, mechanize, retire). Run `/audit-context` (no `Last audit:` yet; add one); vibe or codex drafts and reviews the cuts, a fresh reader compares old and new. Next: CLAUDE.md 11.3k chars, `project_active_decisions.md` 7k, `fmea.md`.
-  4. **#103**: watch augur#51 (the 11 uncertain onshore-only files, H16).
-  5. **Next quality check** (`memory/fmea.md`): points per local day.
-  6. **#106, decided by Jeroen 12-19: remove it all**: the `alert` job in `collect-data.yml`, `alerting-selfcheck.yml`, `scripts/smoketest_alerting.sh`, and their mentions (CLAUDE.md, docs, tests, review profile). The field-drift alerting in `collect-data.yml` is separate: not decided. Pages is already off (404, checked 12-19). Small: may go before 3.
-  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+- **NEXT SESSION STARTS HERE (from 2026-12-23).** On "continue", in order:
+  1. **Check slot 12-23** (first run with #34): elspot must have 48 points for 12-23 and 12-24 with no `partial_fetch_failed`, and no drift warning. Then close #34.
+  2. **Prune further** (Jeroen's standing ask: prune, thin, mechanize, retire). Run `/audit-context` (no `Last audit:` yet; add one); vibe or codex drafts and reviews the cuts, a fresh reader compares old and new. Next: CLAUDE.md (11k chars), `project_active_decisions.md` 7k, `fmea.md`.
+  3. **#103**: watch augur#51 (the 11 uncertain onshore-only files, H16).
+  4. **Next quality check** (`memory/fmea.md`): points per local day.
+  5. **TenneT quota after a held slot**: slot 12-19's retry after 00:00 UTC spent 12-20's calls, so slot 12-20 has 16 of 96 real `balance_delta` values (flagged `balance_delta_partial`). Not yet decided whether to fix.
+  6. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise (single GIE days failed on 12-18/19).
-  - **Vibe, decided 12-19: set it up, before ~12-26** (Codex lapses): `local/vibe-home/config.toml` as infra prescribes (`ai-tooling/stack.md` rule 1; other repos have one), then review the #34 change with both Vibe and Codex. Standing claim: `edh-vibe-standing`, max USD 2 per run.
+  - **Outside reviews**: `outside-run review` works for both Codex (until ~12-26) and Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run). `local/` does not travel to another machine.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
@@ -39,4 +38,4 @@
 - **Feeds**: 20 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks; warn-only checks include `flatline` and `day_ahead_price_agreement`), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
-- **Known degraded**: NL `generation_mix` history repaired 12-13 (#103); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except 12-18 (zeros: retries spent the quota). **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**
+- **Known degraded**: NL `generation_mix` history repaired 12-13 (#103); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except 12-18 (zeros) and 12-20 (16 of 96): retries spent the quota. **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**
