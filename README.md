@@ -25,7 +25,6 @@ A robust Python-based system for collecting, processing, and publishing energy p
 │  │  ├── EnergyZeroCollector    (NL Energy Prices)        │ │
 │  │  ├── EpexCollector          (EPEX SPOT)               │ │
 │  │  ├── ElspotCollector        (Nord Pool)               │ │
-│  │  ├── GoogleWeatherCollector (Multi-Location Weather)  │ │
 │  │  ├── TennetCollector        (Grid Imbalance)          │ │
 │  │  ├── EntsoeWindCollector    (Wind Generation)         │ │
 │  │  ├── EntsoeFlowsCollector   (Cross-border Flows)      │ │
@@ -33,7 +32,7 @@ A robust Python-based system for collecting, processing, and publishing energy p
 │  │  ├── EntsoeGenerationColl.  (Nuclear Generation)      │ │
 │  │  ├── NedCollector           (NL Energy Production)    │ │
 │  │  ├── OpenMeteoSolarColl.    (Solar Irradiance)        │ │
-│  │  ├── OpenMeteoWeatherColl.  (Demand Weather)          │ │
+│  │  ├── OpenMeteoWeatherColl.  (Demand + Multi-Location) │ │
 │  │  ├── OpenMeteoOffshoreColl. (Offshore Wind)           │ │
 │  │  └── MarketProxyCollector   (Carbon/Gas Prices)       │ │
 │  └───────────────────────────────────────────────────────┘ │
@@ -69,9 +68,7 @@ Encrypted data is committed to `docs/` daily (GitHub Pages is off). Read the raw
 
 - **Energy Price Forecast**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/energy_price_forecast.json
 - **Weather Forecast (Multi-Location)**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/weather_forecast_multi_location.json
-  - Comprehensive weather data for 100+ locations across the Netherlands
-  - Powered by Google Weather API
-  - Includes temperature, precipitation, wind, and hourly forecasts
+  - Hourly forecast for 6 strategic locations in NL, DE, BE and DK, from Open-Meteo
 - **Grid Imbalance Data**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/grid_imbalance.json
   - Real-time Dutch grid system imbalance from TenneT TSO
   - 15-minute resolution (PTU - Programme Time Unit)
@@ -165,11 +162,11 @@ For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_C
 ### Running Tests
 
 ```bash
-# Run all tests
-pytest
+# Run all tests, in parallel
+scripts/run_tests.sh
 
 # Run with coverage report
-pytest --cov=. --cov-report=html
+pytest -m "not manual"
 
 # Run specific test suite
 pytest tests/unit/test_base_collector.py -v
@@ -239,7 +236,7 @@ export METEO_API_KEY="your_api_key"
 | **Energy Zero** | Energy Prices | Netherlands | Hourly |
 | **EPEX SPOT** | Energy Prices | Central Europe | Hourly |
 | **Nord Pool Elspot** | Energy Prices | Nordic/Baltic | Hourly |
-| **Google Weather** | Weather (Onshore) | 15 strategic locations | Hourly |
+| **Open-Meteo** | Weather (Onshore) | 6 strategic locations | Hourly |
 | **Open-Meteo** | Weather (Demand) | 11 population centers | Hourly |
 | **Open-Meteo** | Solar Irradiance | 7 solar locations | Hourly |
 | **Open-Meteo** | Offshore Wind | 9 offshore locations | Hourly |
@@ -325,7 +322,7 @@ Contributions welcome! Areas for enhancement:
 1. Fork the repository
 2. Create feature branch: `git checkout -b feature/amazing-feature`
 3. Make changes with tests
-4. Run test suite: `pytest`
+4. Run test suite: `scripts/run_tests.sh`
 5. Commit: `git commit -m "Add amazing feature"`
 6. Push: `git push origin feature/amazing-feature`
 7. Open Pull Request

@@ -28,7 +28,7 @@ itself); a warning still active past its escalation window is itself a finding.
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
 | 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | A held slot's retry after 00:00 UTC still spends the next slot's calls (#108) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
-| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails | Points per local day (elspot D and D+1 from slot 2026-12-23, #34, unverified; the span check expects 1 elspot day until ~90 runs later, a lost day files `partial_fetch_failed`) |
+| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails (one day of slack for `nordic_hydro`, gas storage, gas_ttf) | Points per local day (elspot D and D+1 from slot 2026-12-23, #34, unverified; the span check expects 1 elspot day until ~90 runs later, a lost day files `partial_fetch_failed`) |
 | 6 | Frozen or stale values: same value repeated, or an old cache | H | L | M | `flatline` check (registered series, within one run) + persistent-issue mail; run-time staleness; market-proxy cache expiry | Repeat-run (today's values = yesterday's) not covered |
 | 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
@@ -55,14 +55,10 @@ Every new check lands as warn + persistent-issue mail, never as a second blockin
 
 ## Incident log (latest first)
 
-Full text of the 12-12 rows: `memory/archive/fmea-incidents.md`.
+Open incidents only; closed ones: `memory/archive/fmea-incidents.md`.
 
 | Date | Row | What | Fix |
 |---|---|---|---|
+| 2026-12-23 | 3 | A local test run spent TenneT's day quota around 10:00 UTC: slot 12-23 may carry short or zero balance_delta | `scripts/run_tests.sh`; manual tests need `EDH_LIVE_TESTS=1` |
 | 2026-12-20 | 1 | ENTSO-E zeros for all NL generation types, 12-18 14:15 to 12-19 13:30, published as real | Open: #107 |
 | 2026-12-20 | 3 | Slot 12-19's night retry spent slot 12-20's TenneT calls: 16 of 96 balance_delta real | Open: #108 |
-| 2026-12-19 | 13 | The 06:15 watcher mailed every 15 minutes for 11 hours | `ffbd3e7e`; test runs it on a socket |
-| 2026-12-19 | 3, 1 | Retries of a held slot spent TenneT's quota: slot 12-18 published balance_delta zeros | `b379b785` keeps the complete day |
-| 2026-12-19 | 5 | ENTSO-E has no NL prices for delivery day 12-19: slots 12-18 and 12-19 short (96 points) | Held, then published short, as designed; #34 gives elspot D+1 |
-| 2026-12-12 | 1, 6 | NL `generation_mix` published Consumption as generation | Aggregated only; `actual_aggregated_missing` warns; `scripts/repair_genmix_nl.py`; `flatline` |
-| 2026-12-12 | 1, 14 | balance_delta zeros on 165 reports; the logged reason hid HTTP 422 | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |

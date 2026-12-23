@@ -69,10 +69,8 @@ Check it in this direction: read each entry, then find its tier above.
 
 ## Test baseline
 
-`venv/bin/python -m pytest tests/ -x -m "not manual"` (1143 passing at 2026-12-23); one file:
-`venv/bin/python -m pytest tests/unit/test_x.py -v`. Use `venv/bin/python`, never the system
-interpreter. Only the full suite's exit code counts: a single-file run fails the 20% coverage floor
-by design. No lint step.
+`scripts/run_tests.sh` (all tests, parallel, checks its own count). One file:
+`venv/bin/python -m pytest tests/unit/test_x.py --no-cov`, never the system interpreter. No lint step.
 
 ## Always-full-depth carve-outs (project additions)
 
@@ -108,13 +106,10 @@ Report: OK or ISSUE, with the specific bug.
   quality signal.
 
 ```
-This project has a documented three-incident failure pattern: a registered behaviour that
-is expected to enforce or surface something silently no-ops at a downstream layer, and the
-absence looks identical to "data is clean". Instances: GoogleWeather returned success exit
-codes for 7 months while 401-ing; validate_value_ranges silently no-op'd on 2-level-nested
-feeds for ~3 months; TenneT's collect() override bypassed BaseCollector's metadata
-auto-inject so balance_delta_status populated in memory but never reached the published file.
-Signature: unit tests green, live run silently drops the new field.
+This project's recurring failure: a registered behaviour that should enforce or surface something
+silently no-ops at a downstream layer, and the absence looks like "data is clean" (GoogleWeather
+401-ing with success exit codes for 7 months; value-range checks skipping nested feeds; TenneT's
+collect() override dropping balance_delta_status). Signature: unit tests green, live run drops the field.
 
 For every new or changed field, check, severity, or quality signal in this diff, trace it
 through EVERY layer until it is observable on disk or in the operator log:
@@ -124,14 +119,11 @@ through EVERY layer until it is observable on disk or in the operator log:
 
 Name the layer at which you lose sight of it, and say what would have to be observed —
 a file under data/, a key in _shape_signatures.json, a line in the quality report — to
-prove it survives. "The unit test asserts it" is not proof; that is exactly what was
-green in all three incidents.
+prove it survives. "The unit test asserts it" is not proof.
 
 Second check, the parallel-registry rule: does this diff add an entry to a hand-maintained
 list keyed on a feed/dataset identifier? If so, find every OTHER list keyed on the same
-identifier and confirm the entry was added to all of them. Two incidents: data_quality.py
-had 3 parallel severity lists; collect-data.yml had 2 parallel publishable-feed lists and
-nordic_hydro was added to one but not the other.
+identifier and confirm the entry was added to all of them.
 
 Report: TRACED (naming the observable) or LOST AT <layer>, plus REGISTRIES CONSISTENT or
 the list that is missing the entry.
@@ -140,7 +132,6 @@ the list that is missing the entry.
 
 ## Outside reader
 
-For a reader outside Claude, run `outside-run review --repo energydatahub --tier LOW|MEDIUM|HIGH --diff A..B`. It picks the
-engine for the tier, holds back what may not be sent, and lists what a fresh Claude reader still has to do (exit 7). The rules
-and the engine table are in infra's `ai-tooling/stack.md` §5, "Who reviews a change". A direct `codex`, `vibe` or `copilot`
-call is refused by a hook. (Added from the infra session with the engineer's ok, 2026-12-16.)
+For a reader outside Claude, run `outside-run review --repo energydatahub --tier LOW|MEDIUM|HIGH --diff A..B`. It lists
+what a fresh Claude reader still has to do (exit 7). Rules: infra's `ai-tooling/stack.md` §5. A hook refuses direct
+`codex`, `vibe` or `copilot` calls.
