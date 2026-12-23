@@ -8,6 +8,7 @@
 # Does not check the 20% coverage floor; CI (.github/workflows/test.yml) does.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
+unset PYTEST_ADDOPTS   # an inherited -k would shrink both the run and the expected count
 PY=venv/bin/python
 [ -x "$PY" ] || { echo "no venv: $PY" >&2; exit 1; }
 cores=$(nproc)
