@@ -17,12 +17,12 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 
 | Pattern | Occurrences (last) | Promoted to |
 |---------|-------------------|-------------|
-| Many collectors on one host → rate-limit / CDN cascades. Remedy includes `host_breaker_key` | 6 (2026-09-03) | `memory/project_active_decisions.md` |
+| Many collectors on one host → rate-limit / CDN cascades. | 6 (2026-09-03) | `memory/project_active_decisions.md` |
 | Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md` |
-| Silent quality-gate skip. **A check reports its DENOMINATOR (`M of N judged`), and tests assert it.** Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
+| Silent quality-gate skip. A check reports its denominator. Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
-| Data-driven within-feed shape churn → drift false positives; sampling fixed by `_merge_signatures`, cross-day churn by history-derived volatility. A field gone from a whole member is #79, not this | 7 (2026-11-17) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
-| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement — a grep and a `<!-- verify -->` probe ARE guards. Ablate (revert the predicate, delete the entry) and see red. Recurred after promotion 5x | 6 (2026-12-19) | `memory/project_active_decisions.md` |
+| Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 7 (2026-11-17) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
+| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement; a grep and a verify probe are guards too. Recurred after promotion 5x | 6 (2026-12-19) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 
 ## Mechanized
@@ -32,6 +32,7 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 | Date | Finding | Check (what it greps/parses/runs) | Lands in | Status |
 |------|---------|-----------------------------------|----------|--------|
 | 2026-10-28 | Published-dataset lists drift apart silently (c40a53b, #3) | AST of `data_fetcher.main` + workflow YAML; asserts dated save, current copy, sidecar and both workflow lists agree; published ⊆ `quality_datasets` (2 named exemptions) ⊆ `EXPECTED_DATA_TYPE` | `tests/unit/test_published_feed_registries.py` | live (6 ablations red) |
+| 2026-12-23 | A split test run named `tests/manual/` and spent TenneT's day quota; `test_circuit_breaker_real_api` hung on live ENTSO-E (12-19) | the runner never names either and compares its count with pytest's; the tests under `tests/manual/` skip without `EDH_LIVE_TESTS=1` | `scripts/run_tests.sh`, `tests/manual/conftest.py` | live (seeded failure red) |
 | 2026-12-10 | Files not meant to be public reached `docs/` (x3) | every tracked `docs/` file is a feed JSON or on an explicit list; no key-shaped string in any tracked `.md` | `tests/unit/test_publish_root.py` | live (ablated red) |
 
 ## Open lessons
@@ -51,6 +52,5 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Cloning this repo (1.2 GB) | Into `local/`, not the scratchpad (quota); remove it after. A fresh clone needs `local/` in `.git/info/exclude` | 12-16 |
 | Writing a script for a systemd unit | Test it under systemd (`systemd-run --user --wait`, fake mailer): no `/dev/stderr` by path; with `Restart=on-failure` a wrong exit code repeats the mail | 12-19 |
 | Retrying a run because of one feed | Ask what the retry costs the other feeds (quota, good data overwritten) | 12-19 |
-| Running the full test suite | Add `-m "not manual"`: `test_circuit_breaker_real_api` calls live ENTSO-E and hung 10+ min. Parallel parts: split the test files (**never `tests/manual/`**: naming a file bypasses `norecursedirs`, and three of those call live TenneT or ENTSO-E; on 12-23 that spent TenneT's day quota) over 8 processes with `-o addopts="--strict-markers"`, stop if the file list is empty, compare the summed passes with `--co -q -m "not manual"` | 12-19, 12-23 |
 | Catching a sub-request's error to keep the rest | Returning normally switches off the base class retry: retry the lost part yourself (`_retry_single` or `_retry_with_backoff`), and treat a 200 without rows as lost | 12-23 |
 | A quality warning fires on one series | Compare all types and zones for the same rows, and the slots around it: below-threshold neighbours hide the rest | 12-23 |

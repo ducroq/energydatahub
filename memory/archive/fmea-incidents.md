@@ -1,10 +1,13 @@
 # FMEA incidents, full text
 
-Moved verbatim from `memory/fmea.md` on 2026-12-19. Row numbers refer to its table.
+Moved verbatim from `memory/fmea.md` on 2026-12-19 and 2026-12-23. Row numbers refer to its table.
 
 ## Incident log (latest first)
 
 | Date | Row | What | Fix |
 |---|---|---|---|
+| 2026-12-19 | 13 | The 06:15 watcher mailed every 15 minutes for 11 hours | `ffbd3e7e`; test runs it on a socket |
+| 2026-12-19 | 3, 1 | Retries of a held slot spent TenneT's quota: slot 12-18 published balance_delta zeros | `b379b785` keeps the complete day |
+| 2026-12-19 | 5 | ENTSO-E has no NL prices for delivery day 12-19: slots 12-18 and 12-19 short (96 points) | Held, then published short, as designed; #34 gives elspot D+1 |
 | 2026-12-12 | 1, 6 | Flatline replay: NL onshore wind actuals (`generation_mix`) at least half zero on 23 of 60 days. Cause: NL's A75 carries ('X', 'Actual Consumption') beside ('X', 'Actual Aggregated'), and ENTSO-E's response lists them in an order that changed between queries (Consumption first for 12-09 and 10-11, Aggregated first for 12-11); the collector took the first name match, so on those days it published Consumption as generation (the 23 flatline days are inferred, not each checked) (12-10 equalled Consumption to 0.00 MW in every field; gas 56 vs 3389 MW). DE_LU and BE carry no Consumption. An earlier entry blamed upstream placeholders: wrong | `_actual_generation_column` takes Aggregated only, `actual_aggregated_missing` warns when only Consumption came; `scripts/repair_genmix_nl.py` replaces each archived NL cell that equals Consumption; `flatline` (row 6 D L to M) |
 | 2026-12-12 | 1, 14 | balance_delta zeros for 165 reports; the reason hid HTTP 422 "Period out of bounds" | `22718dde` 4-hour windows; `8f7a2ca3` persistent issues + error detail |

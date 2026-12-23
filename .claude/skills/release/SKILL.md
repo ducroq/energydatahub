@@ -70,7 +70,7 @@ Run every check and report the results. **Do not continue past a failure** — s
 ```bash
 git status --porcelain                        # 1. clean tree
 git rev-parse --abbrev-ref HEAD               # 2. on main
-venv/bin/python -m pytest tests/ -x -m "not manual"           # 3. tests actually pass
+scripts/run_tests.sh                                          # 3. tests actually pass
 venv/bin/python tests/backtest_data_quality.py    # 4. historical files still validate
 
 # 5. Version references. git grep is gitignore-aware (skips venv/) and repo-root-relative.

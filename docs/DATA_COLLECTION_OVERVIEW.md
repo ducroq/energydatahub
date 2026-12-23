@@ -38,7 +38,7 @@ This document provides a comprehensive overview of all data collected by the Ene
 |--------|------|-----------|----------|
 | ENTSO-E | `wind_forecast.json` | Wind generation forecast (MW) | NL, DE_LU, BE, DK_1 |
 | Open-Meteo | `wind_forecast.json` | Wind speed at 10m/80m/120m/180m, direction, gusts, air density | 9 offshore locations |
-| Google Weather | `weather_forecast_multi_location.json` | Full weather data | 15 strategic onshore locations |
+| Open-Meteo | `weather_forecast_multi_location.json` | Full weather data | 6 strategic onshore locations |
 
 **Offshore Wind Locations** (via Open-Meteo - actual offshore coordinates):
 - 🇳🇱 Borssele (1.5 GW), Hollandse Kust (3.5 GW), Gemini (600 MW), IJmuiden Ver (4 GW)
@@ -48,7 +48,7 @@ This document provides a comprehensive overview of all data collected by the Ene
 - 🇧🇪 North Sea BE
 
 **Why Open-Meteo for Offshore?**
-Google Weather API doesn't support open-sea coordinates (returns 404 errors). Open-Meteo's global ICON/GFS models work for any location including offshore, and provide wind at multiple heights relevant for wind turbine hub heights (80m, 120m, 180m).
+Open-Meteo's global ICON/GFS models work for any location including offshore, and provide wind at multiple heights relevant for wind turbine hub heights (80m, 120m, 180m).
 
 **Historical Records**: ~7 days (wind_forecast), ~43 days (multi_location)
 
@@ -313,7 +313,6 @@ Why: French nuclear outages cause price spikes across Europe
 
 ### ⚠️ Weaknesses
 - Short historical record for newer data types (market history will accumulate over time)
-- Google Weather limited to 24h history (no backfill)
 - Coal prices not collected (would require paid exchange subscription)
 
 ### 🔄 Backfill Capability
@@ -341,7 +340,6 @@ Why: French nuclear outages cause price spikes across Europe
 | Nord Pool | Free | ❌ No |
 | TenneT | Free | ✅ Yes |
 | NED.nl | Free | ✅ Yes |
-| Google Weather | **Paid** | ✅ Yes |
 | Open-Meteo (Solar) | **Free** | ❌ No |
 | Open-Meteo (Demand Weather) | **Free** | ❌ No |
 | Open-Meteo (Offshore Wind) | **Free** | ❌ No |
@@ -384,7 +382,7 @@ data/
 ├── load_forecast.json                  # ENTSO-E load forecasts (NL, DE_LU)
 ├── generation_forecast.json            # ENTSO-E generation by type (FR nuclear)
 ├── generation_mix.json                # ENTSO-E full generation mix (NL, DE, BE)
-├── weather_forecast_multi_location.json # Google Weather (15 locations)
+├── weather_forecast_multi_location.json # Open-Meteo weather (6 locations)
 ├── wind_forecast.json                  # ENTSO-E wind + offshore weather
 ├── ned_production.json                 # NED.nl solar/wind production
 ├── solar_forecast.json                 # Open-Meteo solar irradiance (7 locations)

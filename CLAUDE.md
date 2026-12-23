@@ -41,7 +41,7 @@ Automated energy market data collection platform for electricity price predictio
 - Never commit secrets.ini or API keys — use environment variables in CI (enforced by GitHub secret-scanning push protection since 2026-06-14; secrets.ini is gitignored)
 - Schema changes must be backward-compatible (see `utils/schema_registry.py` migration chain)
 - Collectors must inherit from BaseCollector — provides retry, circuit breaker, validation
-- Never claim tests pass without running them: `venv/bin/python -m pytest tests/ -x -m "not manual"` (system python lacks `pytest-cov`; venv setup in `memory/gotcha-log.md`).
+- Never claim tests pass without running them: `scripts/run_tests.sh` (about a minute; use the venv, system python lacks `pytest-cov`). **Never point pytest at `tests/manual/`**: live APIs and quotas.
 - **Tests are not modified to make them pass.** If a test is wrong, say so and stop: the hook's failing-test pressure is what produces a loosened assertion or a `@pytest.mark.skip`. Sole exception: a schema bump's version literal, as narrowly as `/release` spells out.
 - **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** A Bash rewrite (`sed -i`, heredoc, `git checkout`) is never verified, it does not watch `pytest.ini` or `requirements.txt`, and a file with no mapped test, such as `tests/conftest.py` (resets the host-breaker registry; a break silently un-isolates every ENTSO-E test), gets only a fallback suite. Coverage map in its docstring. Run the full suite before committing.
 
@@ -96,8 +96,8 @@ memory/                      # Tracked agent memory; archive/ is not read by def
 ## How to Work Here
 
 ```bash
-# Run all tests (the one `manual` test calls the live ENTSO-E API and can hang)
-venv/bin/python -m pytest tests/ -x -m "not manual"
+# Run all tests, in parallel; without tests/manual/ and the `manual` marker (live ENTSO-E, can hang)
+scripts/run_tests.sh
 
 # Run data collection locally (needs secrets.ini)
 venv/bin/python data_fetcher.py

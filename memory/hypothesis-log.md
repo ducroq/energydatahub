@@ -32,7 +32,7 @@
 ### H15 — `flatline` at 0.5 does not false-alarm on the listed series (2026-12-12)
 **Position**: replayed over 60 slots, no price, load or DE wind series came near 0.5 (largest 0.10). **Counter**: a calm week, a nuclear outage or a holiday puts a real series at half zero or frozen.
 **Method**: every `flatline:*` key in the next 30 reports gets a cause: real defect, or real data. One real-data hit on a listed series: drop it from `NEVER_FLAT_SERIES` or raise its threshold, saying why.
-**Tally**: 11/30, 6 hits, all real defects: `balance_delta` 4 (12-12, 12-18, 12-20 quota; 12-13 partial day), NL wind on- and offshore 12-20 (ENTSO-E zeros, #107). No false alarm, but one MISS: slot 12-19 had 41% zeros, under the 0.5 threshold.
+**Tally**: 11/30, 6 hits, all real defects: `balance_delta` 4 (12-12, 12-18, 12-20 quota; 12-13 partial day), NL wind on- and offshore 12-20 (ENTSO-E zeros, #107). No false alarm, but one MISS: slot 12-19 had 41% zeros, under the 0.5 threshold. A `balance_delta` hit in slot 12-23 has a known cause: a local test run spent the quota.
 **Review by**: 2027-01-11.
 
 ### H16 — The 11 onshore-only series left as published are early Aggregated readings, not Consumption (#103) (2026-12-13)
