@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-22",
-  "timestamp": "2026-12-22T18:35:23.193298+00:00",
-  "overall_status": "info",
-  "total_issues": 0,
+  "slot_date": "2026-12-23",
+  "timestamp": "2026-12-23T18:36:30.285815+00:00",
+  "overall_status": "error",
+  "total_issues": 4,
   "datasets_collected": 24,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -52,7 +52,7 @@
       "data_type": "energy_price",
       "source": "Nord Pool Elspot API v2",
       "status": "info",
-      "data_points": 24,
+      "data_points": 48,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
@@ -101,11 +101,46 @@
       "dataset_name": "grid_imbalance",
       "data_type": "grid_imbalance",
       "source": "TenneT TSO (tennet.eu API)",
-      "status": "info",
+      "status": "warning",
       "data_points": 288,
-      "checks_passed": 6,
-      "checks_failed": 0,
-      "issues": []
+      "checks_passed": 5,
+      "checks_failed": 2,
+      "issues": [
+        {
+          "check_name": "flatline:balance_delta",
+          "severity": "warning",
+          "message": "balance_delta mostly zero or frozen: 100% zero, longest constant run 96 of 96 points",
+          "details": {
+            "series": "balance_delta",
+            "points": 96,
+            "zero_share": 1.0,
+            "longest_constant_run": 96
+          }
+        },
+        {
+          "check_name": "balance_delta_synthesised",
+          "severity": "warning",
+          "message": "TenneT balance_delta endpoint returned no data \u2014 balance_delta values defaulted to 0.0 and direction='unknown' across the published day. Treat as MISSING, not as a balanced grid.",
+          "details": {
+            "reason": "rate limited (daily quota exhausted)",
+            "error_type": "HTTPError",
+            "http_status": 429,
+            "response_excerpt": "{ \"message\":\"API rate limit exceeded\", \"request_id\":\"[redacted]\" }",
+            "window": "2026-12-22T00:00:00+01:00/2026-12-22T04:00:00+01:00",
+            "covered_until": null,
+            "quota_remaining_day": "0",
+            "quota_last_seen": "0",
+            "rate_limit_headers": {
+              "X-RateLimit-Remaining-Second": "1",
+              "X-RateLimit-Remaining-Day": "0",
+              "Retry-After": "19795",
+              "X-RateLimit-Limit-Second": "1",
+              "X-RateLimit-Limit-Day": "8"
+            },
+            "burst_retries": 0
+          }
+        }
+      ]
     },
     {
       "dataset_name": "wind_forecast",
@@ -192,7 +227,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 20,
+      "data_points": 22,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -211,11 +246,22 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "info",
-      "data_points": 27,
-      "checks_passed": 4,
-      "checks_failed": 0,
-      "issues": []
+      "status": "error",
+      "data_points": 56,
+      "checks_passed": 3,
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "staleness",
+          "severity": "error",
+          "message": "Newest data is 6690.6h old (threshold: 96h)",
+          "details": {
+            "newest_timestamp": "2026-03-20T00:00:00+00:00",
+            "age_hours": 6690.6,
+            "threshold_hours": 96
+          }
+        }
+      ]
     },
     {
       "dataset_name": "market_history",
@@ -231,11 +277,22 @@
       "dataset_name": "gas_storage",
       "data_type": "gas_storage",
       "source": "GIE AGSI+",
-      "status": "info",
-      "data_points": 8,
+      "status": "warning",
+      "data_points": 7,
       "checks_passed": 5,
-      "checks_failed": 0,
-      "issues": []
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "partial_fetch_failed",
+          "severity": "warning",
+          "message": "GieStorageCollector: storage for 2026-12-16 failed (NoMatchingDataError); published without it",
+          "details": {
+            "scope": "storage for 2026-12-16",
+            "error_type": "NoMatchingDataError",
+            "http_status": null
+          }
+        }
+      ]
     },
     {
       "dataset_name": "gas_flows",
