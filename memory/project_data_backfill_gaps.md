@@ -6,15 +6,15 @@ type: project
 
 Analyzed all collectors for backfill capability (2026-03-30):
 
-**Can backfill** (historical API support): ENTSO-E family, Elspot/Nord Pool, ENTSOG gas flows, GIE gas storage, NED production, TenneT imbalance, Luchtmeetnet
+**Can backfill** (historical API support): ENTSO-E family, Elspot/Nord Pool, ENTSOG gas flows, GIE gas storage, NED production, TenneT imbalance, Luchtmeetnet, EnergyZero prices (measured 2026-12-23: the API returned 2026-11-23 and 2026-06-06)
 
-**Permanently lost if missed**: Weather forecasts (Google, Open-Meteo solar/wind/demand), EnergyZero day-ahead prices
+**Lost with our tooling**: Weather forecasts (Open-Meteo solar/wind/demand). Open-Meteo's previous-runs API did return the 2026-11-23 forecast (checked 2026-12-23); whether it rebuilds the exact published vintage is untested
 
 **Partially recoverable**: Market proxies (daily close via yfinance), EPEX (7-30 days history)
 
-**Why:** Needed during March 2026 Actions outage. Weather forecasts and EnergyZero prices are forward-looking only — no archive of past forecasts exists.
+**Why:** Needed during March 2026 Actions outage. Our collectors fetch weather forecasts forward only, so a missed one is not recovered by our scripts.
 
-**How to apply:** If collection is down, prioritize manual runs to preserve weather/price forecasts. ENTSO-E and grid data can always be backfilled later.
+**How to apply:** If collection is down, prioritize getting a run through to preserve weather forecasts. ENTSO-E, Elspot, EnergyZero and grid data can always be backfilled later.
 
 ## Pre-Oct-2025 files
 

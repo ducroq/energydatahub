@@ -4,6 +4,9 @@
 secrets.ini
 secrets.local.ini
 
+# Private material, logs, caches: never travels, never published
+local/
+
 # Claude Code: ignore local/personal config, but track the project-shared harness.
 # settings.local.json stays ignored on purpose — it is the personal-override file.
 #
