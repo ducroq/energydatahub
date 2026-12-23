@@ -185,6 +185,10 @@ MIN_SPAN_AGREEMENT = 0.6
 #                                     GIE AGSI+ publishes its newest day late
 #   market_proxies.json gas_ttf/history  24 of 25 on every Sunday (09-13,
 #                                     09-20, 09-27, 10-04) — no trading days
+#   nordic_hydro.json NO and SE       10 of 11 on all 16 Tuesday slots, 09-08 to
+#                                     12-22, plus two Monday runs after midnight; 11
+#                                     otherwise — weekly series, 12-week window.
+#                                     Cost: one lost week is silent on any day
 #
 # Each fired the span-shortfall issue (#83) with nothing actually lost. Keep
 # this to measured cadence effects: slack on a day-ahead member would hide
@@ -192,6 +196,8 @@ MIN_SPAN_AGREEMENT = 0.6
 SPAN_TOLERANCE_DAYS = {
     ('gas_storage.json', ''): 1,
     ('market_proxies.json', 'gas_ttf/history'): 1,
+    ('nordic_hydro.json', 'NO'): 1,
+    ('nordic_hydro.json', 'SE'): 1,
 }
 
 

@@ -1,5 +1,7 @@
 # Memory
 
+Last audit: 2026-12-23 (clean)
+
 <!-- NOT auto-loaded: only the first "Before You Start" row in CLAUDE.md brings this in.
      The user-level MEMORY.md (~/.claude/projects/...) is a separate, auto-loaded index.
      Navigational index only, read in full. PUBLIC repo: no key or personal-data detail here. -->
@@ -21,9 +23,9 @@
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
 - **NEXT SESSION STARTS HERE (from 2026-12-23).** On "continue", in order:
-  1. **Check slot 12-23** (first run with #34): elspot must have 48 points for 12-23 and 12-24 with no `partial_fetch_failed`, and no drift warning. Then close #34.
+  1. **Check slot 12-23** (first run with #34): elspot must have 48 points for 12-23 and 12-24 with no `partial_fetch_failed`, and no drift warning. Then close #34. Short or zero `balance_delta` in this slot is expected: a test run spent TenneT's quota on 12-23 around 10:00 UTC, not a new fault.
   2. **#107: repair the two `generation_mix` files with ENTSO-E zeros** (12-18, 12-19), dry-run first, tell Augur; then the all-types-zero check.
-  3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). First pass done 12-23. Run `/audit-context` (no `Last audit:` yet; add one). Next: `.claude/review-profile.md` (9k), CLAUDE.md, `fmea.md`; a fresh reader compares old and new.
+  3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). First pass and `/audit-context` done 12-23. Next: `.claude/review-profile.md` (9k), CLAUDE.md, `fmea.md`; a fresh reader compares old and new.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   5. **Next quality check** (`memory/fmea.md`): points per local day.
   6. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.

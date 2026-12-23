@@ -164,6 +164,13 @@ class TestSpanShortfalls:
         got = span_shortfalls({'gas_storage.json': {'': 6}}, {'gas_storage.json': {'': 8}})
         assert [(e['feed'], e['observed']) for e in got] == [('gas_storage.json', 6)]
 
+    def test_weekly_hydro_one_day_short_is_tolerated_two_is_not(self):
+        """NO and SE read 10 of 11 on Tuesday slots and recover the next slot."""
+        usual = {'nordic_hydro.json': {'NO': 11, 'SE': 11}}
+        assert span_shortfalls({'nordic_hydro.json': {'NO': 10, 'SE': 10}}, usual) == []
+        got = span_shortfalls({'nordic_hydro.json': {'NO': 9, 'SE': 9}}, usual)
+        assert [e['member'] for e in got] == ['NO', 'SE']
+
     def test_day_ahead_members_get_no_slack(self):
         """Slack on a day-ahead member would hide the #51 half-horizon loss."""
         got = span_shortfalls({'energy_price_forecast.json': {'entsoe/data': 1}},

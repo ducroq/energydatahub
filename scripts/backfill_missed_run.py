@@ -19,8 +19,8 @@ re-runs those collectors with the windows the missed run WOULD have used and
 writes `<yymmdd>_235959_<feed>.json` files for the run date.
 
 What it deliberately does NOT do:
-  - Forecast feeds (Open-Meteo) are not backfilled. Their past forecasts are
-    not served, and the neighbouring runs' horizons cover the gap anyway.
+  - Forecast feeds (Open-Meteo) are not backfilled. The collectors
+    fetch forward only, and the neighbouring runs' horizons cover the gap anyway.
   - market_proxies (`collect(today, today)`) is not backfilled: market_history
     carries the running series, and the daily close is only partially
     recoverable (memory/project_data_backfill_gaps.md).
