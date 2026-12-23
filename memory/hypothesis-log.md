@@ -14,25 +14,25 @@
 ### H13 — Collecting on sadalsuud publishes every slot, complete, before Augur needs it (2026-12-11)
 **Position**: the 19:30 timer plus hourly retries ends both the missed and the late publishes (#50). **Counter**: one host, no fallback; a drift block ends the slot; a short entsoe waits until 04:30.
 **Method**: for 30 slots, from `git log -- data/data_quality_report.json`: slot date, commit time, entsoe points. Count slots not complete by 05:00Z, when Augur stops waiting. Above ~1 in 10 is a defect: find the cause, do not just re-run. Do not add a GitHub fallback (Jeroen, 12-11) or a gate relent (`memory/archive/project_session_2026_09_04.md`).
-**Tally**: 8/30 (12-11 → 12-18): 7 complete, all pushed by 19:34 Dutch time; 12-18 short (96 points): ENTSO-E had no NL prices for 12-19, published 04:34.
+**Tally**: 12/30 (12-11 → 12-22): 10 complete, all pushed by 19:36 Dutch time; 12-18 and 12-19 short (96 points), published ~04:33: one ENTSO-E gap (no NL prices for 12-19).
 **Review by**: 2027-01-11.
 
 ### H10 — Open-Meteo 429 storms came from GitHub's shared runner IPs (#58)
 **Position**: they stop on sadalsuud's own IP. The move is the test. **Counter**: our own concurrency causes them, or others in the house share the IP.
 **Method**: count `rate-limited (retry` lines per slot in sadalsuud's private `collect.log` (counts only, never paste lines: it holds keys). GitHub baseline: 9 of 22 runs, 10-06 to 10-27. None or almost none over 30 slots: position holds, and `OPENMETEO_API_KEY` is not needed; as many as before: revisit concurrency (the cap rule in `memory/project_active_decisions.md`).
-**Tally**: 8/30: no storm. But every run gets 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
+**Tally**: 12/30: no storm. But every run gets 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
 **Review by**: 2027-01-11.
 
 ### H14 — NL's A75 never arrives as Consumption only (#103) (2026-12-12)
 **Position**: both series always come together, so `_actual_generation_column` plus `actual_aggregated_missing` close the Consumption-as-generation class. **Counter**: a Consumption-only response drops its second column level in entsoe-py and reads as plain 'Fossil Gas', published as generation with no warning.
 **Method**: over 30 slots, count `actual_aggregated_missing` in the quality reports and any slot where published NL gas averages under 1000 MW (ENTSO-E's Aggregated NL gas was above that on every day checked 2026-12-12). A low-gas slot with no warning is the counter case: compare that day against ENTSO-E's Aggregated.
-**Tally**: 7/30 clean (12-12 → 12-18): no `actual_aggregated_missing`; daily mean NL gas 1592-6276 MW (lowest 12-17).
+**Tally**: 11/30 clean (12-12 → 12-22): no `actual_aggregated_missing`; daily mean NL gas 1592-8187 MW, except 747 in slot 12-20: ENTSO-E zeros, not Consumption (#107).
 **Review by**: 2027-01-11.
 
 ### H15 — `flatline` at 0.5 does not false-alarm on the listed series (2026-12-12)
 **Position**: replayed over 60 slots, no price, load or DE wind series came near 0.5 (largest 0.10). **Counter**: a calm week, a nuclear outage or a holiday puts a real series at half zero or frozen.
 **Method**: every `flatline:*` key in the next 30 reports gets a cause: real defect, or real data. One real-data hit on a listed series: drop it from `NEVER_FLAT_SERIES` or raise its threshold, saying why.
-**Tally**: 7/30, 3 hits, all `flatline:balance_delta` and all real defects (12-12 and 12-18 quota spent, 12-13 partial day). No real-data hit.
+**Tally**: 11/30, 6 hits, all real defects: `balance_delta` 4 (12-12, 12-18, 12-20 quota; 12-13 partial day), NL wind on- and offshore 12-20 (ENTSO-E zeros, #107). No false alarm, but one MISS: slot 12-19 had 41% zeros, under the 0.5 threshold.
 **Review by**: 2027-01-11.
 
 ### H16 — The 11 onshore-only series left as published are early Aggregated readings, not Consumption (#103) (2026-12-13)

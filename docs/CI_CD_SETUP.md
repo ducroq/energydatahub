@@ -5,7 +5,7 @@
 Runs on pushes to `main` that touch code (data-only pushes are skipped) and on every pull request. Python 3.12, as in production. Locally:
 
 ```bash
-venv/bin/python -m pytest tests/ -x
+venv/bin/python -m pytest tests/ -x -m "not manual"
 ```
 
 The coverage floor is in `pytest.ini`.

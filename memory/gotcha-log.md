@@ -18,11 +18,11 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Pattern | Occurrences (last) | Promoted to |
 |---------|-------------------|-------------|
 | Many collectors on one host → rate-limit / CDN cascades. Remedy includes `host_breaker_key` | 6 (2026-09-03) | `memory/project_active_decisions.md` |
-| Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12: the repair script's copied type list, caught in review) | `memory/project_active_decisions.md` |
-| Silent quality-gate skip. **A check reports its DENOMINATOR (`M of N judged`), and tests assert it.** Recurred after promotion 5× | 8 (2026-12-12: both `grid_imbalance` flatline paths resolved to nothing, caught by replay) | `memory/project_active_decisions.md` |
+| Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md` |
+| Silent quality-gate skip. **A check reports its DENOMINATOR (`M of N judged`), and tests assert it.** Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
 | Data-driven within-feed shape churn → drift false positives; sampling fixed by `_merge_signatures`, cross-day churn by history-derived volatility. A field gone from a whole member is #79, not this | 7 (2026-11-17) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
-| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement — a grep and a `<!-- verify -->` probe ARE guards. Ablate (revert the predicate, delete the entry) and see red. Recurred after promotion (2026-12-13: a repair rule without its known-good case; 2026-12-19: two checks that measured nothing) | 6 (2026-12-19) | `memory/project_active_decisions.md` |
+| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement — a grep and a `<!-- verify -->` probe ARE guards. Ablate (revert the predicate, delete the entry) and see red. Recurred after promotion 5x | 6 (2026-12-19) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 
 ## Mechanized
@@ -51,4 +51,6 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Cloning this repo (1.2 GB) | Into `local/`, not the scratchpad (quota); remove it after. A fresh clone needs `local/` in `.git/info/exclude` | 12-16 |
 | Writing a script for a systemd unit | Test it under systemd (`systemd-run --user --wait`, fake mailer): no `/dev/stderr` by path; with `Restart=on-failure` a wrong exit code repeats the mail | 12-19 |
 | Retrying a run because of one feed | Ask what the retry costs the other feeds (quota, good data overwritten) | 12-19 |
-| Splitting the test suite into parts | Collect ids with `--co -q -o addopts=`, stop if empty, compare passed with collected | 12-19 |
+| Running the full test suite | Add `-m "not manual"`: `test_circuit_breaker_real_api` calls live ENTSO-E and hung 10+ min. Parallel parts: split the test files over 8 processes with `-o addopts="--strict-markers"`, stop if the file list is empty, compare the summed passes with `--co -q -m "not manual"` | 12-19, 12-23 |
+| Catching a sub-request's error to keep the rest | Returning normally switches off the base class retry: retry the lost part yourself (`_retry_single` or `_retry_with_backoff`), and treat a 200 without rows as lost | 12-23 |
+| A quality warning fires on one series | Compare all types and zones for the same rows, and the slots around it: below-threshold neighbours hide the rest | 12-23 |

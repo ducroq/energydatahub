@@ -35,19 +35,19 @@ Automated energy market data collection platform for electricity price predictio
 
 ## Hard Constraints
 
-- **Lead with the point; no narrative.** Each entry in this file is a fact or a rule in a line or two. How it got that way goes in `memory/` or `git log`: this file is loaded every session.
+- **Lead with the point; no narrative.** Each entry here is a fact or a rule in a line or two; how it got that way goes in `memory/` or `git log`.
 - All timestamps normalized to Europe/Amsterdam timezone
 - All published data encrypted with AES-CBC + HMAC-SHA256 (keys in secrets.ini / GitHub Secrets)
 - Never commit secrets.ini or API keys — use environment variables in CI (enforced by GitHub secret-scanning push protection since 2026-06-14; secrets.ini is gitignored)
 - Schema changes must be backward-compatible (see `utils/schema_registry.py` migration chain)
 - Collectors must inherit from BaseCollector — provides retry, circuit breaker, validation
-- Never claim tests pass without running them: `venv/bin/python -m pytest tests/ -x` (system python lacks `pytest-cov`; venv setup in `memory/gotcha-log.md`).
+- Never claim tests pass without running them: `venv/bin/python -m pytest tests/ -x -m "not manual"` (system python lacks `pytest-cov`; venv setup in `memory/gotcha-log.md`).
 - **Tests are not modified to make them pass.** If a test is wrong, say so and stop: the hook's failing-test pressure is what produces a loosened assertion or a `@pytest.mark.skip`. Sole exception: a schema bump's version literal, as narrowly as `/release` spells out.
 - **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** A Bash rewrite (`sed -i`, heredoc, `git checkout`) is never verified, it does not watch `pytest.ini` or `requirements.txt`, and a file with no mapped test, such as `tests/conftest.py` (resets the host-breaker registry; a break silently un-isolates every ENTSO-E test), gets only a fallback suite. Coverage map in its docstring. Run the full suite before committing.
 
 ## Architecture
 
-The map plus what a file name won't tell you; module docstrings carry the rest. Unlisted files are one-per-source collectors or plain utilities.
+What a file name won't tell you, not a full list; module docstrings carry the rest.
 
 ```
 data_fetcher.py              # Orchestrator: collectors via async gather, save, shape-signature sidecar
@@ -74,7 +74,6 @@ scripts/
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
   backfill_entsoe.py         # BROKEN on v2.2+ files (#57) — dry-run only
-  probe_*.py                 # One-shot diagnostics
 data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls, _issue_streak)
 docs/                        # PUBLISH ROOT, public via raw.githubusercontent.com (Pages off). No internal notes here;
@@ -91,9 +90,6 @@ memory/                      # Tracked agent memory; archive/ is not read by def
 
 | Path | What it is |
 |------|-----------|
-| `settings.ini` | Public config (location, encryption flag) |
-| `secrets.ini` | API keys (gitignored) |
-| `tests/backtest_data_quality.py` | Re-runs the quality validators over all historical files (counts issues; the FMEA itself is `memory/fmea.md`) |
 | `tests/` | Unit + integration tests <!-- verify: venv/bin/python -m pytest tests/ --collect-only -q \| tail -1 --> |
 | `.claude/hooks/verify_edit.py` | Compile check + mapped unit tests; exit 2 + stderr on failure. Needs PyYAML for the workflow branch. <!-- verify: echo '{"tool_input":{"file_path":"collectors/base.py"}}' \| .claude/hooks/verify_edit.py; rc=$?; echo "hook exit $rc (expect 0)"; [ $rc -eq 0 ] --> |
 
@@ -108,9 +104,6 @@ venv/bin/python data_fetcher.py
 
 # Backfill the one-day feeds of a run that failed to publish (then: git add -f data/<yymmdd>_235959_*.json)
 venv/bin/python scripts/backfill_missed_run.py --run-date YYYY-MM-DD --dry-run
-
-# Archive decrypted data into 05. Data/<YYYY-MM>/ (idempotent)
-venv/bin/python scripts/archive_to_monthly.py --since YYMMDD
 
 # Run data quality backtest on historical files
 venv/bin/python tests/backtest_data_quality.py

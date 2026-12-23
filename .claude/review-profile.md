@@ -69,7 +69,7 @@ Check it in this direction: read each entry, then find its tier above.
 
 ## Test baseline
 
-`venv/bin/python -m pytest tests/ -x` (1084 passing at 2026-12-12); one file:
+`venv/bin/python -m pytest tests/ -x -m "not manual"` (1142 passing at 2026-12-23); one file:
 `venv/bin/python -m pytest tests/unit/test_x.py -v`. Use `venv/bin/python`, never the system
 interpreter. Only the full suite's exit code counts: a single-file run fails the 20% coverage floor
 by design. No lint step.
