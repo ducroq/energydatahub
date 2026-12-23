@@ -383,7 +383,7 @@ EXPECTED_MIN_POINTS = {
     'entsoe_de': 24,                 # German prices, same as NL
     'energy_zero': 24,               # 24-48h of hourly prices
     'epex': 23,                      # EPEX returns 23 prices (trading window offset)
-    'elspot': 19,                    # Nord Pool NL zone: 19-24 prices typical
+    'elspot': 19,                    # Nord Pool NL zone: 48 for D and D+1, 19-24 for one day
     # Pipeline-level file names
     'weather_forecast_multi_location': 24,
     'wind_forecast': 24,

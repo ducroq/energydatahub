@@ -24,7 +24,7 @@ This document provides a comprehensive overview of all data collected by the Ene
 | ENTSO-E (DE_LU) | `energy_price_forecast.json` | German day-ahead price (€/MWh) | Hourly | Next day |
 | EnergyZero | `energy_price_forecast.json` | Day-ahead price (€/MWh) | Hourly | Next day |
 | EPEX (via Awattar) | `energy_price_forecast.json` | Day-ahead price (€/MWh) | Hourly | Next day |
-| Nord Pool Elspot | `energy_price_forecast.json` | Day-ahead price (€/MWh) | Hourly | Next day |
+| Nord Pool Elspot | `energy_price_forecast.json` | Day-ahead price (€/MWh) | Hourly | Slot day + next day |
 
 **German Prices (DE_LU)**: German day-ahead prices are highly relevant for Dutch price prediction due to market coupling. When there is no congestion, NL and DE prices converge; price divergence signals interconnector constraints. The NL-DE price spread is a useful ML feature.
 

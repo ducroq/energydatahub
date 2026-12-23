@@ -7,6 +7,7 @@ base collector architecture.
 File: collectors/elspot.py
 Created: 2025-10-25
 Updated: 2026-02-05 - Migrated to pynordpool (API v2) after v1 deprecation
+Updated: 2026-12-23 - Fetches every delivery day of the window, D and D+1 (#34)
 
 Description:
     Implements BaseCollector for Nord Pool Elspot data. Handles day-ahead price
@@ -18,13 +19,13 @@ Description:
 
 Usage:
     from collectors.elspot import ElspotCollector
-    from datetime import datetime
+    from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
 
     collector = ElspotCollector()
     amsterdam_tz = ZoneInfo('Europe/Amsterdam')
-    start = datetime.now(amsterdam_tz)
-    end = start + timedelta(days=1)
+    start = datetime.now(amsterdam_tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=2)
 
     data = await collector.collect(start, end, country_code='NL')
 """
@@ -126,32 +127,51 @@ class ElspotCollector(BaseCollector):
         async with aiohttp.ClientSession(timeout=timeout) as session:
             client = NordPoolClient(session)
 
-            # Fetch data for today's prices
-            # Day-ahead prices for tomorrow are published around 12:00-13:00 CET
-            # We request today's date to get the latest available prices
-            request_date = datetime.now(ZoneInfo('Europe/Amsterdam'))
+            # One request per delivery day of the window. The window comes from the
+            # slot date, not the wall clock: a run after midnight still gets day D (#34).
+            # Delivery days are Amsterdam (CET) days, whatever timezone the caller uses.
+            amsterdam = ZoneInfo('Europe/Amsterdam')
+            day = start_time.astimezone(amsterdam).date()
+            last_day = (end_time - timedelta(microseconds=1)).astimezone(amsterdam).date()
+            fetched, values, failed = [], [], {}
 
-            try:
-                delivery_data: DeliveryPeriodData = await client.async_get_delivery_period(
-                    request_date,
+            async def fetch_day(day):
+                delivery_data = await client.async_get_delivery_period(
+                    datetime(day.year, day.month, day.day),
                     Currency.EUR,
                     [area_code]
                 )
-            except Exception as e:
-                self.logger.error(f"Nord Pool API error: {e}")
-                raise
+                day_values = self._convert_delivery_data(delivery_data, area_code)
+                if not day_values:  # a 200 without prices for this area
+                    raise ValueError(f"No {area_code} prices in the Nord Pool response")
+                fetched.append(delivery_data)
+                values.extend(day_values)
 
-        if not delivery_data:
-            raise ValueError("No data returned from Nord Pool API")
+            while day <= last_day:
+                try:
+                    await fetch_day(day)
+                except Exception as e:
+                    self.logger.error(f"Nord Pool API error for {day}: {e!r}")
+                    failed[day] = e
+                day += timedelta(days=1)
+
+            if not fetched:  # the base class retries a full failure
+                raise next(iter(failed.values()), ValueError("Empty Elspot time range"))
+            # A partial one returns normally, so it is retried here, before it is recorded.
+            for day in failed:
+                try:
+                    await self._retry_with_backoff(fetch_day, day)
+                except Exception as e:
+                    self._record_swallowed_error(f"{country_code} prices for {day}", e)
 
         # Convert pynordpool response to our internal format
         return {
             'areas': {
                 country_code: {
-                    'values': self._convert_delivery_data(delivery_data, area_code)
+                    'values': sorted(values, key=lambda v: v['start'])  # a retried day comes last
                 }
             },
-            'raw_response': delivery_data
+            'raw_response': fetched
         }
 
     def _convert_delivery_data(
