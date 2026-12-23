@@ -42,7 +42,7 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 |------|----|------|
 | Turning a prose checklist into a test | Trace from the consumer (what `docs/` copies) backwards; check each prose step against the code | 10-28 |
 | Deciding something a peer session may be building, or hearing a relayed decision | `ListAgents`, ask the owner; tell all affected sessions at once. A relayed "stop" is safe to follow, but let Jeroen confirm | 12-08, 12-16 |
-| Moving a job | List what the old home opened, closed or deployed, and who reads each, before switching. Still true: `span-shortfall` and `publish-failure` issues are opened and closed only by `collect-data.yml` | 12-11 |
+| Moving a job | List what the old home opened, closed or deployed, and who reads each, before switching. Still true: `span-shortfall` issues are opened and closed only by `collect-data.yml` | 12-11 |
 | Writing down a cause | Only the measurement that rules out the rivals makes it a fact; until then it is a hypothesis | 12-12, 12-14 |
 | Running a repair over the archive | Dry-run; compare the touched set with the suspect set; sample by field; run a reviewer's counterexample on real data | 12-13 |
 | Changing config that feeds metadata | Run `compute_shape_signature` on a real file with the change applied | 12-13 |

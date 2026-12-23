@@ -74,7 +74,6 @@ scripts/
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
   backfill_entsoe.py         # BROKEN on v2.2+ files (#57) — dry-run only
-  smoketest_alerting.sh      # Six-link alerting smoke test against the real repo, self-cleaning
   probe_*.py                 # One-shot diagnostics
 data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls, _issue_streak)
@@ -86,7 +85,6 @@ memory/                      # Tracked agent memory; archive/ is not read by def
 .github/                     # dependabot.yml: weekly bumps; every action is SHA-pinned — keep it so
   workflows/
     collect-data.yml         # Manual emergency route; the daily run is scripts/run_collection.sh
-    alerting-selfcheck.yml   # Manual: smoketest with secrets.PAT. Run after rotating the PAT.
 ```
 
 ## Key Paths
