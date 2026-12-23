@@ -100,8 +100,8 @@ memory/                      # Tracked agent memory; archive/ is not read by def
 ## How to Work Here
 
 ```bash
-# Run all tests
-venv/bin/python -m pytest tests/ -x
+# Run all tests (the one `manual` test calls the live ENTSO-E API and can hang)
+venv/bin/python -m pytest tests/ -x -m "not manual"
 
 # Run data collection locally (needs secrets.ini)
 venv/bin/python data_fetcher.py
