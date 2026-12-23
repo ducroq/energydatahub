@@ -22,13 +22,14 @@
 
 - **NEXT SESSION STARTS HERE (from 2026-12-23).** On "continue", in order:
   1. **Check slot 12-23** (first run with #34): elspot must have 48 points for 12-23 and 12-24 with no `partial_fetch_failed`, and no drift warning. Then close #34.
-  2. **Prune further** (Jeroen's standing ask: prune, thin, mechanize, retire). Run `/audit-context` (no `Last audit:` yet; add one); vibe or codex drafts and reviews the cuts, a fresh reader compares old and new. Next: CLAUDE.md (11k chars), `project_active_decisions.md` 7k, `fmea.md`.
-  3. **#103**: watch augur#51 (the 11 uncertain onshore-only files, H16).
-  4. **Next quality check** (`memory/fmea.md`): points per local day.
-  5. **TenneT quota after a held slot**: slot 12-19's retry after 00:00 UTC spent 12-20's calls, so slot 12-20 has 16 of 96 real `balance_delta` values (flagged `balance_delta_partial`). Not yet decided whether to fix.
-  6. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
-  - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise (single GIE days failed on 12-18/19).
-  - **Outside reviews**: `outside-run review` works for both Codex (until ~12-26) and Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run). `local/` does not travel to another machine.
+  2. **#107: repair the two `generation_mix` files with ENTSO-E zeros** (12-18, 12-19), dry-run first, tell Augur; then the all-types-zero check.
+  3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). First pass done 12-23. Run `/audit-context` (no `Last audit:` yet; add one). Next: `.claude/review-profile.md` (9k), CLAUDE.md, `fmea.md`; a fresh reader compares old and new.
+  4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
+  5. **Next quality check** (`memory/fmea.md`): points per local day.
+  6. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
+  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+  - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
+  - **Outside reviews**: `outside-run review` works for Codex (until ~12-26) and Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run). `local/` does not travel.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State
@@ -38,4 +39,4 @@
 - **Feeds**: 20 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks; warn-only checks include `flatline` and `day_ahead_price_agreement`), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
-- **Known degraded**: NL `generation_mix` history repaired 12-13 (#103); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except 12-18 (zeros) and 12-20 (16 of 96): retries spent the quota. **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**
+- **Known degraded**: NL `generation_mix` history repaired 12-13 (#103), but delivery days 12-18/12-19 hold ENTSO-E zeros (#107); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except 12-18 (zeros) and 12-20 (16 of 96): retries spent the quota. **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**
