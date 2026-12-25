@@ -115,3 +115,49 @@ def test_close_cell_inside_a_consumption_series_is_left_alone():
     published = {t: {"solar_actual": 2.0} for t in stamps}
     fixes = repair.repair_cells(published, df)
     assert (stamps[12], "solar_actual") not in fixes and len(fixes) == 12
+
+
+def test_all_zero_row_is_replaced_whole():
+    """#107 shape: every type published at 0, ENTSO-E has since filled in real values."""
+    t = "2026-12-18T14:15:00+01:00"
+    df = frame([t], {("Fossil Gas", AGG): [6011.0], ("Solar", AGG): [0.0]})
+    assert repair.repair_zero_rows({t: {"fossil_gas_actual": 0.0, "solar_actual": 0.0}}, df) == {
+        (t, "fossil_gas_actual"): 6011.0, (t, "solar_actual"): 0.0}
+
+
+def test_row_with_one_real_value_is_not_a_zero_row():
+    t = "2026-12-18T14:00:00+01:00"
+    df = frame([t], {("Fossil Gas", AGG): [6011.0], ("Solar", AGG): [8.0]})
+    assert repair.repair_zero_rows({t: {"fossil_gas_actual": 5900.0, "solar_actual": 0.0}}, df) == {}
+
+
+def test_zero_row_stays_when_entsoe_is_incomplete_or_still_zero():
+    a, b = "2026-12-18T14:15:00+01:00", "2026-12-18T14:30:00+01:00"
+    df = frame([a, b], {("Fossil Gas", AGG): [6011.0, 0.0], ("Nuclear", AGG): [float("nan"), 0.0]})
+    row = {"fossil_gas_actual": 0.0, "nuclear_actual": 0.0}
+    assert repair.repair_zero_rows({a: dict(row), b: dict(row)}, df) == {}
+
+
+def test_default_mode_never_half_repairs_a_zero_row(monkeypatch, tmp_path):
+    """Consumption 0 matches the cell rule for gas, but nuclear has no value yet: leave the row."""
+    import base64, json, sys
+    t = "2026-12-18T14:15:00+01:00"
+    (tmp_path / "data").mkdir()
+    path = tmp_path / "data" / "261220_000000_generation_mix.json"
+    path.write_text(json.dumps({"data": {"NL": {t: {"fossil_gas_actual": 0.0, "nuclear_actual": 0.0}}}}))
+    before = path.read_text()
+    df = frame([t], {("Fossil Gas", AGG): [6011.0], ("Fossil Gas", CONS): [0.0],
+                     ("Nuclear", AGG): [float("nan")], ("Nuclear", CONS): [0.0]})
+    key = base64.b64encode(b"k" * 32).decode()
+
+    class Cfg:
+        def get(self, *a): return key
+        def getint(self, *a): return 0
+
+    monkeypatch.setattr(repair, "PROJECT_DIR", str(tmp_path))
+    monkeypatch.setattr(repair, "load_settings", lambda *a: Cfg())
+    monkeypatch.setattr(repair, "load_secrets", lambda *a: Cfg())
+    monkeypatch.setattr(repair, "fetch", lambda *a: df)
+    monkeypatch.setattr(sys, "argv", ["repair"])
+    assert repair.main() == 0
+    assert path.read_text() == before

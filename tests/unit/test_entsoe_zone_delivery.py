@@ -635,3 +635,59 @@ class TestGenerationActualColumn:
                   if i["check_name"] == "actual_aggregated_missing"]
         assert len(issues) == 1 and issues[0]["severity"] == "warning"
         assert issues[0]["details"]["zones"] == {"NL": ["wind_onshore"]}
+
+    @pytest.mark.asyncio
+    async def test_rows_with_every_type_at_zero_are_missing_and_warned(self):
+        # #107: ENTSO-E served 0 for all NL types for 23 hours; published as real.
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=["NL"],
+            generation_types=["solar", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        idx = pd.date_range("2026-08-29T00:00:00+02:00", periods=48, freq="h")
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Aggregated"): [484.0] * 20 + [0.0] * 4 + [484.0] * 24,
+             ("Solar", "Actual Aggregated"): [0.0] * 48},   # zero alone is normal at night
+            index=idx,
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        published = dataset.data["NL"]
+        assert published and all(v["nuclear_actual"] == 484.0 for v in published.values())
+        zero = [t.isoformat() for t in idx[20:24] if START <= t < END]
+        assert zero and not set(zero) & set(published)
+        issues = [i for i in dataset.metadata["collector_quality_issues"]
+                  if i["check_name"] == "all_types_zero"]
+        assert len(issues) == 1 and issues[0]["severity"] == "warning"
+        assert issues[0]["details"]["zones"]["NL"]["rows"] == len(zero)
+
+    @pytest.mark.asyncio
+    async def test_zone_at_zero_all_day_is_kept_as_served_and_warned(self):
+        # Dropping the zone would trip the schema-drift gate and block every feed.
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=["NL"],
+            generation_types=["solar", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Aggregated"): [0.0] * 48,
+             ("Solar", "Actual Aggregated"): [0.0] * 48},
+            index=pd.date_range("2026-08-29T00:00:00+02:00", periods=48, freq="h"),
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        rows = dataset.data["NL"]
+        assert rows and all(v == {"solar_actual": 0.0, "nuclear_actual": 0.0} for v in rows.values())
+        assert dataset.metadata["country_codes"] == ["NL"]
+        issues = [i for i in dataset.metadata["collector_quality_issues"]
+                  if i["check_name"] == "all_types_zero"]
+        assert len(issues) == 1
+        assert issues[0]["details"]["zones"]["NL"]["published_as_served"] is True
