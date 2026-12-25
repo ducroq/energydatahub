@@ -1,6 +1,6 @@
 {
-  "slot_date": "2026-12-24",
-  "timestamp": "2026-12-24T18:33:03.621270+00:00",
+  "slot_date": "2026-12-25",
+  "timestamp": "2026-12-25T18:36:34.687443+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 24,
@@ -212,7 +212,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 26,
+      "data_points": 27,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -222,7 +222,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 137,
+      "data_points": 138,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
