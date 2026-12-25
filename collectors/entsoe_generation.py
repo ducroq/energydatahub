@@ -55,6 +55,7 @@ from collectors._entsoe_shared import (
 )
 
 AGGREGATED_MISSING_CHECK = 'actual_aggregated_missing'
+ALL_TYPES_ZERO_CHECK = 'all_types_zero'
 from utils.timezone_helpers import normalize_timestamp_to_amsterdam
 
 
@@ -320,9 +321,12 @@ class EntsoeGenerationCollector(BaseCollector):
         }
 
         parsed = {}
+        self._zero_rows = {}  # zone -> timestamps of its all-types-zero rows
+        self._zero_zones = []  # zones with nothing else, published as served
 
         for country_code, type_data in raw_data.items():
             country_parsed = {}
+            zero_rows = {}  # rows where every reported actual is exactly 0
 
             # Collect all timestamps
             all_timestamps = set()
@@ -362,8 +366,24 @@ class EntsoeGenerationCollector(BaseCollector):
                                 if actual:
                                     gen_data['nuclear_availability'] = round(actual / capacity, 3)
 
+                    # Every reported type at exactly 0 at once is an ENTSO-E placeholder,
+                    # not generation (#107: NL 12-18 14:15 to 12-19 13:30). Missing, not 0.
+                    actuals = [k for k in gen_data if k.endswith('_actual')]
+                    if len(actuals) >= 2 and all(gen_data[k] == 0 for k in actuals):
+                        zero_rows[ts_key] = dict(gen_data)
+                        for k in actuals:
+                            del gen_data[k]
+
                     if gen_data:
                         country_parsed[ts_key] = gen_data
+
+            if zero_rows:
+                self._zero_rows[country_code] = list(zero_rows)
+                if not country_parsed:
+                    # Dropping the whole zone would read as shape drift, which blocks
+                    # the publish of every feed. Keep it as served; the warning says so.
+                    country_parsed = zero_rows
+                    self._zero_zones.append(country_code)
 
             if country_parsed:
                 parsed[country_code] = country_parsed
@@ -397,6 +417,22 @@ class EntsoeGenerationCollector(BaseCollector):
                          + '; '.join(f"{z}: {', '.join(t)}" for z, t in sorted(consumption_only.items()))
                          + ' (left out, not substituted)'),
                 details={'zones': {z: sorted(t) for z, t in consumption_only.items()}},
+            )
+
+        drop_issues(self, ALL_TYPES_ZERO_CHECK)
+        zero_rows = getattr(self, '_zero_rows', None)
+        if zero_rows:
+            self._add_quality_issue(
+                check_name=ALL_TYPES_ZERO_CHECK,
+                severity='warning',
+                message=('ENTSO-E served 0 for every reported generation type at once in '
+                         + '; '.join(f"{z}: {len(t)} rows, {t[0]} to {t[-1]}"
+                                     + (', the whole zone: published as served, treat as MISSING'
+                                        if z in self._zero_zones else ', left out as missing')
+                                     for z, t in sorted(zero_rows.items()))),
+                details={'zones': {z: {'rows': len(t), 'first': t[0], 'last': t[-1],
+                                       'published_as_served': z in self._zero_zones}
+                                   for z, t in zero_rows.items()}},
             )
 
         if not data:

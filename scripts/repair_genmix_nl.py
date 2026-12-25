@@ -20,10 +20,17 @@ field is added. Each file is rewritten in place (same name, so Augur's
 filename-ordered merge is unaffected) through a temporary file that is decrypted
 back and checked before os.replace.
 
+Second rule (2026-12-25, #107): a row where every published type is exactly 0 is an
+ENTSO-E placeholder, never generation. Each such row is replaced by today's
+Aggregated values, but only when ENTSO-E now has all of them and they are not all 0
+(repaired: 12-18 14:15 to 12-19 13:30, and 12-08 07:15; 10-25 02:00+02:00 had no
+replacement). See repair_zero_rows.
+
 The current copies (data/generation_mix.json, docs/) are left to the next run.
 
 Usage:
     venv/bin/python scripts/repair_genmix_nl.py --dry-run
+    venv/bin/python scripts/repair_genmix_nl.py --zero-rows  # second rule only, few fetches
     venv/bin/python scripts/repair_genmix_nl.py            # then git add -f data/*_generation_mix.json
 """
 
@@ -128,6 +135,38 @@ def repair_cells(published: dict, df: pd.DataFrame) -> dict:
     return fixes
 
 
+def is_zero_row(fields: dict) -> bool:
+    return len(fields) >= 2 and all(v == 0 for v in fields.values())
+
+
+def repair_zero_rows(published: dict, df: pd.DataFrame) -> dict:
+    """{(ts, field): new_value} for rows published with every type at 0 (#107).
+
+    A row is replaced whole or not at all: if ENTSO-E still lacks one of its
+    types, or still says 0 for all of them, the row stays as published.
+    """
+    if df is None or df.empty:
+        return {}
+    by_instant = {t: i for i, t in enumerate(df.index.tz_convert('UTC'))}
+    fixes = {}
+    for ts, fields in published.items():
+        if not is_zero_row(fields):
+            continue
+        row = by_instant.get(pd.Timestamp(ts).tz_convert('UTC'))
+        if row is None:
+            continue
+        new = {}
+        for field in fields:
+            fragment = entsoe_name(field)
+            col = column_pair(df, fragment)[0] if fragment else None
+            if col is None or pd.isna(df[col].iloc[row]):
+                break
+            new[field] = float(df[col].iloc[row])
+        if len(new) == len(fields) and any(new.values()):
+            fixes.update({(ts, field): value for field, value in new.items()})
+    return fixes
+
+
 def fetch(client, published: dict) -> pd.DataFrame:
     """Both A75 series for NL, over the published span padded to whole hours in UTC
     (the API rounds period bounds to the hour)."""
@@ -158,6 +197,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--dry-run', action='store_true', help='compare and report, write nothing')
     parser.add_argument('--since', default='000000', help='only files dated on or after YYMMDD')
+    parser.add_argument('--zero-rows', action='store_true',
+                        help='only the all-types-zero rule; fetches only files that hold such a row')
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING, format='%(levelname)s %(message)s')
     log = logging.getLogger('repair')
@@ -184,13 +225,20 @@ def main() -> int:
         if not published:
             totals['no_nl'] += 1
             continue
+        if args.zero_rows and not any(is_zero_row(fields) for fields in published.values()):
+            totals['files_clean'] += 1
+            continue
         try:
             df = fetch(client, published)
         except Exception as e:  # one bad day must not stop the run
             totals['fetch_failed'] += 1
             log.warning(f"{name}: fetch failed ({type(e).__name__}) — left as is")
             continue
-        fixes = repair_cells(published, df)
+        fixes = repair_zero_rows(published, df)
+        if not args.zero_rows:
+            # Zero rows are repaired whole or not at all, so the cell rule never sees them.
+            others = {ts: f for ts, f in published.items() if not is_zero_row(f)}
+            fixes = {**repair_cells(others, df), **fixes}
         if not fixes:
             totals['files_clean'] += 1
             continue
