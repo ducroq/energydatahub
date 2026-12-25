@@ -1549,7 +1549,7 @@ def validate_dataset(
     return report
 
 
-# Flatline / zero-share check (FMEA rows 1 and 6, ranked check 1; 2026-12-12).
+# Flatline / zero-share check (FMEA rows 1 and 6; 2026-12-12).
 # Membership is explicit, not learned from each series' own history: measured over
 # the 60 daily slots to 2026-12-11, grid_imbalance balance_delta was 100% zero on
 # every one of them, so a history-relative check would have called that normal. And

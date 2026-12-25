@@ -1,11 +1,12 @@
 # FMEA incidents, full text
 
-Moved verbatim from `memory/fmea.md` on 2026-12-19 and 2026-12-23. Row numbers refer to its table.
+Moved verbatim from `memory/fmea.md` on 2026-12-19, 12-23 and 12-25. Row numbers refer to its table.
 
 ## Incident log (latest first)
 
 | Date | Row | What | Fix |
 |---|---|---|---|
+| 2026-12-23 | 3 | A local test run spent TenneT's day quota around 10:00 UTC: slot 12-23 carries 96 of 96 zero balance_delta | `scripts/run_tests.sh`; manual tests need `EDH_LIVE_TESTS=1` |
 | 2026-12-19 | 13 | The 06:15 watcher mailed every 15 minutes for 11 hours | `ffbd3e7e`; test runs it on a socket |
 | 2026-12-19 | 3, 1 | Retries of a held slot spent TenneT's quota: slot 12-18 published balance_delta zeros | `b379b785` keeps the complete day |
 | 2026-12-19 | 5 | ENTSO-E has no NL prices for delivery day 12-19: slots 12-18 and 12-19 short (96 points) | Held, then published short, as designed; #34 gives elspot D+1 |

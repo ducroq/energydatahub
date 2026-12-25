@@ -23,10 +23,10 @@ Last audit: 2026-12-23 (clean)
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
 - **NEXT SESSION STARTS HERE (from 2026-12-25).** On "continue", in order:
-  1. **First slot with `all_types_zero`** (12-25): `generation_mix` published, no unexpected warning; then close #107. #34 confirmed in slots 12-23 and 12-24; #107 repaired 12-25.
-  2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Done 12-25: Google Weather collector, the weather strategy doc and `backfill_entsoe.py` (#57) deleted; `docs/DASHBOARD_SETUP.md` stays (Jeroen). Google secrets removed from GitHub and `secrets.ini`. **Ask Jeroen**: retire `openweather.py` and `meteoserver.py` too, with their secrets? Next: `fmea.md`, `.claude/review-profile.md`; a fresh reader compares old and new.
-  3. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
-  4. **Next quality check** (`memory/fmea.md`): points per local day.
+  1. **Check slot 12-25** (first run with `all_types_zero`, and without Google Weather): published, `generation_mix` present, no unexpected warning. Then close #107.
+  2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). **Ask Jeroen**: retire `openweather.py` and `meteoserver.py` with their tests, key mappings (also in `test.yml`) and secrets? I advise yes: the daily run uses neither. Then `CLAUDE.md` (10.6k characters, loaded every session) and `project_active_decisions.md`; a fresh reader compares old and new.
+  3. **Next quality check** (`memory/fmea.md`): points per local day.
+  4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   5. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
   6. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
