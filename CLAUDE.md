@@ -59,7 +59,7 @@ collectors/
   _entsoe_shared.py / _openmeteo_shared.py   # Metadata publishes DELIVERED zones/locations (measured on
                              # PARSED data), never configured ones; Open-Meteo also: shared semaphore,
                              # 429 budget, module-wide cooldown
-  googleweather.py / openweather.py / meteoserver.py   # RETIRED — kept for cold revert
+  openweather.py / meteoserver.py   # RETIRED — kept for cold revert
 utils/
   data_types.py              # {metadata, data} envelope
   shape_signature.py         # STRUCTURE fingerprint. The sidecar is the BASELINE (advances on pass);
@@ -73,7 +73,6 @@ scripts/
   run_collection.sh          # THE daily run: sadalsuud, 19:30 Dutch time (scripts/systemd/README.md). Its log holds
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
-  backfill_entsoe.py         # BROKEN on v2.2+ files (#57) — dry-run only
 data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls, _issue_streak)
 docs/                        # PUBLISH ROOT, public via raw.githubusercontent.com (Pages off). No internal notes here;

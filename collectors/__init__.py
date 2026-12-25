@@ -28,7 +28,6 @@ from collectors.entsoe_hydro import EntsoeHydroCollector
 from collectors.energyzero import EnergyZeroCollector
 from collectors.epex import EpexCollector
 from collectors.openweather import OpenWeatherCollector
-from collectors.googleweather import GoogleWeatherCollector
 from collectors.meteoserver import MeteoServerWeatherCollector, MeteoServerSunCollector
 from collectors.luchtmeetnet import LuchtmeetnetCollector
 from collectors.tennet import TennetCollector
@@ -60,7 +59,6 @@ __all__ = [
 
     # Weather collectors
     'OpenWeatherCollector',      # OpenWeather API
-    'GoogleWeatherCollector',    # Google Weather API (multi-location)
     'MeteoServerWeatherCollector',  # MeteoServer weather (HARMONIE)
     'MeteoServerSunCollector',   # MeteoServer solar radiation
 

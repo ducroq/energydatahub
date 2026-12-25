@@ -24,7 +24,7 @@ Last audit: 2026-12-23 (clean)
 
 - **NEXT SESSION STARTS HERE (from 2026-12-25).** On "continue", in order:
   1. **First slot with `all_types_zero`** (12-25): `generation_mix` published, no unexpected warning; then close #107. #34 confirmed in slots 12-23 and 12-24; #107 repaired 12-25.
-  2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Done 12-23: audit, test runner, incident rows archived. **Ask Jeroen first about retiring**: `docs/WEATHER_LOCATION_STRATEGY.md` (668 lines, a 2025 plan around the retired Google API), `docs/DASHBOARD_SETUP.md`, `collectors/googleweather.py` with the four `tests/manual/test_google_*` files (Jeroen 12-23: not in use; check for a leftover key on sadalsuud), `scripts/backfill_entsoe.py` (broken, #57). After that `fmea.md`, `.claude/review-profile.md`; a fresh reader compares old and new.
+  2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Done 12-25: Google Weather collector, the weather strategy doc and `backfill_entsoe.py` (#57) deleted; `docs/DASHBOARD_SETUP.md` stays (Jeroen). Left for Jeroen: delete the GitHub secrets `GOOGLE_WEATHER_API_KEY` and `GOOGLE_API_KEY`, and the `google*` entries in `secrets.ini` here and on sadalsuud (nothing reads them). Next: `fmea.md`, `.claude/review-profile.md`; a fresh reader compares old and new.
   3. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   4. **Next quality check** (`memory/fmea.md`): points per local day.
   5. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.

@@ -52,7 +52,6 @@ jobs:
         ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
         OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
         METEO_API_KEY: ${{ secrets.METEO_API_KEY }}
-        GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
       run: |
         python -m pytest tests/ -v -m "not manual" --cov=utils --cov=collectors --cov-report=term --cov-report=xml
 

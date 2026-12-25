@@ -1,6 +1,6 @@
 # Energy Data Hub
 
-A robust Python-based system for collecting, processing, and publishing energy price, weather forecast, and grid imbalance data for energy optimization applications. The system fetches data from multiple sources including ENTSO-E, Energy Zero, EPEX SPOT, Nord Pool Elspot, OpenWeather, MeteoServer, Google Weather API, Luchtmeetnet, and TenneT TSO, providing comprehensive data for energy management decisions.
+A robust Python-based system for collecting, processing, and publishing energy price, weather forecast, and grid imbalance data for energy optimization applications. The system fetches data from multiple sources including ENTSO-E, Energy Zero, EPEX SPOT, Nord Pool Elspot, Open-Meteo, Luchtmeetnet, and TenneT TSO, providing comprehensive data for energy management decisions.
 
 ## 🌟 Features
 

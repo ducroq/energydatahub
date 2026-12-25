@@ -71,8 +71,6 @@ def load_secrets(script_dir: str, filename: str = 'secrets.ini') -> ConfigParser
         'ENTSOE_API_KEY': ('api_keys', 'entsoe'),
         'OPENWEATHER_API_KEY': ('api_keys', 'openweather'),
         'METEO_API_KEY': ('api_keys', 'meteo'),
-        'GOOGLE_API_KEY': ('api_keys', 'google'),
-        'GOOGLE_WEATHER_API_KEY': ('api_keys', 'google_weather'),
         'TENNET_API_KEY': ('api_keys', 'tennet'),
         'NED_API_KEY': ('api_keys', 'ned'),
         'ALPHA_VANTAGE_API_KEY': ('api_keys', 'alpha_vantage'),
