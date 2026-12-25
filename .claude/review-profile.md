@@ -10,21 +10,16 @@ Read by `review-changes` Step 1: this repo's half of that skill. History of ever
 | **MEDIUM** | `CLAUDE.md`, `docs/**`, `/README.md`, `.github/dependabot.yml`, `memory/project_published_dataset_checklist.md` |
 | **LOW** | `memory/**`, `memory/work-items/**`, `data/**` |
 
-No Depth column: the skill gates each lens on the tier (guarantee-preservation HIGH only;
-doc-accuracy MEDIUM and HIGH; shell-correctness HIGH with shell changed; adversarial always), plus
-this file's project lenses. At HIGH that is four lenses, five when shell or YAML changed.
-Full depth regardless of tier: a diff over 200 lines; any diff that removes or loosens a check (a
-deleted guard, a weakened assertion, a broadened exclusion, an added gate exemption); any change to
-a shell script or executable, a predicate on the FILE (mode, shebang), not on `scripts/**`.
-Trimming tiers cannot make these cheaper; only splitting the change can.
-`**` crosses directory levels; a leading `/` anchors to the repo root. Most specific pattern wins;
-on a tie, the highest tier.
+The skill gates each lens on the tier; the Project lenses below run on top. Full depth regardless of
+tier: a diff over 200 lines; any diff that removes or loosens a check (a deleted guard, a weakened
+assertion, a broadened exclusion, an added gate exemption); any change to a shell script or executable
+(judged by mode or shebang, not by `scripts/**`). `**` crosses directory levels; a leading `/` anchors to
+the repo root. Most specific pattern wins; on a tie, the highest tier.
 
 ## Guarantee surfaces
 
-⚠️ **Every path here must sit in the HIGH row above.** The guarantee lens is HIGH-gated, so a
-guarantee on a lower-tiered path can never fire — and the report renders that as a clean pass.
-Check it in this direction: read each entry, then find its tier above.
+⚠️ **Every path here must sit in the HIGH row above**: the guarantee lens is HIGH-gated, so on a
+lower-tiered path it never runs and the report still reads as a clean pass.
 
 - utils/schema_registry.py: any shape change bumps CURRENT_SCHEMA_VERSION *and* adds a
   _migrate_X_to_Y function *and* adds a SCHEMA_CHANGELOG entry. All three or none.
@@ -35,11 +30,8 @@ Check it in this direction: read each entry, then find its tier above.
   severity — no parallel list may reappear. Only 'critical' aborts a publish.
 - utils/secure_data_handler.py: AES-CBC + HMAC-SHA256 on everything published; keys never
   inlined, never logged.
-- settings.ini: `encryption = 1`. This is the switch that decides whether the published
-  files are ciphertext or plaintext. Any diff that clears, comments out, or conditionalises
-  it publishes the whole dataset in the clear in a public repo's `docs/`. Treat a change
-  here as GUARANTEE WEAKENED unless the diff also explains why publishing plaintext is
-  intended.
+- settings.ini: `encryption = 1`. Clearing, commenting out or conditionalising it publishes the whole
+  dataset as plaintext in a public repo. GUARANTEE WEAKENED unless the diff explains why that is intended.
 - data/_shape_signatures.json: the schema-drift tripwire's baseline — it must stay tracked,
   or `git show HEAD:` in scripts/detect_schema_drift.py resolves to nothing and the tripwire
   silently passes. Same for data/_upstream_empty_streak.json and the #38 escalation counter.
@@ -72,10 +64,6 @@ Check it in this direction: read each entry, then find its tier above.
 `scripts/run_tests.sh` (all tests, parallel, checks its own count). One file:
 `venv/bin/python -m pytest tests/unit/test_x.py --no-cov`, never the system interpreter. No lint step.
 
-## Always-full-depth carve-outs (project additions)
-
-None beyond the skill's own list.
-
 ## Project lenses
 
 - `shell-and-yaml-correctness` — HIGH only, and only when the diff contains shell or YAML: a changed
@@ -106,10 +94,9 @@ Report: OK or ISSUE, with the specific bug.
   quality signal.
 
 ```
-This project's recurring failure: a registered behaviour that should enforce or surface something
-silently no-ops at a downstream layer, and the absence looks like "data is clean" (GoogleWeather
-401-ing with success exit codes for 7 months; value-range checks skipping nested feeds; TenneT's
-collect() override dropping balance_delta_status). Signature: unit tests green, live run drops the field.
+This project's recurring failure: a registered behaviour silently no-ops at a downstream layer, and the
+absence looks like "data is clean" (a collector returning 401 with success exit codes for 7 months).
+Signature: unit tests green, live run drops the field.
 
 For every new or changed field, check, severity, or quality signal in this diff, trace it
 through EVERY layer until it is observable on disk or in the operator log:

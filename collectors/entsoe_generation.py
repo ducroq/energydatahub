@@ -322,11 +322,12 @@ class EntsoeGenerationCollector(BaseCollector):
 
         parsed = {}
         self._zero_rows = {}  # zone -> timestamps of its all-types-zero rows
-        self._zero_zones = []  # zones with nothing else, published as served
+        self._zero_zones = []  # zones whose zero rows are published as served
 
         for country_code, type_data in raw_data.items():
             country_parsed = {}
-            zero_rows = {}  # rows where every reported actual is exactly 0
+            as_served = {}  # every row, all-types-zero ones included
+            zero_rows = []  # timestamps where every reported actual is exactly 0
 
             # Collect all timestamps
             all_timestamps = set()
@@ -363,26 +364,31 @@ class EntsoeGenerationCollector(BaseCollector):
                             capacity = INSTALLED_CAPACITY.get(country_code, {}).get('nuclear', 0)
                             if capacity > 0:
                                 actual = gen_data.get('nuclear_actual', gen_data.get('nuclear_forecast'))
-                                if actual:
+                                if actual is not None:
                                     gen_data['nuclear_availability'] = round(actual / capacity, 3)
 
                     # Every reported type at exactly 0 at once is an ENTSO-E placeholder,
                     # not generation (#107: NL 12-18 14:15 to 12-19 13:30). Missing, not 0.
+                    if gen_data:
+                        as_served[ts_key] = dict(gen_data)
                     actuals = [k for k in gen_data if k.endswith('_actual')]
                     if len(actuals) >= 2 and all(gen_data[k] == 0 for k in actuals):
-                        zero_rows[ts_key] = dict(gen_data)
+                        zero_rows.append(ts_key)
                         for k in actuals:
                             del gen_data[k]
+                        gen_data.pop('nuclear_availability', None)  # derived from the 0
 
                     if gen_data:
                         country_parsed[ts_key] = gen_data
 
             if zero_rows:
-                self._zero_rows[country_code] = list(zero_rows)
-                if not country_parsed:
-                    # Dropping the whole zone would read as shape drift, which blocks
-                    # the publish of every feed. Keep it as served; the warning says so.
-                    country_parsed = zero_rows
+                self._zero_rows[country_code] = zero_rows
+                kept = {k for row in country_parsed.values() for k in row}
+                if {k for row in as_served.values() for k in row} - kept:
+                    # Losing the zone or one of its fields would read as shape drift,
+                    # which blocks the publish of every feed. Keep the zero rows; the
+                    # warning says so.
+                    country_parsed = as_served
                     self._zero_zones.append(country_code)
 
             if country_parsed:
@@ -427,7 +433,7 @@ class EntsoeGenerationCollector(BaseCollector):
                 severity='warning',
                 message=('ENTSO-E served 0 for every reported generation type at once in '
                          + '; '.join(f"{z}: {len(t)} rows, {t[0]} to {t[-1]}"
-                                     + (', the whole zone: published as served, treat as MISSING'
+                                     + (', published as served, treat as MISSING'
                                         if z in self._zero_zones else ', left out as missing')
                                      for z, t in sorted(zero_rows.items()))),
                 details={'zones': {z: {'rows': len(t), 'first': t[0], 'last': t[-1],

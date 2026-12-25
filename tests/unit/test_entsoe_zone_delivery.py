@@ -691,3 +691,55 @@ class TestGenerationActualColumn:
                   if i["check_name"] == "all_types_zero"]
         assert len(issues) == 1
         assert issues[0]["details"]["zones"]["NL"]["published_as_served"] is True
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("zone,nuclear,solar,all_fields", [
+        # one surviving row that reports only solar: dropping the zeros would lose nuclear
+        ("NL", [0.0] * 23 + [None], [0.0] * 23 + [5.0], {"nuclear_actual", "solar_actual"}),
+        # a zone with nuclear_availability keeps that field when it is 0 all day
+        ("BE", [0.0] * 24, [0.0] * 24, {"nuclear_actual", "solar_actual", "nuclear_availability"}),
+    ])
+    async def test_zero_rows_are_kept_when_dropping_them_would_lose_a_field(
+            self, zone, nuclear, solar, all_fields):
+        # A field gone from a zone is shape drift, which blocks the publish of every feed.
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=[zone],
+            generation_types=["solar", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Aggregated"): nuclear, ("Solar", "Actual Aggregated"): solar},
+            index=pd.date_range(START, periods=24, freq="h"), dtype=float,
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        rows = dataset.data[zone]
+        assert len(rows) == 24 and {k for r in rows.values() for k in r} == all_fields
+        issue, = [i for i in dataset.metadata["collector_quality_issues"]
+                  if i["check_name"] == "all_types_zero"]
+        assert issue["details"]["zones"][zone]["published_as_served"] is True
+
+    @pytest.mark.asyncio
+    async def test_dropped_zero_row_leaves_no_derived_field_behind(self):
+        c = EntsoeGenerationCollector(
+            api_key="k", country_codes=["BE"],
+            generation_types=["solar", "nuclear"],
+            include_forecast=False, include_actual=True,
+        )
+        df = pd.DataFrame(
+            {("Nuclear", "Actual Aggregated"): [0.0] * 4 + [3000.0] * 20,
+             ("Solar", "Actual Aggregated"): [0.0] * 24},
+            index=pd.date_range(START, periods=24, freq="h"),
+        )
+
+        async def fake(query_func, *args, **kwargs):
+            return df
+
+        with patch.object(c, "_retry_single", side_effect=fake):
+            dataset = await c.collect(START, END)
+        rows = dataset.data["BE"]
+        assert len(rows) == 20 and all(r["nuclear_actual"] == 3000.0 for r in rows.values())

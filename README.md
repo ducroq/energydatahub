@@ -130,8 +130,11 @@ Encrypted data is committed to `docs/` daily (GitHub Pages is off). Read the raw
    ```ini
    [api_keys]
    entsoe = YOUR_ENTSOE_API_KEY
-   openweather = YOUR_OPENWEATHER_API_KEY
-   meteo = YOUR_METEOSERVER_API_KEY
+   tennet = YOUR_TENNET_API_KEY
+   # optional; without a key the feed is skipped
+   ned = YOUR_NED_API_KEY
+   alpha_vantage = YOUR_ALPHA_VANTAGE_API_KEY
+   gie = YOUR_GIE_API_KEY
 
    [security_keys]
    encryption = YOUR_BASE64_ENCODED_ENCRYPTION_KEY
@@ -156,8 +159,7 @@ For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_C
 - `ENCRYPTION_KEY`: Base64-encoded 256-bit encryption key
 - `HMAC_KEY`: Base64-encoded 256-bit HMAC key
 - `ENTSOE_API_KEY`: ENTSO-E Transparency Platform key
-- `OPENWEATHER_API_KEY`: OpenWeather API key
-- `METEO_API_KEY`: MeteoServer API key
+- `TENNET_API_KEY`: TenneT API key
 
 ### Running Tests
 
@@ -224,8 +226,7 @@ Alternative to `secrets.ini` for CI/CD:
 export ENCRYPTION_KEY="base64_encoded_key"
 export HMAC_KEY="base64_encoded_key"
 export ENTSOE_API_KEY="your_api_key"
-export OPENWEATHER_API_KEY="your_api_key"
-export METEO_API_KEY="your_api_key"
+export TENNET_API_KEY="your_api_key"
 ```
 
 ## 📊 Data Sources
