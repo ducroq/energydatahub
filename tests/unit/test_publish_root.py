@@ -13,7 +13,6 @@ PUBLISHED_DOCS = {
     "docs/CI_CD_SETUP.md",
     "docs/DASHBOARD_SETUP.md",
     "docs/DATA_COLLECTION_OVERVIEW.md",
-    "docs/WEATHER_LOCATION_STRATEGY.md",
     "docs/decisions/ADR-001-time-resolution-strategy.md",
     "docs/decisions/README.md",
 }

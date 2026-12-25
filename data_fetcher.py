@@ -109,10 +109,6 @@ from collectors import (
     EnergyZeroCollector,
     EpexCollector,
     ElspotCollector,
-    # GoogleWeatherCollector removed from active imports 2026-06-05 — replaced
-    # by Open-Meteo. Class file at collectors/googleweather.py is retained for
-    # cold revert; re-add this import alongside uncommenting the instantiation
-    # in main() to restore.
     LuchtmeetnetCollector,
     TennetCollector,
     NedCollector,
@@ -348,16 +344,10 @@ async def main() -> None:
 
         config = load_secrets(script_dir, SECRETS_FILE_NAME)
         entsoe_api_key = config.get('api_keys', 'entsoe')
-        # Google Weather API key — now optional (collector disabled 2026-06-05,
-        # replaced by Open-Meteo). Kept in secrets for potential revival.
-        # All four optional-key blocks below catch only the specific
-        # missing-key errors so genuine config-loading failures (missing file,
-        # parse error) propagate as crashes instead of being silently swallowed.
-        try:
-            google_weather_api_key = config.get('api_keys', 'google_weather')
-        except (configparser.NoSectionError, configparser.NoOptionError):
-            google_weather_api_key = None
         tennet_api_key = config.get('api_keys', 'tennet')
+        # The optional-key blocks below catch only the specific missing-key
+        # errors, so genuine config-loading failures (missing file, parse error)
+        # propagate as crashes instead of being silently swallowed.
         # NED.nl API key (optional - only available after registration approval)
         try:
             ned_api_key = config.get('api_keys', 'ned')
@@ -383,7 +373,6 @@ async def main() -> None:
         handler = SecureDataHandler(encryption_key, hmac_key)
 
         # Strategic locations for pan-European weather (Model A - price prediction)
-        # See WEATHER_LOCATION_STRATEGY.md for detailed rationale
         strategic_locations = [
             # Germany - Most important (50%+ of EU renewable capacity)
             {"name": "Hamburg_DE", "lat": 53.5511, "lon": 9.9937},      # North German wind belt
@@ -401,7 +390,7 @@ async def main() -> None:
         ]
 
         # Offshore wind farm locations - actual open-sea coordinates
-        # These are fetched via Open-Meteo (supports offshore) instead of Google Weather (404 errors)
+        # These are fetched via Open-Meteo (supports offshore)
         offshore_wind_locations = [
             # Dutch offshore wind farms
             {"name": "Borssele_NL", "lat": 51.7000, "lon": 3.0000},      # Borssele wind farm area (1.5 GW)
@@ -423,8 +412,7 @@ async def main() -> None:
             {"name": "NorthSeaBE_BE", "lat": 51.5833, "lon": 2.8000},    # Belgian offshore cluster
         ]
 
-        # Google Weather uses only strategic onshore locations (doesn't support open-sea)
-        # Offshore wind data comes from Open-Meteo instead
+        # Onshore only; the offshore points have their own collector
         all_weather_locations = strategic_locations
 
         # Solar production locations for supply prediction
@@ -483,7 +471,7 @@ async def main() -> None:
         # End at end of tomorrow (23:59:59) - for standard forecasts
         tomorrow = today + timedelta(days=2) - timedelta(seconds=1)
 
-        # Extended horizon for Google Weather (10 days) - for Model A price prediction
+        # Extended horizon (10 days) - for Model A price prediction
         ten_days_ahead = today + timedelta(days=10)
 
         # Extended horizon for buurt-level forecasting (16 days, Open-Meteo cap) —
@@ -511,20 +499,8 @@ async def main() -> None:
         energy_zero_collector = EnergyZeroCollector()
         epex_collector = EpexCollector()
         elspot_collector = ElspotCollector()
-        # GoogleWeatherCollector disabled 2026-06-05 — replaced by a second
-        # OpenMeteoWeatherCollector instance (`openmeteo_strategic_collector`)
-        # writing to the same `weather_forecast_multi_location.json` output.
-        # Class file `collectors/googleweather.py` is intentionally retained so
-        # this is a 1-block uncomment to revert.
-        # googleweather_collector = GoogleWeatherCollector(
-        #     api_key=google_weather_api_key,
-        #     locations=all_weather_locations,  # Strategic onshore locations only
-        #     hours=240  # 10 days hourly forecast
-        # )
-
         # Open-Meteo Weather collector for strategic CWE+DK price-coupling
-        # locations (replaces GoogleWeatherCollector). 10-day horizon to match
-        # the previous Google output and downstream dashboard chart titles.
+        # locations. 10-day horizon, matching the downstream dashboard chart titles.
         openmeteo_strategic_collector = OpenMeteoWeatherCollector(
             locations=all_weather_locations,
             forecast_days=10
@@ -534,7 +510,6 @@ async def main() -> None:
 
         # Open-Meteo Offshore Wind collector (FREE - no API key needed)
         # Uses actual offshore coordinates - Open-Meteo's global models support open-sea locations
-        # Unlike Google Weather which returns 404 for offshore coordinates
         openmeteo_offshore_wind_collector = OpenMeteoOffshoreWindCollector(
             locations=offshore_wind_locations,
             forecast_days=10  # 10-day forecast for price prediction

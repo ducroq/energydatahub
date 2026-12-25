@@ -44,11 +44,6 @@ jobs:
         ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
         HMAC_KEY: ${{ secrets.HMAC_KEY }}
         ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
-        # GoogleWeatherCollector was disabled 2026-06-05 (replaced by
-        # Open-Meteo). The secret is retained as a cold-revert option;
-        # if Google Weather will not be revived, delete the secret from
-        # the GH Actions secret store and this env line.
-        GOOGLE_WEATHER_API_KEY: ${{ secrets.GOOGLE_WEATHER_API_KEY }}
         TENNET_API_KEY: ${{ secrets.TENNET_API_KEY }}
         NED_API_KEY: ${{ secrets.NED_API_KEY }}
         ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}

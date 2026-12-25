@@ -19,3 +19,5 @@ Analyzed all collectors for backfill capability (2026-03-30):
 ## Pre-Oct-2025 files
 
 26 files (2025-09-28 to 10-24) have malformed timestamps in their non-ENTSO-E datasets, so `save_data_file()` rejects re-saving them. Jeroen: skip (2026-03-28). To fix one, normalize its timestamps first.
+
+**No tool repairs prices in an existing `energy_price_forecast` file**: `backfill_missed_run.py` excludes prices, and `backfill_entsoe.py` (broken since schema 2.2, #57) was deleted 2026-12-25. ENTSO-E still serves the history.
