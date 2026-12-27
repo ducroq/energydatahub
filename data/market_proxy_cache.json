@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-25T19:30:07.313275+01:00",
+  "cached_at": "2026-12-27T08:21:51.199880+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -40,7 +40,6 @@
       "volatility_7d": 2.44,
       "trend_7d": "down",
       "history": {
-        "2026-11-19": 84.46,
         "2026-11-20": 88.45,
         "2026-11-23": 89.74,
         "2026-11-24": 91.67,
@@ -85,5 +84,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "46c0d04d6168280eef174bc4df7356984e17954c51e5a9531bbe6e25c978a42d"
+  "signature": "a4b1beb4a15016965d72a1b28b942b7bcbdde2b317acb9905afdb559e2d8899a"
 }
