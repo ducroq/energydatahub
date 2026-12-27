@@ -260,3 +260,23 @@ def test_the_collector_gets_a_tennet_cache_that_survives_the_clone_reset(box):
     seen = box.tmp / 'seen'
     assert box.run(STUB_DURING=f'printf %s "$EDH_TENNET_CACHE" > {seen}').returncode == 0
     assert seen.read_text() == str(box.state / 'tennet_day.json')
+
+
+def test_each_different_field_drift_is_mailed_once(box):
+    """The note always says just "field drift", so the detail decides whether it is news:
+    a second loss, or the recovery, on the next slot went unmailed (2026-12-27)."""
+    box.push_other('scripts/detect_schema_drift.py',
+                   'import os\nopen(os.environ["GITHUB_OUTPUT"], "a").write('
+                   '"field_drift=" + os.environ.get("STUB_DRIFT", "") + "\\n")\n')
+    mails, notify = box.tmp / 'mails', box.tmp / 'notify.py'
+    mails.write_text('')
+    notify.write_text(f'import sys\nopen({str(mails)!r}, "a").write(sys.stdin.read() + "=====")\n'
+                      'print("SENT: ok")\n')
+    counts = []
+    for day, drift in enumerate(('DE_LU dropped solar', 'DE_LU dropped solar', 'DE_LU dropped wind',
+                                 'DE_LU restored solar', '', 'DE_LU restored solar'), start=11):
+        p = box.run(now=f'2026-12-{day}T19:30', EDH_NOTIFY=str(notify), STUB_DRIFT=drift)
+        assert p.returncode == 0, p.stdout + p.stderr
+        counts.append(mails.read_text().count('====='))
+    assert counts == [1, 1, 2, 3, 3, 4]
+    assert 'DE_LU restored solar' in mails.read_text()
