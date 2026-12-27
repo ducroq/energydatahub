@@ -13,7 +13,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 
 | # | Failure mode | S | O | D | Control now | Next |
 |---|---|---|---|---|---|---|
-| 1 | Fallback, synthesised or placeholder values published as real (TenneT balance_delta zeros; ENTSO-E NL generation zeros) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES`; `all_types_zero` (generation_mix rows with every type at 0 left out, with a warning; published as served where dropping them would lose the zone or a field, which trips the drift gate) | A single type at 0 while the others are real: `flatline` covers wind only, from 50% |
+| 1 | Fallback, synthesised or placeholder values published as real (TenneT balance_delta zeros; ENTSO-E NL generation zeros) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES`; `all_types_zero` (generation_mix rows with every type at 0 left out, with a warning; published as served where dropping them would lose the zone or a field, which can trip the drift gate) | A single type at 0 while the others are real: `flatline` covers wind only, from 50% |
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
 | 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | A held slot's retry after 00:00 UTC still spends the next slot's calls (#108) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
@@ -23,7 +23,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
 | 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third independent NL source would name the wrong one, assuming one fault at a time |
-| 11 | Schema or structure drift | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`) | |
+| 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`); a field one member lost warns and mails | A zone that never recovers is reported once (#47) |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
 | 14 | Logged reason hides the cause | M | H | M | HTTP status + scrubbed body in issues and `collector_errors` | Sample reasons at `/audit-context` |
@@ -49,5 +49,4 @@ Open incidents only; closed ones: `memory/archive/fmea-incidents.md`.
 
 | Date | Row | What | Fix |
 |---|---|---|---|
-| 2026-12-20 | 1 | ENTSO-E zeros for all NL generation types, 12-18 14:15 to 12-19 13:30, published as real; also one row each on 12-08 07:15 and 10-25 02:00 | `all_types_zero` in `collectors/entsoe_generation.py`; 95 rows in 3 files repaired 12-25 (`scripts/repair_genmix_nl.py --zero-rows`). ENTSO-E has no replacement for the 10-25 row, still 0 in the archive (#107) |
 | 2026-12-20 | 3 | Slot 12-19's night retry spent slot 12-20's TenneT calls: 16 of 96 balance_delta real | Open: #108 |

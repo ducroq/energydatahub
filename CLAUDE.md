@@ -59,7 +59,6 @@ collectors/
   _entsoe_shared.py / _openmeteo_shared.py   # Metadata publishes DELIVERED zones/locations (measured on
                              # PARSED data), never configured ones; Open-Meteo also: shared semaphore,
                              # 429 budget, module-wide cooldown
-  openweather.py / meteoserver.py   # RETIRED — kept for cold revert
 utils/
   data_types.py              # {metadata, data} envelope
   shape_signature.py         # STRUCTURE fingerprint. The sidecar is the BASELINE (advances on pass);
@@ -70,6 +69,7 @@ scripts/
                              # (MEMBER_MAPPED_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
                              # on critical feeds only per FIELD_DRIFT_CRITICAL_EXCEPTIONS, and is
                              # alarmed (mail); diagnostic-only diffs are not drift
+  explain_shape_hash.py      # Which field was missing when the drift gate blocked: feed + blocked hash
   run_collection.sh          # THE daily run: sadalsuud, 19:30 Dutch time (scripts/systemd/README.md). Its log holds
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate

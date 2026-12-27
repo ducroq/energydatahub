@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from collectors import (
     EnergyZeroCollector,
     EpexCollector,
-    OpenWeatherCollector,
     CircuitBreakerConfig
 )
 
@@ -119,80 +118,6 @@ class TestEpexCollector:
         assert metadata['data_type'] == 'energy_price'
         assert 'Awattar' in metadata['source']
         assert 'EUR/MWh' in metadata['units']
-
-
-class TestOpenWeatherCollector:
-    """Test OpenWeather collector."""
-
-    def test_initialization(self):
-        """Test collector initialization."""
-        collector = OpenWeatherCollector(
-            api_key="test_key",
-            latitude=52.37,
-            longitude=4.89
-        )
-        assert collector.name == "OpenWeatherCollector"
-        assert collector.data_type == "weather"
-        assert collector.api_key == "test_key"
-        assert collector.latitude == 52.37
-        assert collector.longitude == 4.89
-
-    @pytest.mark.asyncio
-    async def test_parse_response(self):
-        """Test parsing OpenWeather API response."""
-        collector = OpenWeatherCollector(
-            api_key="test_key",
-            latitude=52.37,
-            longitude=4.89
-        )
-
-        # Create test date and convert to Unix timestamp
-        start = datetime(2025, 10, 25, 0, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
-        end = datetime(2025, 10, 26, 0, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
-        test_dt = datetime(2025, 10, 25, 12, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
-
-        # Mock API response with correct timestamp for 2025
-        mock_data = {
-            'list': [
-                {
-                    'dt': int(test_dt.timestamp()),  # Unix timestamp for Oct 25, 2025 12:00
-                    'main': {
-                        'temp': 15.5,
-                        'pressure': 1013,
-                        'humidity': 75
-                    },
-                    'weather': [{'description': 'clear sky'}],
-                    'wind': {'speed': 3.5},
-                    'clouds': {'all': 20}
-                }
-            ]
-        }
-
-        parsed = collector._parse_response(mock_data, start, end)
-
-        assert len(parsed) >= 1
-        # Check that weather data has multiple fields (keys are prefixed like 'main_temp')
-        for timestamp, data in parsed.items():
-            assert isinstance(data, dict)
-            # Check for temperature field (can be 'temp', 'main_temp', or contain 'temp' in keys)
-            assert any('temp' in key.lower() for key in data.keys())
-
-    def test_metadata(self):
-        """Test metadata generation."""
-        collector = OpenWeatherCollector(
-            api_key="test_key",
-            latitude=52.37,
-            longitude=4.89
-        )
-        start = datetime(2025, 10, 25, 12, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
-        end = datetime(2025, 10, 25, 13, 0, tzinfo=ZoneInfo('Europe/Amsterdam'))
-
-        metadata = collector._get_metadata(start, end)
-
-        assert metadata['data_type'] == 'weather'
-        assert 'OpenWeather' in metadata['source']
-        assert metadata['latitude'] == 52.37
-        assert metadata['longitude'] == 4.89
 
 
 class TestCollectorConfiguration:

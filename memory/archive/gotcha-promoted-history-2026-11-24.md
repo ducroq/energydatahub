@@ -19,3 +19,4 @@ Moved out of `memory/gotcha-log.md` by read-surface thinning. The live table kee
 - Parallel registries, 2026-12-12: the repair script's copied type list, caught in review.
 - Silent quality-gate skip, 2026-12-12: both `grid_imbalance` flatline paths resolved to nothing, caught by replay.
 - Guard signal integrity, 2026-12-13: a repair rule without its known-good case; 2026-12-19: two checks that measured nothing.
+- 2026-12-26, within-feed shape churn (8th): `generation_mix` lost DE_LU `solar_actual` for one run; all 20 feeds lost the evening. Fixed in `d68f66da`.

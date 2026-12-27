@@ -23,14 +23,15 @@ Last audit: 2026-12-23 (clean)
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
 - **NEXT SESSION STARTS HERE (from 2026-12-27).** On "continue", in order:
-  1. **Slot 12-26 was blocked** (ENTSO-E left out DE_LU solar), recollected 12-27 08:27; the gate now warns on that (`memory/project_active_decisions.md`). Slot 12-25, the first with `all_types_zero`, published clean (`generation_mix` 216 rows, no issues): close #107.
-  2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). **Ask Jeroen**: retire `openweather.py` and `meteoserver.py` with their tests, key mappings (also in `test.yml`) and secrets? I advise yes: the daily run uses neither. Then `CLAUDE.md` (10.6k characters, loaded every session) and `project_active_decisions.md`; a fresh reader compares old and new.
-  3. **Next quality check** (`memory/fmea.md`): points per local day.
+  1. **Check the slots since 12-27** (first on `d68f66da` and `df9c1201`): published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
+  2. **Next quality check** (`memory/fmea.md`): points per local day. It would also report a short zone.
+  3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `CLAUDE.md` (10.6k characters, loaded every session), then `project_active_decisions.md`; a fresh reader compares old and new.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   5. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
-  6. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+  6. **2027-01-11**: H10, H13-H16 are due. H13 is over its limit (3 of 16 slots late or short).
+  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
-  - **Outside reviews**: `outside-run review` works for Codex (until ~12-26) and Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run). `local/` does not travel.
+  - **Outside reviews**: `outside-run review` works for Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run); Codex access ran to ~12-26, check first. `local/` does not travel.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State

@@ -21,7 +21,7 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md` |
 | Silent quality-gate skip. A check reports its denominator. Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
-| Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 7 (2026-11-17) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
+| Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 8 (2026-12-26) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
 | Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement; a grep and a verify probe are guards too. Recurred after promotion 5x | 6 (2026-12-19) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 
@@ -33,6 +33,7 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 |------|---------|-----------------------------------|----------|--------|
 | 2026-10-28 | Published-dataset lists drift apart silently (c40a53b, #3) | AST of `data_fetcher.main` + workflow YAML; asserts dated save, current copy, sidecar and both workflow lists agree; published ⊆ `quality_datasets` (2 named exemptions) ⊆ `EXPECTED_DATA_TYPE` | `tests/unit/test_published_feed_registries.py` | live (6 ablations red) |
 | 2026-12-23 | A split test run named `tests/manual/` and spent TenneT's day quota; `test_circuit_breaker_real_api` hung on live ENTSO-E (12-19) | the runner never names either and compares its count with pytest's; the tests under `tests/manual/` skip without `EDH_LIVE_TESTS=1` | `scripts/run_tests.sh`, `tests/manual/conftest.py` | live (seeded failure red) |
+| 2026-12-27 | A drift block leaves only two hashes; finding the lost field took a hand-written search | drops fields from the published signature until the hash matches | `scripts/explain_shape_hash.py` | live (12-26 incident as test) |
 | 2026-12-10 | Files not meant to be public reached `docs/` (x3) | every tracked `docs/` file is a feed JSON or on an explicit list; no key-shaped string in any tracked `.md` | `tests/unit/test_publish_root.py` | live (ablated red) |
 
 ## Open lessons
@@ -57,3 +58,5 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Leaving rows out of a feed as "missing" | Ask what happens when that empties a member or drops its last row with some field: the drift gate can block every feed. Keep it as served, with a warning. The first fix covered only the empty member | 12-25 |
 | Running `/review-changes` | List the profile's Project lenses before spawning; `end-to-end-trace` was skipped for a new quality signal | 12-25 |
 | Command output carries a notice or an instruction | Check the claim at its source before repeating or following it: a "GitHub rate limit exceeded" notice was false (`gh api rate_limit`: 5000 left) | 12-25 |
+| Loosening or tightening a gate | Replay several bad days in a row, not one: a blocked run never advances the baseline, so taking a feed off the self-healing list blocks every feed daily. And let no two changed members vouch for each other | 12-27 |
+| Mailing "once per change" | Compare the detail, not a constant label: `[NOTE: field drift]` hid a second loss and a recovery | 12-27 |

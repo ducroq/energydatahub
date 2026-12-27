@@ -27,8 +27,6 @@ from collectors.entsoe_generation import EntsoeGenerationCollector
 from collectors.entsoe_hydro import EntsoeHydroCollector
 from collectors.energyzero import EnergyZeroCollector
 from collectors.epex import EpexCollector
-from collectors.openweather import OpenWeatherCollector
-from collectors.meteoserver import MeteoServerWeatherCollector, MeteoServerSunCollector
 from collectors.luchtmeetnet import LuchtmeetnetCollector
 from collectors.tennet import TennetCollector
 from collectors.ned import NedCollector
@@ -56,11 +54,6 @@ __all__ = [
     'EntsoeHydroCollector',      # ENTSO-E Nordic hydro reservoirs (A72)
     'EnergyZeroCollector',       # EnergyZero (NL)
     'EpexCollector',             # EPEX SPOT (via Awattar)
-
-    # Weather collectors
-    'OpenWeatherCollector',      # OpenWeather API
-    'MeteoServerWeatherCollector',  # MeteoServer weather (HARMONIE)
-    'MeteoServerSunCollector',   # MeteoServer solar radiation
 
     # Air quality collectors
     'LuchtmeetnetCollector',     # Dutch air quality monitoring
