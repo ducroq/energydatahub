@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-27T07:27:36+00:00",
+  "computed_at": "2026-12-27T18:33:12+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -673,7 +673,7 @@
       ]
     },
     "air_quality_buurt.json": {
-      "shape_hash": "2812758638909680acfd0402c7ff691d",
+      "shape_hash": "c30a221ab9a9aa3d3937d4269ad758dc",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -685,7 +685,9 @@
                 "value_shape": {
                   "_kind": "dict",
                   "keys": {
-                    "AQI": "int"
+                    "AQI": "int",
+                    "PM10": "float",
+                    "PM25": "float"
                   }
                 }
               },
@@ -2141,7 +2143,7 @@
       "sources": null
     },
     "generation_mix.json": {
-      "shape_hash": "766039f6f614b3b91824fff50d6bd6e8",
+      "shape_hash": "9a778c32becc51d297fd9c9d83481690",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2169,7 +2171,6 @@
                   "keys": {
                     "fossil_gas_actual": "float",
                     "fossil_hard_coal_actual": "float",
-                    "solar_actual": "float",
                     "wind_offshore_actual": "float",
                     "wind_onshore_actual": "float"
                   }

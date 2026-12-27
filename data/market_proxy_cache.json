@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-27T08:21:51.199880+01:00",
+  "cached_at": "2026-12-27T19:30:06.846394+01:00",
   "data": {
     "carbon": {
       "ticker": "KEUA",
@@ -84,5 +84,5 @@
       "note": "US gas ETF used as fallback when TTF unavailable"
     }
   },
-  "signature": "a4b1beb4a15016965d72a1b28b942b7bcbdde2b317acb9905afdb559e2d8899a"
+  "signature": "be32acf33cf0229d20252d3c9c4cd11ca21a4f9229437607ebcd9b34e89c7116"
 }

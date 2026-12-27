@@ -1,6 +1,6 @@
 {
-  "slot_date": "2026-12-26",
-  "timestamp": "2026-12-27T07:27:36.511310+00:00",
+  "slot_date": "2026-12-27",
+  "timestamp": "2026-12-27T18:33:12.789170+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 24,
@@ -62,7 +62,7 @@
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 1302,
+      "data_points": 1440,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -72,7 +72,7 @@
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 722,
+      "data_points": 768,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -82,7 +82,7 @@
       "data_type": "solar",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 722,
+      "data_points": 724,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -142,7 +142,7 @@
       "data_type": "offshore_wind",
       "source": "Open-Meteo API (free) - ICON/GFS global models",
       "status": "info",
-      "data_points": 1953,
+      "data_points": 2160,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -172,7 +172,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 128,
+      "data_points": 76,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -202,7 +202,7 @@
       "data_type": "energy_production",
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
-      "data_points": 570,
+      "data_points": 510,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -222,7 +222,7 @@
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 138,
+      "data_points": 137,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
