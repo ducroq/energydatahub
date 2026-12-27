@@ -55,13 +55,13 @@ shape change. Per feed, as of 2026-08-30:
   nordic_hydro.json         aborts. Eligible for MEMBER_MAPPED_FEEDS but
                             deliberately not registered yet; see the comment
                             in scripts/detect_schema_drift.py.
-  generation_mix.json       warns TODAY, but only because the 2026-08-29
-  wind_forecast.json        outage put a second shape hash in the observation
-                            log and `derive_volatile_feeds` picked it up. That
-                            is one outlier record inside a 60-observation
-                            window — it slides out around late October 2026
-                            and both revert to aborting. Do not read the
-                            current warn as a property of these feeds.
+  generation_mix.json       warn while `derive_volatile_feeds` sees two shape
+  wind_forecast.json        hashes in the 60-observation window (so on
+                            2026-12-27: last odd hash 12-26 and 12-09), and
+                            abort again once those age out. Do not read the
+                            current warn as a property of these feeds. A lost
+                            FIELD in generation_mix is separate: it warns if
+                            another zone carries it (PER_FIELD_DRIFT_FEEDS).
 
 So what this buys is not a working publish: it is that the envelope and the
 quality report say WHICH zone went missing, instead of the shape hash being

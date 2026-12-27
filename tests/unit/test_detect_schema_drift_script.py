@@ -1383,3 +1383,129 @@ class TestPartitionFieldDriftScope:
             _LF_FIXTURE["baseline"]["signature"],
             _LF_FIXTURE["incident_2026_09_20_de_lu"]["signature"])
         assert len(field) == 1 and not enforced
+
+
+_GM_FIXTURE = json.loads((REPO_ROOT / "tests" / "fixtures"
+                          / "generation_mix_field_drift.json").read_text())
+_GM = "generation_mix.json"
+
+
+from utils.shape_signature import signature_hash  # noqa: E402
+
+
+class TestPerFieldDriftGenerationMix:
+    """2026-12-26: DE_LU lost `solar_actual` for one run and every feed lost the
+    day. No two generation_mix zones share a field set, so the #79 rule could not
+    excuse it."""
+
+    @staticmethod
+    def _gm(signature):
+        return {"shape_hash": signature_hash(signature), "data_type": "generation_by_type",
+                "sources": None, "shape_signature": signature}
+
+    @staticmethod
+    def _without(zones_fields):
+        sig = json.loads(json.dumps(_GM_FIXTURE["baseline"]["signature"]))
+        for zone, fields in zones_fields.items():
+            for f in fields:
+                del sig["keys"]["data"]["keys"][zone]["value_shape"]["keys"][f]
+        return sig
+
+    def _gate(self, tmp_path, prev_sig, curr_sig):
+        repo = _make_repo_with_two_sidecars(
+            tmp_path,
+            _sidecar_with_feeds("2.4", {_GM: self._gm(prev_sig)}),
+            _sidecar_with_feeds("2.4", {_GM: self._gm(curr_sig)}))
+        return _run_script(repo)
+
+    def test_fixture_is_the_recorded_incident(self):
+        for key, start in (("baseline", "766039f6"), ("incident_2026_12_26_de_lu", "9a778c32")):
+            entry = _GM_FIXTURE[key]
+            assert signature_hash(entry["signature"]) == entry["hash"]
+            assert entry["hash"].startswith(start)
+
+    def test_incident_warns_and_publishes(self, tmp_path):
+        result = self._gate(tmp_path, _GM_FIXTURE["baseline"]["signature"],
+                            _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"])
+        assert result.returncode == 0, result.stdout
+        assert f"::warning::{_GM}: DE_LU dropped solar_actual" in result.stdout
+
+    def test_recovery_publishes(self, tmp_path):
+        result = self._gate(tmp_path, _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"],
+                            _GM_FIXTURE["baseline"]["signature"])
+        assert result.returncode == 0, result.stdout
+        assert "DE_LU restored solar_actual" in result.stdout
+
+    @pytest.mark.parametrize("lost", [
+        {"NL": ["solar_actual"], "DE_LU": ["solar_actual"], "BE": ["solar_actual"]},
+        {"BE": ["nuclear_availability"]},                    # only BE has it
+        {"BE": ["nuclear_actual", "nuclear_availability"]},  # one of the two has no sibling
+    ])
+    def test_field_no_other_zone_carries_still_fails(self, tmp_path, lost):
+        result = self._gate(tmp_path, _GM_FIXTURE["baseline"]["signature"], self._without(lost))
+        assert result.returncode == 1, result.stdout
+
+    @pytest.mark.parametrize("before,after,expect", [
+        # one zone regains a field and loses another in the same run
+        ({"DE_LU": ["solar_actual"]}, {"DE_LU": ["wind_offshore_actual"]},
+         "DE_LU dropped wind_offshore_actual; DE_LU restored solar_actual"),
+        # two zones lose different fields; NL changed but still carries coal
+        ({}, {"DE_LU": ["fossil_hard_coal_actual"], "NL": ["solar_actual"]},
+         "still carried: fossil_hard_coal_actual by NL; solar_actual by BE, DE_LU"),
+        # BE never had coal, so it must not be named as a carrier
+        ({}, {"DE_LU": ["fossil_hard_coal_actual"]},
+         "still carried: fossil_hard_coal_actual by NL)"),
+    ])
+    def test_mixed_losses_warn_and_name_the_real_carriers(self, tmp_path, before, after, expect):
+        result = self._gate(tmp_path, self._without(before), self._without(after))
+        assert result.returncode == 0, result.stdout
+        assert expect in result.stdout
+
+    def test_field_lost_by_both_zones_that_had_it_fails(self, tmp_path):
+        """BE never had coal, so NL and DE_LU losing it together loses it everywhere."""
+        result = self._gate(tmp_path, self._without({}), self._without(
+            {"NL": ["fossil_hard_coal_actual"], "DE_LU": ["fossil_hard_coal_actual"]}))
+        assert result.returncode == 1, result.stdout
+
+    def test_new_field_in_every_zone_at_once_fails(self, tmp_path):
+        """A real schema addition: the zones must not vouch for each other."""
+        curr = self._without({})
+        for zone in curr["keys"]["data"]["keys"].values():
+            zone["value_shape"]["keys"]["biomass_actual"] = "float"
+        result = self._gate(tmp_path, self._without({}), curr)
+        assert result.returncode == 1, result.stdout
+
+    def test_field_retyped_in_the_sibling_does_not_count(self):
+        prev = self._without({})
+        prev["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]["solar_actual"] = "str"
+        prev["keys"]["data"]["keys"]["BE"]["value_shape"]["keys"]["solar_actual"] = "str"
+        curr = json.loads(json.dumps(prev))
+        del curr["keys"]["data"]["keys"]["DE_LU"]["value_shape"]["keys"]["solar_actual"]
+        field, enforced = detect_schema_drift._partition_field_drift(
+            [{"feed": _GM}], {"feeds": {_GM: {"shape_signature": prev}}},
+            {"feeds": {_GM: {"shape_signature": curr}}})
+        assert not field and len(enforced) == 1
+
+    def test_other_feeds_keep_the_full_shape_rule(self):
+        name = "generation_forecast_x.json"
+        field, enforced = detect_schema_drift._partition_field_drift(
+            [{"feed": name}],
+            {"feeds": {name: {"shape_signature": _GM_FIXTURE["baseline"]["signature"]}}},
+            {"feeds": {name: {"shape_signature":
+                              _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"]}}})
+        assert not field and len(enforced) == 1
+
+    def test_unexcused_break_blocks_once_not_every_run(self, monkeypatch):
+        """A blocked run never advances the baseline. Derived volatility is what ends
+        the block, so this feed must stay eligible for it (Jeroen, 2026-12-27)."""
+        prev = {"schema_version": "2.4", "feeds": {
+            _GM: self._gm(_GM_FIXTURE["baseline"]["signature"])}}
+        curr = {"schema_version": "2.4", "feeds": {
+            _GM: self._gm(self._without({"BE": ["nuclear_availability"]}))}}
+        monkeypatch.setattr(detect_schema_drift, "_load_current_sidecar", lambda *a: curr)
+        monkeypatch.setattr(detect_schema_drift, "_load_previous_sidecar", lambda *a: prev)
+        monkeypatch.setattr(sys, "argv", ["detect_schema_drift.py"])
+        for derived, code in ((frozenset(), 1), (frozenset({_GM}), 0)):
+            monkeypatch.setattr(detect_schema_drift, "derive_volatile_feeds",
+                                lambda *a, _d=derived, **k: _d)
+            assert detect_schema_drift.main() == code

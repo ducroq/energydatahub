@@ -78,8 +78,9 @@ Field drift (a member losing whole fields its sibling still carries, #79):
   every changed member's records differ purely by removed (or restored) fields
   and an unchanged sibling still carries exactly the full shape. On
   CRITICAL_FEEDS it applies only per FIELD_DRIFT_CRITICAL_EXCEPTIONS
-  (`load_forecast`'s actuals, which Augur does not read). A scheduled run with
-  field drift files a `field-drift` issue. Added 2026-12-08.
+  (`load_forecast`'s actuals, which Augur does not read). On PER_FIELD_DRIFT_FEEDS
+  another member need only carry the lost fields, not the full shape. The daily run mails
+  field drift; the emergency workflow files a `field-drift` issue. Added 2026-12-08.
 
 Volatile feeds (within-feed data-driven churn):
   Some feeds legitimately change their within-feed shape day-to-day because
@@ -688,6 +689,22 @@ FIELD_DRIFT_CRITICAL_EXCEPTIONS = {
 }
 
 
+# Feeds whose members carry different field sets by nature, so "a sibling with
+# exactly the full shape" never exists. For these a lost field is excused when
+# another member still carries that field (2026-12-26, decided by Jeroen
+# 2026-12-27). A field only one member has (BE `nuclear_availability`), or one lost
+# everywhere, still fails. NOT excluded from derived volatility (Jeroen, 2026-12-27): a
+# blocked run never advances the baseline, so an exclusion would block every feed on
+# every run until the data recovers. The price: with two hashes in the window (true
+# from 2026-12-26 for up to 60 runs) such a break only warns.
+PER_FIELD_DRIFT_FEEDS = frozenset({'generation_mix.json'})
+
+assert PER_FIELD_DRIFT_FEEDS.isdisjoint(VOLATILE_SHAPE_FEEDS | CRITICAL_FEEDS), (
+    "A per-field-drift feed cannot be volatile or critical — overlap: "
+    f"{sorted(PER_FIELD_DRIFT_FEEDS & (VOLATILE_SHAPE_FEEDS | CRITICAL_FEEDS))}"
+)
+
+
 def _partition_field_drift(
     feeds_changed,
     previous,
@@ -702,7 +719,8 @@ def _partition_field_drift(
     shape — see `classify_member_field_drift()`. Each entry carries a
     ``field_drift`` key naming the members and fields.
 
-    No eligibility registry: the sibling-carries-it guard is what keeps a
+    PER_FIELD_DRIFT_FEEDS need only another member that carries each moved field.
+    Otherwise no eligibility registry: the sibling-carries-it guard is what keeps a
     genuine field removal failing, since that takes the field from every member.
     A ``protected`` (critical) feed is excused only if it is in ``exceptions``
     AND every field that moved is one that entry allows: the incidents that
@@ -731,6 +749,7 @@ def _partition_field_drift(
         verdict = classify_member_field_drift(
             (prev_feeds.get(name) or {}).get("shape_signature"),
             (curr_feeds.get(name) or {}).get("shape_signature"),
+            per_field=name in PER_FIELD_DRIFT_FEEDS,
         )
         if verdict is not None and name in protected:
             moved = {f for change in verdict["members"].values()
@@ -945,9 +964,14 @@ def main() -> int:
         for member, change in sorted(fd["members"].items()):
             for kind, fields in change.items():
                 parts.append(f"{member} {kind} {', '.join(fields)}")
-        field_lines.append(
-            f"{c['feed']}: {'; '.join(parts)} (still carried by "
-            f"{', '.join(fd['intact'])})")
+        if fd.get("carriers"):
+            carried = "; ".join(f"{f} by {', '.join(who)}"
+                                for f, who in sorted(fd["carriers"].items()))
+            field_lines.append(f"{c['feed']}: {'; '.join(parts)} (still carried: {carried})")
+        else:
+            field_lines.append(
+                f"{c['feed']}: {'; '.join(parts)} (still carried by "
+                f"{', '.join(fd['intact'])})")
         print(
             f"::warning::{field_lines[-1]} — upstream published less for that "
             "member, not a schema change (#79)."

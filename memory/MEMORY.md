@@ -22,8 +22,8 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-25).** On "continue", in order:
-  1. **Check slot 12-25** (first run with `all_types_zero`, and without Google Weather): published, `generation_mix` present, no unexpected warning. Then close #107.
+- **NEXT SESSION STARTS HERE (from 2026-12-27).** On "continue", in order:
+  1. **Slot 12-26 was blocked** (ENTSO-E left out DE_LU solar), recollected 12-27 08:27; the gate now warns on that (`memory/project_active_decisions.md`). Slot 12-25, the first with `all_types_zero`, published clean (`generation_mix` 216 rows, no issues): close #107.
   2. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). **Ask Jeroen**: retire `openweather.py` and `meteoserver.py` with their tests, key mappings (also in `test.yml`) and secrets? I advise yes: the daily run uses neither. Then `CLAUDE.md` (10.6k characters, loaded every session) and `project_active_decisions.md`; a fresh reader compares old and new.
   3. **Next quality check** (`memory/fmea.md`): points per local day.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).

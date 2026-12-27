@@ -677,6 +677,7 @@ def classify_member_field_drift(
     previous_signature: Any,
     current_signature: Any,
     container_key: str = "data",
+    per_field: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """Classify a shape diff as some members losing (or regaining) whole fields
     that a sibling member still carries (#79).
@@ -712,6 +713,17 @@ def classify_member_field_drift(
 
     Recovery has to pass too: a degraded run that passes advances the baseline,
     so the next healthy run is a field GAIN against it.
+
+    ``per_field`` relaxes the last rule for feeds whose members carry different
+    field sets by nature (`generation_mix`: no two zones match, so the rule could
+    never excuse anything). Each moved field must then be carried, before and
+    after and in the same shape, by some other member, itself changed or not. A
+    member may lose one field and regain another in the same run, so its entry can
+    hold both keys, and ``intact`` can be empty; the extra ``carriers`` key names who
+    carries each field. A member gaining a field it never had reads as "restored" if
+    another carries it. No floor on how much one member may lose.
+    2026-12-26: DE_LU lost `solar_actual`, NL and BE kept it, and all 20 feeds
+    lost the day (tests/fixtures/generation_mix_field_drift.json).
 
     KNOWN LIMIT — duration. A zone that never recovers is excused once and then
     compares shrunk-to-shrunk with no drift. The same unbounded tail exists for
@@ -753,11 +765,30 @@ def classify_member_field_drift(
     intact_sigs = [curr_members[m] for m in intact]
 
     verdict: Dict[str, Dict[str, List[str]]] = {}
+    carriers: Dict[str, List[str]] = {}
     for m in changed:
         p, c = prev_members[m], curr_members[m]
         pf, cf = _member_fields(p), _member_fields(c)
         if pf is None or cf is None:
             return None
+        if per_field:
+            # Shared fields and everything around the field map must be identical.
+            shared = {k: v for k, v in pf.items() if k in cf}
+            if (_without_fields(p, shared) != _without_fields(c, shared)
+                    or any(cf[k] != v for k, v in shared.items())):
+                return None
+            for f in set(pf) ^ set(cf):
+                shape = pf[f] if f in pf else cf[f]
+                # Before AND after: a field new in two members at once must not let
+                # each vouch for the other.
+                carriers[f] = [o for o in sorted(curr_members) if all(
+                    (_member_fields(side[o]) or {}).get(f) == shape
+                    for side in (prev_members, curr_members))]
+                if not carriers[f]:
+                    return None
+            verdict[m] = {k: v for k, v in (("dropped", sorted(set(pf) - set(cf))),
+                                            ("restored", sorted(set(cf) - set(pf)))) if v}
+            continue
         if set(cf) < set(pf):
             small, full, fields, key = c, p, set(pf) - set(cf), "dropped"
         elif set(pf) < set(cf):
@@ -774,6 +805,8 @@ def classify_member_field_drift(
             return None
         verdict[m] = {key: sorted(fields)}
 
+    if per_field:
+        return {"members": verdict, "intact": intact, "carriers": carriers}
     return {"members": verdict, "intact": intact}
 
 
