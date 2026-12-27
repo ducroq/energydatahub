@@ -91,8 +91,7 @@ class TestLoadSecrets:
             'ENCRYPTION_KEY': 'test_enc_key',
             'HMAC_KEY': 'test_hmac_key',
             'ENTSOE_API_KEY': 'test_entsoe',
-            'OPENWEATHER_API_KEY': 'test_weather',
-            'METEO_API_KEY': 'test_meteo',
+            'TENNET_API_KEY': 'test_tennet',
             'GOOGLE_API_KEY': 'test_google'
         }
 
@@ -102,7 +101,7 @@ class TestLoadSecrets:
             assert config.get('security_keys', 'encryption') == 'test_enc_key'
             assert config.get('security_keys', 'hmac') == 'test_hmac_key'
             assert config.get('api_keys', 'entsoe') == 'test_entsoe'
-            assert config.get('api_keys', 'openweather') == 'test_weather'
+            assert config.get('api_keys', 'tennet') == 'test_tennet'
 
     def test_load_from_secrets_file(self, tmp_path):
         """Test loading from secrets file (without env var override)."""
@@ -147,15 +146,14 @@ class TestLoadConfig:
         """Test loading config from environment."""
         env_vars = {
             'ENTSOE_API_KEY': 'test_entsoe',
-            'OPENWEATHER_API_KEY': 'test_weather',
-            'METEO_API_KEY': 'test_meteo'
+            'TENNET_API_KEY': 'test_tennet',
         }
 
         with patch.dict(os.environ, env_vars):
             config = load_config('/fake/path')
 
             assert config['api_keys']['entsoe'] == 'test_entsoe'
-            assert config['api_keys']['openweather'] == 'test_weather'
+            assert config['api_keys']['tennet'] == 'test_tennet'
 
     def test_load_from_config_file(self, tmp_path):
         """Test loading from config file (without env var override)."""
@@ -163,8 +161,6 @@ class TestLoadConfig:
         config_file.write_text(
             "[api_keys]\n"
             "entsoe = file_entsoe\n"
-            "openweather = file_weather\n"
-            "meteo = file_meteo\n"
         )
 
         # Clear environment variables so file values are used

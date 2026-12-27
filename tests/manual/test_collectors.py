@@ -213,76 +213,6 @@ async def test_epex_collector():
         return False
 
 
-async def test_openweather_collector():
-    """Test OpenWeather collector."""
-    print("\n" + "="*60)
-    print("Testing OpenWeatherCollector")
-    print("="*60)
-
-    from collectors.openweather import (
-        OpenWeatherCollector,
-        get_OpenWeather_geographical_coordinates_in_NL
-    )
-
-    try:
-        # Load API key
-        script_dir = os.path.dirname(os.path.abspath(__file__))
-        secrets_file = os.path.join(script_dir, 'secrets.ini')
-
-        config = ConfigParser()
-        config.read(secrets_file)
-        api_key = config.get('api_keys', 'openweather')
-
-        # Get coordinates for Amsterdam
-        coords = await get_OpenWeather_geographical_coordinates_in_NL(api_key, "Amsterdam")
-
-        if not coords:
-            print("[FAIL] Failed: Could not get coordinates for Amsterdam")
-            return False
-
-        amsterdam_tz = ZoneInfo('Europe/Amsterdam')
-        start = datetime.now(amsterdam_tz)
-        end = start + timedelta(hours=24)
-
-        collector = OpenWeatherCollector(
-            api_key=api_key,
-            latitude=coords['latitude'],
-            longitude=coords['longitude']
-        )
-        dataset = await collector.collect(start, end)
-
-        if dataset:
-            print(f"[PASS] Success: Collected {len(dataset.data)} data points")
-            print(f"  Source: {dataset.metadata['source']}")
-            print(f"  City: {dataset.metadata.get('city', 'Unknown')}")
-
-            # Show first forecast
-            print(f"\n  First forecast:")
-            first_timestamp = list(dataset.data.keys())[0]
-            first_data = dataset.data[first_timestamp]
-            print(f"    Time: {first_timestamp}")
-            for key, value in list(first_data.items())[:5]:
-                print(f"      {key}: {value}")
-
-            # Show metrics
-            metrics = collector.get_metrics(limit=1)[0]
-            print(f"\n  Metrics:")
-            print(f"    Duration: {metrics.duration_seconds:.2f}s")
-            print(f"    Status: {metrics.status.value}")
-            print(f"    Warnings: {len(metrics.warnings)}")
-
-            return True
-        else:
-            print("[FAIL] Failed: No data returned")
-            return False
-
-    except Exception as e:
-        print(f"[FAIL] Error: {type(e).__name__}: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
-
-
 async def main():
     """Run all collector tests."""
     print("\n" + "="*60)
@@ -297,7 +227,6 @@ async def main():
     results['ENTSO-E'] = await test_entsoe_collector()
     results['EnergyZero'] = await test_energyzero_collector()
     results['EPEX'] = await test_epex_collector()
-    results['OpenWeather'] = await test_openweather_collector()
 
     # Summary
     print("\n" + "="*60)

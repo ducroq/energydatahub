@@ -1,11 +1,13 @@
 # FMEA incidents, full text
 
-Moved verbatim from `memory/fmea.md` on 2026-12-19, 12-23 and 12-25. Row numbers refer to its table.
+Moved verbatim from `memory/fmea.md` on 2026-12-19, 12-23, 12-25 and 12-27. Row numbers refer to its table.
 
 ## Incident log (latest first)
 
 | Date | Row | What | Fix |
 |---|---|---|---|
+| 2026-12-26 | 11 | ENTSO-E left out DE_LU solar for one run: the drift gate blocked all 20 feeds, slot 12-26 published by hand at 08:27 | `d68f66da` warns when another zone carries the field; `df9c1201` mails each different loss |
+| 2026-12-20 | 1 | ENTSO-E zeros for all NL generation types, 12-18 14:15 to 12-19 13:30, published as real; also one row each on 12-08 07:15 and 10-25 02:00 | `all_types_zero` in `collectors/entsoe_generation.py`; 95 rows in 3 files repaired 12-25 (`scripts/repair_genmix_nl.py --zero-rows`). ENTSO-E has no replacement for the 10-25 row, still 0 in the archive (#107) |
 | 2026-12-23 | 3 | A local test run spent TenneT's day quota around 10:00 UTC: slot 12-23 carries 96 of 96 zero balance_delta | `scripts/run_tests.sh`; manual tests need `EDH_LIVE_TESTS=1` |
 | 2026-12-19 | 13 | The 06:15 watcher mailed every 15 minutes for 11 hours | `ffbd3e7e`; test runs it on a socket |
 | 2026-12-19 | 3, 1 | Retries of a held slot spent TenneT's quota: slot 12-18 published balance_delta zeros | `b379b785` keeps the complete day |
