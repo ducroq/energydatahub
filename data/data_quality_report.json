@@ -1,6 +1,6 @@
 {
-  "slot_date": "2026-12-25",
-  "timestamp": "2026-12-25T18:36:34.687443+00:00",
+  "slot_date": "2026-12-26",
+  "timestamp": "2026-12-27T07:27:36.511310+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 24,
@@ -62,7 +62,7 @@
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 1440,
+      "data_points": 1302,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -72,7 +72,7 @@
       "data_type": "weather",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 768,
+      "data_points": 722,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -82,7 +82,7 @@
       "data_type": "solar",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 724,
+      "data_points": 722,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -142,7 +142,7 @@
       "data_type": "offshore_wind",
       "source": "Open-Meteo API (free) - ICON/GFS global models",
       "status": "info",
-      "data_points": 2160,
+      "data_points": 1953,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -172,7 +172,7 @@
       "data_type": "generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 76,
+      "data_points": 128,
       "checks_passed": 5,
       "checks_failed": 0,
       "issues": []
@@ -202,7 +202,7 @@
       "data_type": "energy_production",
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
-      "data_points": 510,
+      "data_points": 570,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
@@ -212,7 +212,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 27,
+      "data_points": 26,
       "checks_passed": 4,
       "checks_failed": 0,
       "issues": []
