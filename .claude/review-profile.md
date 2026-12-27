@@ -50,7 +50,10 @@ lower-tiered path it never runs and the report still reads as a clean pass.
   CRITICAL_FEEDS escalate; a diff consisting ONLY of `metadata.collector_quality_issues`
   is excused entirely (2026-09-21); volatile and member drift warn but never on
   CRITICAL_FEEDS; field drift warns, and on a critical feed only for the fields
-  FIELD_DRIFT_CRITICAL_EXCEPTIONS names (#79, 2026-12-08), filing a `field-drift` issue.
+  FIELD_DRIFT_CRITICAL_EXCEPTIONS names (#79, 2026-12-08); mailed by the daily run, filed as
+  a `field-drift` issue by the emergency workflow.
+  A lost field needs a sibling with the full shape; on PER_FIELD_DRIFT_FEEDS
+  (`generation_mix`, 2026-12-27) another zone carrying that field is enough.
   Volatile membership stays derived from history, not hand-listed.
 - scripts/run_collection.sh (the daily run on sadalsuud): syncs to origin/main first; a collector
   exit, missing report, quality `critical` or drift block stops it before publish via `die`, and a
