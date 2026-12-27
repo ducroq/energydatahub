@@ -265,11 +265,13 @@ if git diff --cached --quiet; then die "slot $SLOT: the collection changed nothi
 git commit --quiet -m "Update energy data$notes" -m "Slot $SLOT, collected on sadalsuud.${missing:+ Not refreshed:$missing.}${field_drift:+ Field drift: $field_drift}" >> "$LOG" 2>&1
 push_head || die "slot $SLOT: could not push the data"
 
-# Mail the notes once per change: nobody reads EDH's commit subjects.
-if [ "$notes" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ]; then
+# Mail the notes once per change: nobody reads EDH's commit subjects. The field-drift
+# note is always the same words, so its detail counts as part of the note.
+news="$notes${field_drift:+ $field_drift}"
+if [ "$news" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ]; then
     if [ -z "$notes" ] || printf 'Slot %s was published, with notes:%s\n\n%s\n%s\n' "$SLOT" "$notes" "$field_drift" "$persistent_detail" \
             | timeout 60 python3 "$NOTIFY" "[EDH] published with notes" 2>> "$LOG" | grep -q '^SENT:'; then
-        printf '%s' "$notes" > "$STATE_DIR/last_notes"
+        printf '%s' "$news" > "$STATE_DIR/last_notes"
     fi
 fi
 
