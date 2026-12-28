@@ -84,6 +84,7 @@ from utils.data_quality import (
     PERSISTENT_ISSUE_RUNS,
 )
 from utils.data_types import CombinedDataSet, EnhancedDataSet
+from utils.previous_run import latest_run_before, load_run
 from utils.timezone_helpers import get_timezone_and_country
 from utils.secure_data_handler import SecureDataHandler
 from utils.calendar_features import get_calendar_features_for_range, get_upcoming_holidays
@@ -1082,6 +1083,9 @@ async def main() -> None:
                 if 'carbon_eua' not in existing_history:
                     existing_history['carbon_eua'] = {'metadata': {}, 'data': {}}
                 carbon = mp['carbon']
+                # One series holds one instrument: another ticker starts it afresh (#111).
+                if existing_history['carbon_eua']['metadata'].get('ticker') != carbon.get('ticker'):
+                    existing_history['carbon_eua'] = {'metadata': {}, 'data': {}}
                 existing_history['carbon_eua']['metadata'] = {
                     'units': carbon.get('units', 'USD/share'),
                     'source': carbon.get('source', 'Alpha Vantage'),
@@ -1341,8 +1345,15 @@ async def main() -> None:
         # quality report; escalated feeds keep their full severity (and fail the
         # run below), so a sustained gap is not laundered into a warning.
         report_upstream_empty = upstream_empty_datasets - escalated
+        # The last run of an earlier day, for the repeated-days check. Optional: without
+        # it that check sees only the days inside each feed.
+        try:
+            previous_run = load_run(output_path, latest_run_before(output_path, today), handler)
+        except Exception as e:
+            logging.warning(f"Could not load the previous run: {type(e).__name__}")
+            previous_run = {}
         quality_report = validate_pipeline(
-            quality_datasets, upstream_empty=report_upstream_empty
+            quality_datasets, upstream_empty=report_upstream_empty, previous=previous_run
         )
         report_dict = quality_report.to_dict()
         # Why each failed collector failed (HTTP status + scrubbed body), keyed

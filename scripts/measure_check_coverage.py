@@ -14,43 +14,35 @@ import argparse
 import base64
 import collections
 import copy
-import json
 import logging
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import utils.data_quality as dq  # noqa: E402
+from utils import previous_run  # noqa: E402
 from utils.data_types import EnhancedDataSet  # noqa: E402
 from utils.helpers import load_secrets  # noqa: E402
 from utils.secure_data_handler import SecureDataHandler  # noqa: E402
 
-KINDS = ('zeros', 'frozen', 'x4', 'x1000', 'spike', 'hole')
+KINDS = ('zeros', 'frozen', 'x4', 'x1000', 'spike', 'hole', 'replay')
 MAX_SERIES = 24
 
 
 def load_run(prefix):
-    """{dataset name as in quality_datasets: EnhancedDataSet} for one run's files."""
     cfg = load_secrets(str(ROOT))
     handler = SecureDataHandler(base64.b64decode(cfg.get('security_keys', 'encryption')),
                                 base64.b64decode(cfg.get('security_keys', 'hmac')))
-    out = {}
-    for path in sorted((ROOT / 'data').glob(f'{prefix}_*.json')):
-        name = path.stem[14:]
-        doc = handler.decrypt_and_verify(path.read_text())
-        doc = json.loads(doc) if isinstance(doc, str) else doc
-        if name in ('energy_price_forecast', 'wind_forecast'):
-            parts = doc.get('data') or doc
-            for key, part in parts.items():
-                if isinstance(part, dict) and 'data' in part:
-                    key = 'wind_forecast' if key == 'entsoe_wind_generation' else key
-                    out[key] = EnhancedDataSet(metadata=part['metadata'], data=part['data'])
-        else:
-            out[name] = EnhancedDataSet(metadata=doc.get('metadata', {}), data=doc.get('data', doc))
-    return out
+    return previous_run.load_run(ROOT / 'data', prefix, handler)
+
+
+def load_before(prefix):
+    day = datetime.strptime(prefix[:6], '%y%m%d')
+    return load_run(previous_run.latest_run_before(ROOT / 'data', day))
 
 
 def series_of(node, path=()):
@@ -73,8 +65,9 @@ def _num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def damage(kind, data, path, field):
-    """Damage one series in place; False when this damage means nothing for it."""
+def damage(kind, data, path, field, before=None):
+    """Damage one series in place; False when this damage means nothing for it.
+    'replay' = the previous run's values under this run's dates."""
     node = data
     for key in path:
         node = node[key]
@@ -104,6 +97,14 @@ def damage(kind, data, path, field):
     elif kind == 'spike':
         i = max(range(len(values)), key=lambda i: abs(values[i]))
         put(stamps[i], values[i] * 20)
+    elif kind == 'replay':
+        old = dq._values_by_time(before).get('/'.join([*path, *([field] if field else [])]) or 'value', {})
+        moved = [(t, old[at]) for t in stamps
+                 if (at := (datetime.fromisoformat(t) - timedelta(days=1)).timestamp()) in old]
+        if len(moved) < 12 or len({v for _, v in moved}) < 3:
+            return False
+        for t, v in moved:
+            put(t, v)
     elif kind == 'hole':
         if len(stamps) < 12:
             return False
@@ -116,30 +117,31 @@ def damage(kind, data, path, field):
     return True
 
 
-def issues(datasets):
-    report = dq.validate_pipeline(datasets)
+def issues(datasets, previous):
+    report = dq.validate_pipeline(datasets, previous=previous)
     return {(d.dataset_name, i.check_name, i.message) for d in report.dataset_reports
             for i in d.issues if i.severity is not dq.Severity.INFO}
 
 
-def coverage(run):
+def coverage(run, previous):
     pair = set(dq.PRICE_AGREEMENT_PAIR)
     total = collections.Counter()
     print(f"{'dataset':33s}{'series':>7s}" + ''.join(f'{k:>9s}' for k in KINDS))
     for name in run:
         related = {n: run[n] for n in run if n == name or (name in pair and n in pair)}
-        before = issues(related)
+        before = issues(related, previous)
         found = list(series_of(run[name].data))
         cells = []
         for kind in KINDS:
             hit = tried = 0
             for path, field in found[::-(-len(found) // MAX_SERIES) or 1]:
                 data = copy.deepcopy(run[name].data)
-                if not damage(kind, data, path, field):
+                old = previous[name].data if name in previous else None
+                if not damage(kind, data, path, field, old):
                     continue
                 tried += 1
                 broken = EnhancedDataSet(metadata=run[name].metadata, data=data)
-                hit += bool(issues({**related, name: broken}) - before)
+                hit += bool(issues({**related, name: broken}, previous) - before)
             total[kind, 'hit'] += hit
             total[kind, 'tried'] += tried
             cells.append(f'{hit}/{tried}' if tried else '-')
@@ -150,7 +152,7 @@ def coverage(run):
 
 def _fires(prefix):
     logging.disable(logging.CRITICAL)
-    return prefix, sorted(i for i in issues(load_run(prefix)) if i[1] != 'staleness')
+    return prefix, sorted(i for i in issues(load_run(prefix), load_before(prefix)) if i[1] != 'staleness')
 
 
 def main():
@@ -168,7 +170,8 @@ def main():
                     print(prefix, name, check, message[:200])
         print(f'{len(runs[-args.replay:])} runs replayed (staleness left out: it depends on now)')
     else:
-        coverage(load_run(args.run or runs[-1]))
+        prefix = args.run or runs[-1]
+        coverage(load_run(prefix), load_before(prefix))
 
 
 if __name__ == '__main__':

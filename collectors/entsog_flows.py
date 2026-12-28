@@ -30,11 +30,11 @@ Usage:
 import asyncio
 import aiohttp
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, Optional, Any, List
 from zoneinfo import ZoneInfo
 
-from collectors.base import BaseCollector, RetryConfig, CircuitBreakerConfig
+from collectors.base import BaseCollector, RetryConfig, CircuitBreakerConfig, NonRetryableError
 
 
 class EntsogFlowsCollector(BaseCollector):
@@ -46,11 +46,17 @@ class EntsogFlowsCollector(BaseCollector):
 
     BASE_URL = "https://transparency.entsog.eu/api/v1"
 
-    # Operator keys for Dutch gas interconnection points
-    # See: https://transparency.entsog.eu/operatorsList
-    NL_OPERATORS = {
-        'gasunie': '21X-NL-A-A0A0A-Z',  # Gasunie Transport Services
+    # The transmission operator whose points add up to one country. ENTSOG ignores an
+    # `operatorCountry` parameter and returns all of Europe (#110); `operatorKey` works.
+    OPERATOR_KEYS = {
+        'NL': 'NL-TSO-0001',  # Gasunie Transport Services (GTS)
     }
+
+    # Entry and exit of a whole grid nearly balance; the rest is linepack and
+    # measurement. Over 345 days to 2026-12-28 the largest gap was 17%, and the
+    # largest day 2,557 GWh.
+    MAX_IMBALANCE_SHARE = 0.25
+    MAX_DAY_GWH = 5000.0
 
     # Country to operator zone mapping
     COUNTRY_ZONES = {
@@ -105,7 +111,8 @@ class EntsogFlowsCollector(BaseCollector):
         self.logger.debug(f"Fetching ENTSOG flow data for {self.country_code}")
 
         # Format dates for API (YYYY-MM-DD)
-        from_date = start_time.strftime('%Y-%m-%d')
+        # One day extra: the running gas day has no values yet, so this keeps two days.
+        from_date = (start_time - timedelta(days=1)).strftime('%Y-%m-%d')
         to_date = end_time.strftime('%Y-%m-%d')
 
         # Build query parameters
@@ -118,9 +125,10 @@ class EntsogFlowsCollector(BaseCollector):
             'limit': -1,  # No limit
         }
 
-        # Filter by country zone if available
-        if self.country_code in self.COUNTRY_ZONES:
-            params['operatorCountry'] = self.country_code
+        operator = self.OPERATOR_KEYS.get(self.country_code)
+        if operator is None:
+            raise NonRetryableError(f"No ENTSOG operator key known for {self.country_code}")
+        params['operatorKey'] = operator
 
         url = f"{self.BASE_URL}/operationaldata"
 
@@ -136,6 +144,9 @@ class EntsogFlowsCollector(BaseCollector):
 
         # Extract operational data (API uses lowercase 'operationaldata')
         records = data.get('operationaldata', [])
+        foreign = sum(r.get('operatorKey') != operator for r in records)
+        if foreign:
+            raise ValueError(f"ENTSOG ignored the operator filter: {foreign} of {len(records)} rows")
         self.logger.info(f"ENTSOG flows: Retrieved {len(records)} records")
 
         return {'records': records, 'meta': data.get('meta', {})}
@@ -149,7 +160,9 @@ class EntsogFlowsCollector(BaseCollector):
         """
         Parse ENTSOG API response to standardized format.
 
-        Aggregates entry and exit flows by timestamp.
+        Aggregates entry and exit flows by timestamp. Skips virtual points ("VIP ..."),
+        which repeat the net flow of the border points they bundle, and the end day,
+        whose gas day (06:00-06:00) is still running. A day without any value is absent, not 0.
 
         Args:
             raw_data: API response dict
@@ -189,6 +202,15 @@ class EntsogFlowsCollector(BaseCollector):
                 self.logger.debug(f"Skipping record with invalid date: {period_from} - {e}")
                 continue
 
+            if dt.date() >= end_time.date() or record.get('pointLabel', '').startswith('VIP '):
+                continue
+
+            # Get flow value (in kWh/d, convert to GWh)
+            try:
+                flow_gwh = float(record.get('value')) / 1_000_000
+            except (ValueError, TypeError):
+                continue
+
             # Initialize daily entry if needed
             if timestamp_str not in daily_flows:
                 daily_flows[timestamp_str] = {
@@ -197,17 +219,6 @@ class EntsogFlowsCollector(BaseCollector):
                     'entry_points': 0,
                     'exit_points': 0,
                 }
-
-            # Get flow value (in kWh/d, convert to GWh)
-            value = record.get('value')
-            if value is None:
-                continue
-
-            try:
-                flow_kwh = float(value)
-                flow_gwh = flow_kwh / 1_000_000  # Convert kWh to GWh
-            except (ValueError, TypeError):
-                continue
 
             # Determine flow direction from point type
             direction_key = record.get('directionKey', '')
@@ -262,6 +273,16 @@ class EntsogFlowsCollector(BaseCollector):
         if total_entry == 0 and total_exit == 0:
             warnings.append("All flow values are zero")
 
+        odd = {ts: v for ts, v in data.items()
+               if not 0 < max(v['entry_total_gwh'], v['exit_total_gwh']) <= self.MAX_DAY_GWH
+               or abs(v['entry_total_gwh'] - v['exit_total_gwh'])
+               > self.MAX_IMBALANCE_SHARE * max(v['entry_total_gwh'], v['exit_total_gwh'])}
+        if odd and self.country_code in self.OPERATOR_KEYS:
+            self._add_quality_issue(
+                'gas_balance', 'warning',
+                f"Gas totals implausible on {len(odd)} of {len(data)} days "
+                f"(all 0, entry and exit far apart, or above {self.MAX_DAY_GWH:.0f} GWh)", {'days': odd})
+
         # Validate data point count
         if len(data) < 1:
             warnings.append(f"Only {len(data)} data points collected")
@@ -287,7 +308,9 @@ class EntsogFlowsCollector(BaseCollector):
             'usage_notes': [
                 'entry_total_gwh = total gas entering the system (GWh/day)',
                 'exit_total_gwh = total gas leaving the system (GWh/day)',
-                'net_flow_gwh = entry - exit (positive = net import)',
+                'net_flow_gwh = entry - exit: linepack and measurement, near 0; NOT net import '
+                '(entry includes production and storage withdrawal)',
+                'Sum of the physical points of the national grid operator; virtual points left out',
                 'Data is aggregated daily in gas day format (06:00-06:00 CET)',
                 'Public API - no authentication required'
             ],

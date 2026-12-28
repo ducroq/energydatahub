@@ -164,7 +164,10 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 | Source | File | Variables | Coverage |
 |--------|------|-----------|----------|
 | GIE AGSI+ | `gas_storage.json` | Fill level %, working capacity, injection/withdrawal | NL (EU available) |
-| ENTSOG | `gas_flows.json` | Entry/exit flows, net flow (GWh/day) | NL |
+| ENTSOG | `gas_flows.json` | Entry/exit totals of the Dutch grid (GWh per finished gas day) | NL |
+
+Until 2026-12-28 `gas_flows` wrongly held totals for all of Europe (about ten times higher). The archived files
+were rewritten with Dutch totals. `net_flow_gwh` is entry minus exit and stays near 0; it is **not** net import.
 
 **Why Gas Data Matters**:
 - Gas-fired power plants set the marginal electricity price ~40% of the time in NL
@@ -197,14 +200,14 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 
 | Source | File | Variables | Coverage |
 |--------|------|-----------|----------|
-| Alpha Vantage | `market_proxies.json` | Carbon price (KEUA ETF) | EU ETS proxy |
+| yfinance | `market_proxies.json` | Carbon price (CO2.L, EUR) | EU ETS proxy |
 | yfinance | `market_proxies.json` | TTF gas price (EUR/MWh) | European gas benchmark |
 | Alpha Vantage | `market_proxies.json` | Gas price (UNG ETF) | US gas (fallback/correlation) |
 | Accumulated | `market_history.json` | Rolling 180-day daily TTF + carbon time series | For ML lag features |
 
 **Tickers Used**:
 - **TTF=F**: Dutch TTF Natural Gas Futures — European gas benchmark (EUR/MWh, via yfinance)
-- **KEUA**: KraneShares European Carbon Allowance ETF (tracks EUA futures, via Alpha Vantage)
+- **CO2.L**: SparkChange Physical Carbon EUA ETC (follows the EUA price in EUR, via yfinance)
 - **UNG**: United States Natural Gas Fund (fallback proxy, via Alpha Vantage)
 
 **Collected Variables** (`market_proxies.json`):
@@ -233,7 +236,7 @@ See [CARBON_GAS_PRICE_PROXIES.md](CARBON_GAS_PRICE_PROXIES.md) for detailed docu
 | **Gas Prices** | Natural gas often sets marginal electricity price | Alpha Vantage (UNG ETF) | ✅ Collecting (proxy) |
 | **Gas Storage Levels** | Low storage = supply constraints | GIE AGSI+ | ✅ Collecting |
 | **Gas Flows** | Import/export affects gas availability | ENTSOG | ✅ Collecting |
-| **CO2/Carbon Prices** | EU ETS affects fossil generation costs | Alpha Vantage (KEUA ETF) | ✅ Collecting (proxy) |
+| **CO2/Carbon Prices** | EU ETS affects fossil generation costs | yfinance (CO2.L) | ✅ Collecting (proxy) |
 | **Cross-border Flows** | Import/export affects supply | ENTSO-E | ✅ Collecting |
 | **Load Forecast** | Actual demand predictions | ENTSO-E, TenneT | ✅ Collecting |
 
@@ -268,10 +271,9 @@ Note: UNG tracks US gas which correlates with EU prices via LNG trade
 
 ### 2. Carbon Prices (EU ETS) - ✅ IMPLEMENTED
 ```
-Source: Alpha Vantage API (KEUA ETF proxy)
-API: Free tier (25 requests/day)
+Source: yfinance (CO2.L)
 Why: CO2 cost adds €20-100/MWh to fossil generation
-Note: KEUA directly tracks EU ETS carbon allowance futures
+Note: CO2.L is backed by EU allowances; prices from before 2026-12-28 are unusable, see CARBON_GAS_PRICE_PROXIES.md
 ```
 
 ### 3. Cross-border Flows - ✅ IMPLEMENTED
@@ -391,7 +393,7 @@ data/
 ├── solar_forecast.json                 # Open-Meteo solar irradiance (7 locations)
 ├── demand_weather_forecast.json        # Open-Meteo demand weather (11 locations)
 ├── calendar_features.json              # Calendar features (holidays, day type, season)
-├── market_proxies.json                 # Carbon/gas prices (KEUA, TTF, UNG)
+├── market_proxies.json                 # Carbon/gas prices (CO2.L, TTF, UNG)
 ├── market_history.json                # Rolling 180-day TTF + carbon time series
 ├── gas_storage.json                    # GIE AGSI+ gas storage levels (NL)
 ├── gas_flows.json                      # ENTSOG gas entry/exit flows (NL)
@@ -409,7 +411,6 @@ data/
 - [TenneT API](https://www.tennet.eu/)
 - [NED.nl](https://ned.nl/)
 - [Alpha Vantage API](https://www.alphavantage.co/)
-- [KraneShares KEUA ETF](https://kraneshares.com/keua/)
 
 ---
 

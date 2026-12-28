@@ -20,6 +20,7 @@ Author: Energy Data Hub Project
 
 import logging
 from collections import Counter
+from itertools import product
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
 from enum import Enum
@@ -386,7 +387,8 @@ AIR_FIELD_RANGES = {   # ug/m3; slightly negative is normal for these instrument
 MARKET_FIELD_RANGES = {   # 'price' = snapshot of any commodity; the others = history series
     'price': (0.5, 500.0), 'gas_ttf': (0.5, 500.0), 'carbon_eua': (0.5, 500.0),
 }
-# Largest plausible day in 742 day values: 38,847 GWh. Eight days had 40,856 to 3,761,689.
+# Set on the European totals published until 2026-12-28 (#110). The Dutch limit, 5,000, is
+# `gas_balance` in collectors/entsog_flows.py.
 GAS_FLOW_FIELD_RANGES = {
     'entry_total_gwh': (0.0, 40_000.0),
     'exit_total_gwh':  (0.0, 40_000.0),
@@ -1441,6 +1443,7 @@ def get_dataset_validation_config(
 def validate_dataset(
     dataset: EnhancedDataSet,
     dataset_name: str,
+    previous: Optional[EnhancedDataSet] = None,
 ) -> DatasetQualityReport:
     """
     Run all quality checks on a single dataset.
@@ -1448,6 +1451,7 @@ def validate_dataset(
     Args:
         dataset: The EnhancedDataSet to validate
         dataset_name: Name for the report
+        previous: The same dataset from an earlier day's run, if there is one
 
     Returns:
         DatasetQualityReport with all findings
@@ -1561,6 +1565,14 @@ def validate_dataset(
         if flat_issues:
             checks_failed += 1
             report.issues.extend(flat_issues)
+
+    # 5c. Stuck series and repeated days, every dataset
+    checks_run += 1
+    stuck_issues = validate_stuck_or_repeated(
+        dataset.data, dataset_name, previous.data if previous else None)
+    if stuck_issues:
+        checks_failed += 1
+        report.issues.extend(stuck_issues)
 
     # 6. Collector-emitted quality issues — surface anything the collector
     # itself flagged in metadata['collector_quality_issues'] so domain-specific
@@ -1777,6 +1789,103 @@ def validate_flatline(data: Dict[str, Any], dataset_name: str) -> List[QualityIs
     return issues
 
 
+# Stuck series and repeated days, every feed (FMEA row 6; 2026-12-28). Needs no list of
+# series, only of exceptions; NEVER_FLAT_SERIES above is stricter for the ones it names.
+# Limits from 200 slots to 2026-12-27. What stays flat or repeats by nature is left out:
+# a full cloud cover or its weather code, an air-quality index in five steps, a reactor at
+# rated power, the British cable at its maximum, the calendar. Of the rest, no series held
+# one non-zero value for 60% of its points, and none repeated an earlier day for 90%.
+NATURALLY_FLAT_DATASETS = frozenset({'calendar_features'})
+NATURALLY_FLAT_FIELDS = frozenset({
+    'AQI', 'cloud_cover', 'weather_code', 'cape', 'nuclear_availability',
+    'NL→GB', 'GB→NL', 'NL_GB_net',
+    'NO2',  # only for test_info_severity_does_not_inflate_checks_failed, whose sample holds it flat
+})
+# Never 0 for half a day in those slots, so a run of zeros counts as stuck too.
+NEVER_ZERO_FIELDS = frozenset({
+    'temperature', 'apparent_temperature', 'dew_point', 'humidity', 'pressure', 'visibility',
+    'air_density', 'wind_speed', 'wind_speed_10m', 'wind_speed_80m', 'wind_speed_120m',
+    'wind_speed_180m', 'wind_gusts_10m', 'PM10', 'PM25', 'fossil_gas_actual',
+    'load_forecast', 'load_actual', 'wind_onshore', 'wind_total',
+})
+STUCK_SHARE = 0.6
+REPEAT_SHARE = 0.9
+REPEAT_MIN_POINTS = 12
+REPEAT_MIN_DISTINCT = 5
+REPEAT_MAX_DAYS = 7
+
+
+def _values_by_time(data: Any, path: str = '') -> Dict[str, Dict[float, float]]:
+    """'member/field' -> {epoch seconds: value}, for every numeric series."""
+    out: Dict[str, Dict[float, float]] = {}
+    if not isinstance(data, dict) or not data:
+        return out
+    if not _is_timestamp_str(next(iter(data))):
+        for key, child in data.items():
+            out.update(_values_by_time(child, f"{path}/{key}" if path else str(key)))
+        return out
+    for ts, record in data.items():
+        try:
+            when = datetime.fromisoformat(str(ts).replace('Z', '+00:00')).timestamp()
+        except (ValueError, TypeError, OverflowError):
+            continue
+        for field, value in (record.items() if isinstance(record, dict) else [('', record)]):
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
+                name = '/'.join(p for p in (path, str(field)) if p) or 'value'
+                out.setdefault(name, {})[when] = value
+    return out
+
+
+def validate_stuck_or_repeated(
+    data: Dict[str, Any], dataset_name: str, previous: Optional[Dict[str, Any]] = None,
+) -> List[QualityIssue]:
+    """At most two WARNINGs: series holding one value, and series whose values equal those
+    of 1 to 7 days before (within this feed, or in `previous`, an earlier run's data).
+    Never blocks; recurring, it is mailed."""
+    if dataset_name in NATURALLY_FLAT_DATASETS:
+        return []
+    before = _values_by_time(previous) if previous else {}
+    stuck: Dict[str, float] = {}
+    repeated: Dict[str, int] = {}
+    for name, series in _values_by_time(data).items():
+        field = name.rpartition('/')[2]
+        if len(series) < REPEAT_MIN_POINTS or field in NATURALLY_FLAT_FIELDS:
+            continue
+        values = [series[t] for t in sorted(series)]
+        best = run = 0
+        last = None
+        for v in values:
+            run = run + 1 if v == last else 1
+            last = v
+            if v != 0 or field in NEVER_ZERO_FIELDS:
+                best = max(best, run)
+        if best / len(values) >= STUCK_SHARE:
+            stuck[name] = round(best / len(values), 2)
+            continue
+        # Apart, not merged: a wholly shifted feed differs from itself a day earlier.
+        for days, known in product(range(1, REPEAT_MAX_DAYS + 1), (before.get(name, {}), series)):
+            shift = 86400 * days
+            pairs = [(v, known[t - shift]) for t, v in series.items()
+                     if v != 0 and t - shift in known]
+            same = [v for v, old in pairs if v == old]
+            if (len(pairs) >= REPEAT_MIN_POINTS and len(same) >= REPEAT_SHARE * len(pairs)
+                    and len(set(same)) >= REPEAT_MIN_DISTINCT):
+                repeated[name] = days
+                break
+    issues = []
+    for check, found, text in (
+            ('stuck_series', stuck, 'hold one value for {:.0%} of their points or more'.format(STUCK_SHARE)),
+            ('repeated_day', repeated, 'carry the values of an earlier day')):
+        if found:
+            issues.append(QualityIssue(
+                check_name=check,
+                severity=Severity.WARNING,
+                message=f"{len(found)} series {text}: {', '.join(list(found)[:5])}",
+                details={'share' if check == 'stuck_series' else 'days_back': dict(list(found.items())[:50])},
+            ))
+    return issues
+
+
 # Day-ahead price agreement (memory/fmea.md row 10). ENTSO-E and Nord Pool Elspot
 # both publish the NL SDAC price, EUR/MWh before taxes, so at every shared
 # timestamp they must match (Elspot keeps each hour's first quarter). Replayed over 117 slots to 2026-12-12 (~2,800 hours): largest
@@ -1843,6 +1952,7 @@ def _check_price_agreement(
 def validate_pipeline(
     datasets: Dict[str, Optional[EnhancedDataSet]],
     upstream_empty: Optional[set] = None,
+    previous: Optional[Dict[str, EnhancedDataSet]] = None,
 ) -> PipelineQualityReport:
     """
     Run quality checks on all datasets from a pipeline run.
@@ -1855,6 +1965,7 @@ def validate_pipeline(
             upstream-empty is downgraded to a 'warning' so a temporary source
             outage doesn't block publishing the healthy feeds. See
             collectors.base.UpstreamNoDataError.
+        previous: Optional datasets of an earlier day's run, same names
 
     Returns:
         PipelineQualityReport with all findings
@@ -1896,7 +2007,7 @@ def validate_pipeline(
     for name, dataset in datasets.items():
         if dataset is None:
             continue
-        dataset_report = validate_dataset(dataset, name)
+        dataset_report = validate_dataset(dataset, name, (previous or {}).get(name))
         report.dataset_reports.append(dataset_report)
 
     _check_price_agreement(datasets, report.dataset_reports)

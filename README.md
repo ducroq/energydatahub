@@ -225,7 +225,8 @@ export TENNET_API_KEY="your_api_key"
 | **NED.nl** | Energy Production | Netherlands | 15-min |
 | **NED.nl** | Solar, Wind and Load Forecasts (7-8 days) | Netherlands | Hourly |
 | **TenneT** | Grid Imbalance | Netherlands | 15-min |
-| **Alpha Vantage** | Carbon/Gas Prices | Global | Daily |
+| **Yahoo Finance** | Carbon and TTF Gas Prices | Europe | Daily |
+| **Alpha Vantage** | US Gas Fund (comparison) | US | Daily |
 
 ## 🛡️ Security & Reliability
 

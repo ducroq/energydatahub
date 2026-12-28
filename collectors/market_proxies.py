@@ -12,12 +12,12 @@ Description:
     Fetches carbon and gas prices using publicly traded ETF/futures.
 
     Data Sources:
-    - Carbon (KEUA): Alpha Vantage (primary), yfinance (fallback)
+    - Carbon (CO2.L): yfinance
     - TTF gas (TTF=F): yfinance (European gas benchmark, EUR/MWh)
     - US gas proxy (UNG): Alpha Vantage (for correlation analysis)
 
     Primary tickers:
-    - KEUA: KraneShares European Carbon Allowance ETF (tracks EUA)
+    - CO2.L: SparkChange Physical Carbon EUA ETC (tracks EUA, EUR)
     - TTF=F: Dutch TTF Natural Gas Futures (European benchmark)
     - UNG: US Natural Gas Fund (fallback/correlation)
 
@@ -71,11 +71,14 @@ class MarketProxyCollector(BaseCollector):
 
     # Ticker configurations
     CARBON_CONFIG = {
-        'symbol': 'KEUA',
-        'name': 'KraneShares European Carbon Allowance ETF',
+        # KEUA, used until 2026-12-28, had no quote after 2026-03-20 (#111).
+        'symbol': 'CO2.L',
+        'name': 'SparkChange Physical Carbon EUA ETC',
         'description': 'EU Carbon Allowance (EUA) proxy',
-        'units': 'USD/share (correlates to EUR/tonne EUA)',
-        'fallback_symbols': ['KRBN'],  # Global carbon ETF
+        'units': 'EUR/share (tracks EUR/tonne EUA)',
+        'currency': 'EUR',
+        'source_priority': 'yfinance',
+        'history_period': '6mo',  # refills the 180-day market_history in one run
     }
 
     GAS_CONFIG = {
@@ -83,7 +86,6 @@ class MarketProxyCollector(BaseCollector):
         'name': 'United States Natural Gas Fund',
         'description': 'Natural Gas proxy (US benchmark, correlates with EU)',
         'units': 'USD/share',
-        'fallback_symbols': ['BOIL', 'FCG'],
         'note': 'US gas ETF used as fallback when TTF unavailable'
     }
 
@@ -93,7 +95,6 @@ class MarketProxyCollector(BaseCollector):
         'name': 'Dutch TTF Natural Gas Futures',
         'description': 'European gas benchmark (Title Transfer Facility)',
         'units': 'EUR/MWh',
-        'fallback_symbols': [],  # No direct fallbacks, will use GAS_CONFIG as proxy
         'note': 'Primary European natural gas price benchmark, traded on ICE',
         'source_priority': 'yfinance'  # yfinance is primary for TTF (not on Alpha Vantage)
     }
@@ -102,6 +103,9 @@ class MarketProxyCollector(BaseCollector):
     HTTP_TIMEOUT_SECONDS = 30.0
     YFINANCE_TIMEOUT_SECONDS = 30.0
     API_RATE_LIMIT_DELAY = 0.5  # Seconds between API calls
+
+    # An older quote counts as no quote. Longest gap in a year of CO2.L, KRBN: 5 days.
+    MAX_QUOTE_AGE_DAYS = 7
 
     # Cache settings
     CACHE_EXPIRATION_SECONDS = 48 * 3600  # 48 hours
@@ -209,6 +213,23 @@ class MarketProxyCollector(BaseCollector):
                 self.logger.debug(f"{symbol}: Data is {days_old} days old (weekend/holiday expected)")
         except ValueError as e:
             self.logger.debug(f"{symbol}: Could not parse date: {date_str} - {e}")
+
+    def _is_too_old(self, quote: Optional[Dict[str, Any]]) -> bool:
+        """True for a quote whose trading day is missing, unreadable or too long ago."""
+        if not quote:
+            return False
+        today = datetime.now(ZoneInfo('Europe/Amsterdam')).date()
+        try:
+            age = (today - datetime.strptime(quote.get('date') or '', '%Y-%m-%d').date()).days
+        except ValueError:
+            age = None
+        if age is not None and age <= self.MAX_QUOTE_AGE_DAYS:
+            return False
+        self.logger.warning(f"{quote.get('ticker')}: quote dated {quote.get('date')!r} rejected as stale")
+        self._add_quality_issue('stale_price', 'warning',
+                                f"{quote.get('ticker')} quote from {quote.get('source')} is stale; not used",
+                                {'ticker': quote.get('ticker'), 'date': quote.get('date')})
+        return True
 
     def _get_staleness_threshold(self, today: datetime) -> int:
         """
@@ -570,6 +591,9 @@ class MarketProxyCollector(BaseCollector):
             if not is_valid:
                 return None
 
+            if self._is_too_old(result):
+                return None
+
             # Check data freshness (warn if older than expected)
             self._check_data_freshness(result.get('date', ''), f"TTF ({symbol})")
 
@@ -670,35 +694,31 @@ class MarketProxyCollector(BaseCollector):
         """
         symbol = config['symbol']
 
-        # Try Alpha Vantage first
-        self.logger.debug(f"Fetching {name} via Alpha Vantage ({symbol})")
-        quote = await self._fetch_alpha_vantage_quote(session, symbol)
-        history = None
+        # The same symbol from two sources, never another symbol: a different fund has a
+        # different price level and looked like a market move (#111).
+        quote = history = None
+        if config.get('source_priority') != 'yfinance':
+            self.logger.debug(f"Fetching {name} via Alpha Vantage ({symbol})")
+            quote = await self._fetch_alpha_vantage_quote(session, symbol)
+            if self._is_too_old(quote):
+                quote = None
+            if quote:
+                # Fetch history for lag features (separate API call)
+                history = await self._fetch_alpha_vantage_history(session, symbol)
 
-        if quote:
-            # Fetch history for lag features (separate API call)
-            history = await self._fetch_alpha_vantage_history(session, symbol)
-
-        # Try fallbacks if primary fails
-        if not quote:
-            for fallback in config.get('fallback_symbols', []):
-                self.logger.info(f"{name}: Trying fallback {fallback}")
-                quote = await self._fetch_alpha_vantage_quote(session, fallback)
-                if quote:
-                    history = await self._fetch_alpha_vantage_history(session, fallback)
-                    break
-
-        # Try yfinance as last resort (with timeout)
         if not quote and YFINANCE_AVAILABLE:
-            self.logger.info(f"{name}: Trying yfinance fallback")
+            self.logger.info(f"{name}: Trying yfinance ({symbol})")
             loop = asyncio.get_running_loop()
             try:
                 quote = await asyncio.wait_for(
-                    loop.run_in_executor(None, self._fetch_yfinance_sync, symbol),
+                    loop.run_in_executor(None, self._fetch_yfinance_sync, symbol,
+                                         config.get('history_period', '30d')),
                     timeout=self.YFINANCE_TIMEOUT_SECONDS
                 )
             except asyncio.TimeoutError:
                 self.logger.warning(f"{name}: yfinance timeout after 30s")
+                quote = None
+            if self._is_too_old(quote):
                 quote = None
             if quote:
                 history = quote.pop('history', None)
@@ -710,8 +730,9 @@ class MarketProxyCollector(BaseCollector):
         quote['description'] = config['description']
         quote['units'] = config['units']
         quote['name'] = config['name']
-        if 'note' in config:
-            quote['note'] = config['note']
+        for key in ('note', 'currency'):
+            if key in config:
+                quote[key] = config[key]
 
         # Calculate lag features
         if history:
@@ -866,12 +887,12 @@ class MarketProxyCollector(BaseCollector):
             'carbon_symbol': self.CARBON_CONFIG['symbol'],
             'gas_ttf_symbol': self.TTF_CONFIG['symbol'],
             'gas_proxy_symbol': self.GAS_CONFIG['symbol'],
-            'primary_source': 'Alpha Vantage API (carbon), yfinance (TTF)',
+            'primary_source': 'yfinance (carbon, TTF), Alpha Vantage API (UNG)',
             'fallback_source': 'yfinance' if YFINANCE_AVAILABLE else None,
             'api_key_configured': bool(self.api_key),
             'description': 'Market prices for EU carbon (EUA) and natural gas (TTF + US proxy)',
             'usage_notes': [
-                'KEUA tracks EU ETS carbon allowance prices',
+                'CO2.L tracks the EU ETS allowance price in EUR; before 2026-12-28 carbon was KEUA or KRBN in USD',
                 'TTF=F is the Dutch/European natural gas benchmark (EUR/MWh)',
                 'UNG is a US gas proxy, included as fallback and for correlation analysis',
                 'Use lagged values (price_lag1, price_lag7) to avoid data leakage',
