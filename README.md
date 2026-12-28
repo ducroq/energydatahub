@@ -168,9 +168,6 @@ For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_C
 # Run all tests, in parallel
 scripts/run_tests.sh
 
-# Run with coverage report
-pytest -m "not manual"
-
 # Run specific test suite
 pytest tests/unit/test_base_collector.py -v
 ```
@@ -197,27 +194,6 @@ python scripts/decrypt_file.py
 Both scripts require `secrets.ini` with valid encryption keys in the repository root.
 
 ## 🔧 Advanced Configuration
-
-### Collector Customization
-
-Each collector supports custom retry and circuit breaker configuration:
-
-```python
-from collectors import EpexCollector, RetryConfig, CircuitBreakerConfig
-
-collector = EpexCollector(
-    retry_config=RetryConfig(
-        max_attempts=5,
-        initial_delay=2.0,
-        max_delay=120.0
-    ),
-    circuit_breaker_config=CircuitBreakerConfig(
-        failure_threshold=3,
-        success_threshold=2,
-        timeout=60.0
-    )
-)
-```
 
 ### Environment Variables
 
@@ -296,81 +272,12 @@ Netlify CDN (Static Site)
 End Users (Interactive Dashboard)
 ```
 
-## 📈 Performance Optimizations
-
-### Recent Improvements (Phase 6)
-
-1. **Luchtmeetnet Caching**
-   - 24-hour station list cache
-   - 79.5x speedup on subsequent calls
-   - 98.7% time reduction
-
-2. **Circuit Breaker Pattern**
-   - Prevents retry storms
-   - Auto-recovery after timeout
-   - Configurable thresholds
-
-## 🤝 Contributing
-
-Contributions welcome! Areas for enhancement:
-
-- Additional data collectors (new APIs)
-- Enhanced data validation rules
-- Performance optimizations
-- Documentation improvements
-- Test coverage expansion
-
-### Development Workflow
-
-1. Fork the repository
-2. Create feature branch: `git checkout -b feature/amazing-feature`
-3. Make changes with tests
-4. Run test suite: `scripts/run_tests.sh`
-5. Commit: `git commit -m "Add amazing feature"`
-6. Push: `git push origin feature/amazing-feature`
-7. Open Pull Request
-
 ## 📝 License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🆘 Troubleshooting
-
-### Common Issues
-
-**Issue**: Import errors
-```bash
-pip install -r requirements.txt
-```
-
-**Issue**: API key errors
-```bash
-# Verify keys in secrets.ini or environment variables
-python -c "from utils.helpers import load_secrets; print(load_secrets('.'))"
-```
-
-**Issue**: Timezone warnings
-```bash
-# System should auto-normalize to Europe/Amsterdam
-# Check logs for timezone conversion details
-```
-
-**Issue**: Collector failures
-```bash
-# Check circuit breaker metrics
-python -c "from collectors import EpexCollector; c = EpexCollector(); print(c.get_metrics())"
-```
 
 ## 📞 Support
 
 - **Issues**: https://github.com/ducroq/energydatahub/issues
 - **Documentation**: See `/docs` folder for detailed guides
 - **Test Results**: See GitHub Actions workflow logs
-
-## 🏆 Project Status
-
-✅ **Production Ready** - Active development and maintenance
-
----
-
-**Made with ❤️ for sustainable energy management**

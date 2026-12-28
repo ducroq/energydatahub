@@ -494,3 +494,7 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 **Problem**: `echo "$(basename $f) rc=$?"` printed basename's exit code, so the broken script looked fine; and `pytest --co -q` under this repo's `-v` addopts lists no test ids, so three "shards" each ran the whole suite.
 **Root cause**: neither check was tried on a known-bad case, or its count compared with the expected total, before it was believed.
 **Fix**: `rc=$?` on its own line. For shards: `--co -q -o addopts=`, stop when the list is empty, and compare the passed total with the collected total.
+
+## Retired from Open lessons 2026-12-28
+
+- Turning a prose checklist into a test: trace from the consumer (what `docs/` copies) backwards; check each prose step against the code (10-28). Now a check: `tests/unit/test_published_feed_registries.py`.

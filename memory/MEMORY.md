@@ -22,17 +22,18 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-27).** On "continue", in order:
-  1. **Check the slots since 12-27** (first on `d68f66da` and `df9c1201`): published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
-  - **New feed `ned_forecast_extended`** (12-28, for augur; first slot 12-28 evening): check it published with 4 series. Fewer than 3 = absent on purpose (`MIN_SERIES`).
+- **NEXT SESSION STARTS HERE (from 2026-12-28).** On "continue", in order:
+  1. **Check the slots since 12-28**: published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
+  - **New feed `ned_forecast_extended`** (for augur; first slot 12-28 evening, never run end to end before that): check it published with 4 series. Fewer than 3 = absent on purpose (`MIN_SERIES`).
   2. **Next quality check** (`memory/fmea.md`): points per local day. It would also report a short zone.
-  3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `CLAUDE.md` (10.6k characters, loaded every session), then `project_active_decisions.md`; a fresh reader compares old and new.
-  4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
-  5. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
-  6. **2027-01-11**: H10, H13-H16 are due. H13 is over its limit (3 of 16 slots late or short).
-  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+  3. **Four retired files in `docs/`** (`air_history`, `air_quality`, `sun_forecast`, `weather_forecast`): Jeroen's call to delete. Last written 2024-09 to 2025-12; no code in `~/repos` reads them (grep 12-28), but the URLs are public.
+  4. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `docs/CARBON_GAS_PRICE_PROXIES.md` (22k) and `docs/DASHBOARD_SETUP.md` (12k), then `fmea.md`. `CLAUDE.md` and the decisions file were done 12-28.
+  5. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
+  6. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
+  7. **2027-01-11**: H10, H13-H16 are due. H13 is over its limit (3 of 17 slots late or short).
+  8. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
-  - **Outside reviews**: `outside-run review` works for Vibe (`local/vibe-home/`, claim `edh-vibe-standing`, max USD 2 per run); Codex access ran to ~12-26, check first. `local/` does not travel.
+  - **Outside reviews**: only through `outside-run review` (Vibe: `local/vibe-home/`, max USD 2 per run). Codex ended 12-26; no Copilot claim (Jeroen, 12-28: not now). `local/` does not travel.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
 
 ## Current State

@@ -28,7 +28,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
 | 14 | Logged reason hides the cause | M | H | M | HTTP status + scrubbed body in issues and `collector_errors` | Sample reasons at `/audit-context` |
 | 15 | A secret reaches the public report or repo | H | L | L | Prevention, not detection: pattern scrub + redaction by secret value; push protection blocks a committed key (D = H on that path only) | `collect.log` holds keys: never share |
-| 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak | |
+| 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak; `ned_forecast_extended` also `short_horizon`, and is absent below 3 of 4 series | |
 | 17 | Missing flow direction read as 0 MW (`entsoe_flows.py` `.get(..., 0.0)`) | M | L | L | None | Ranked check 3: mark missing instead of 0 |
 | 18 | Known degradation never revisited ("known degraded" for months) | M | H | L | Persistent-issue mail fires once per change of the persistent key set | Ranked check 3: entries get an end date |
 

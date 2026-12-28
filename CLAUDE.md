@@ -13,54 +13,50 @@ Automated energy market data collection platform for electricity price predictio
 
 | When | Read |
 |------|------|
-| Picking up where the last session left off | `memory/MEMORY.md` — **the index itself, not the topic files it lists**. Nothing loads it automatically; this row is the only thing that does, so keep it near the top. |
-| Starting any session | Run `/update-drift` — triages framework releases since the stamp; stops before editing anything normative. |
-| Adding a new collector | `collectors/base.py` (pattern), `collectors/entsoe_generation.py` (good example), `collectors/entsoe_hydro.py` (minimal). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **Shared host: pass `host_breaker_key`.** |
+| Picking up where the last session left off | `memory/MEMORY.md` — **the index itself, not the topic files it lists**. Only this row loads it: keep it near the top. |
+| Starting any session | Run `/update-drift`. |
+| Adding a new collector | `collectors/base.py` (pattern), `collectors/entsoe_hydro.py` (minimal example). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **Shared host: pass `host_breaker_key`.** |
 | Adding a published dataset | Run `tests/unit/test_published_feed_registries.py --no-cov`: it names every publish list you missed. What it cannot see: `memory/project_published_dataset_checklist.md`. **A missed list silently breaks publishing.** |
 | Changing data output format | `utils/schema_registry.py`. **Any shape change = version bump + migration + changelog entry**; `scripts/detect_schema_drift.py` enforces it. |
 | Modifying the daily collection | `scripts/run_collection.sh` header (runs on sadalsuud; reinstall per `scripts/systemd/README.md`). |
 | Modifying the emergency workflow or a gate's place in a run | `.github/workflows/collect-data.yml` (`docs/CI_CD_SETUP.md`). **Do not add a second blocking gate**: the drift tripwire runs before publish, so any block costs the day; new detection lands as warn + alert. Declined, do not rebuild: drift-gate time box, 90% volatility floor (`memory/archive/project_session_2026_09_04.md`). |
 | Adding or changing a gate | Name which of {presence, structure, span, values} it covers: `utils/data_quality.py` = presence + values, `utils/shape_signature.py` = structure, `utils/span_signature.py` = span. 96 and 192 records hash identically. Decide detection and blocking separately. |
-| Debugging data quality issues | `utils/data_quality.py`; graces escalate after `UPSTREAM_EMPTY_ESCALATION_RUNS`, recurring issues mail after `PERSISTENT_ISSUE_RUNS` (comments at each constant). `DATASET_MISSING_SEVERITY` is the one severity registry; "empty" **counts points**, not `not ds.data`. `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
-| Working with encryption/publish | `utils/secure_data_handler.py`, `docs/CI_CD_SETUP.md` |
+| Debugging data quality issues | `utils/data_quality.py` (escalation: the comments at `UPSTREAM_EMPTY_ESCALATION_RUNS` and `PERSISTENT_ISSUE_RUNS`). `DATASET_MISSING_SEVERITY` is the one severity registry; "empty" **counts points**, not `not ds.data`. `collector_errors` holds each failed collector's HTTP status + scrubbed body. |
 | A data incident, or choosing which quality check to build | `memory/fmea.md`: map the incident to a row (or add one), re-score; its ranked list says what to build next |
-| Stuck or debugging something weird | `memory/gotcha-log.md`; resolved entries in `memory/archive/gotcha-log-archive.md` |
-| About to act on "it's probably transient" / "that's probably safe" | `memory/hypothesis-log.md` — open positions and the method that would settle each |
-| Picking up work that spans sessions | `memory/work-items/` — create one at the *start* of anything spanning >2 sessions (`memory/work-items/README.md`) |
+| Stuck or debugging something weird | `memory/gotcha-log.md` |
+| About to act on "it's probably transient" / "that's probably safe" | `memory/hypothesis-log.md` |
+| Picking up work that spans sessions | `memory/work-items/README.md`: create a work item at the *start* of anything spanning >2 sessions |
 | Before committing | Run `/review-changes` (user-global skill; this repo's half is `.claude/review-profile.md`) |
 | Bumping the published data schema | Run `/release` — stops before the run that publishes. User-typed only. |
-| A task is done, before clearing the context | Run `/savepoint` (block below). Lighter than `/curate`. |
-| Ending a session | Run `/curate` |
+| A task is done, before clearing the context | Run `/savepoint` (block below); at the end of a session `/curate` |
 | Monthly or after major restructuring | Run `/audit-context` |
 
 ## Hard Constraints
 
-- **Lead with the point; no narrative.** Each entry here is a fact or a rule in a line or two; how it got that way goes in `memory/` or `git log`.
+- **No narrative here**: a fact or a rule in a line or two; history goes in `memory/` or `git log`.
 - All timestamps normalized to Europe/Amsterdam timezone
 - All published data encrypted with AES-CBC + HMAC-SHA256 (keys in secrets.ini / GitHub Secrets)
-- Never commit secrets.ini or API keys — use environment variables in CI (enforced by GitHub secret-scanning push protection since 2026-06-14; secrets.ini is gitignored)
+- Never commit secrets.ini or API keys — use environment variables in CI
 - Schema changes must be backward-compatible (see `utils/schema_registry.py` migration chain)
-- Collectors must inherit from BaseCollector — provides retry, circuit breaker, validation
+- Collectors must inherit from BaseCollector
 - Never claim tests pass without running them: `scripts/run_tests.sh` (about a minute; use the venv, system python lacks `pytest-cov`). **Never point pytest at `tests/manual/`**: live APIs and quotas.
-- **Tests are not modified to make them pass.** If a test is wrong, say so and stop: the hook's failing-test pressure is what produces a loosened assertion or a `@pytest.mark.skip`. Sole exception: a schema bump's version literal, as narrowly as `/release` spells out.
-- **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** A Bash rewrite (`sed -i`, heredoc, `git checkout`) is never verified, it does not watch `pytest.ini` or `requirements.txt`, and a file with no mapped test, such as `tests/conftest.py` (resets the host-breaker registry; a break silently un-isolates every ENTSO-E test), gets only a fallback suite. Coverage map in its docstring. Run the full suite before committing.
+- **Tests are not modified to make them pass.** If a test is wrong, say so and stop. Sole exception: a schema bump's version literal, as narrowly as `/release` spells out.
+- **The hook (`.claude/hooks/verify_edit.py`) is a backstop, not a guarantee.** A Bash rewrite (`sed -i`, heredoc, `git checkout`) is never verified, it does not watch `pytest.ini` or `requirements.txt`, and a file with no mapped test (e.g. `tests/conftest.py`) gets only a fallback suite. Coverage map in its docstring. Run the full suite before committing.
 
 ## Architecture
 
-What a file name won't tell you, not a full list; module docstrings carry the rest.
+What a file name won't tell you; module docstrings carry the rest.
 
 ```
-data_fetcher.py              # Orchestrator: collectors via async gather, save, shape-signature sidecar
+data_fetcher.py              # Orchestrator
 collectors/
   base.py                    # BaseCollector. NonRetryableError = permanent; UpstreamNoDataError = source
                              # healthy, no data (no breaker trip). Use `_add_quality_issue()`.
   _host_breaker.py           # Process-wide breaker keyed by HOST (#52), opt-in via host_breaker_key
-  _http_classifier.py        # raise_if_permanent: 422/400/401/403/404 → NonRetryableError
   _entsoe_shared.py / _openmeteo_shared.py   # Metadata publishes DELIVERED zones/locations (measured on
                              # PARSED data), never configured ones; Open-Meteo also: shared semaphore,
                              # 429 budget, module-wide cooldown
 utils/
-  data_types.py              # {metadata, data} envelope
   shape_signature.py         # STRUCTURE fingerprint. The sidecar is the BASELINE (advances on pass);
                              # the .jsonl is HISTORY (every run). Don't conflate.
   span_signature.py          # SPAN fingerprint: per-member day counts, shortfall-only, reports its denominator
@@ -69,7 +65,7 @@ scripts/
                              # (MEMBER_MAPPED_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
                              # on critical feeds only per FIELD_DRIFT_CRITICAL_EXCEPTIONS, and is
                              # alarmed (mail); diagnostic-only diffs are not drift
-  explain_shape_hash.py      # Which field was missing when the drift gate blocked: feed + blocked hash
+  explain_shape_hash.py      # After a drift block: which field was missing
   run_collection.sh          # THE daily run: sadalsuud, 19:30 Dutch time (scripts/systemd/README.md). Its log holds
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
@@ -79,10 +75,8 @@ docs/                        # PUBLISH ROOT, public via raw.githubusercontent.co
                              # a new file must be listed in tests/unit/test_publish_root.py
 memory/                      # Tracked agent memory; archive/ is not read by default
 .claude/                     # hooks/verify_edit.py + settings.json wiring, review-profile.md, skills/release/.
-                             # Every other skill named here is user-global.
+                             # Other skills are user-global.
 .github/                     # dependabot.yml: weekly bumps; every action is SHA-pinned — keep it so
-  workflows/
-    collect-data.yml         # Manual emergency route; the daily run is scripts/run_collection.sh
 ```
 
 ## Key Paths
@@ -115,10 +109,6 @@ venv/bin/python scripts/detect_schema_drift.py --previous-ref HEAD --warn-only
 # evening's slot. Otherwise: sudo systemctl start edh-collect there.
 gh workflow run "Collect and Publish Data"
 
-# Exercise the verification hook, pass AND fail: recipe in the docstring of .claude/hooks/verify_edit.py
-
-# Re-derive the user-global skills after pulling agent-ready-projects
-cd ~/repos/agent-ready-projects && ./scripts/install-global-skills.sh --check ~/repos
 ```
 
 ## Commit Conventions
