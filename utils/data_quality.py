@@ -19,6 +19,7 @@ Author: Energy Data Hub Project
 """
 
 import logging
+from collections import Counter
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
 from enum import Enum
@@ -208,6 +209,7 @@ WEATHER_FIELD_RANGES = {
     'temperature_2m': (-50.0, 50.0),
     # Pressure fields (hPa)
     'main_pressure': (850.0, 1100.0),
+    'pressure': (850.0, 1100.0),
     'main_sea_level': (850.0, 1100.0),
     'main_grnd_level': (700.0, 1100.0),
     'luchtd': (850.0, 1100.0),
@@ -223,6 +225,7 @@ WEATHER_FIELD_RANGES = {
     # Wind fields
     'wind_speed': (0.0, 75.0),
     'wind_gust': (0.0, 100.0),
+    'wind_gusts_10m': (0.0, 100.0),
     'wind_deg': (0.0, 360.0),
     'wind_direction': (0.0, 360.0),
     'winds': (0.0, 12.0),        # Beaufort scale
@@ -366,7 +369,35 @@ GRID_IMBALANCE_FIELD_RANGES = {
 # range instead of applying a single blanket range. Same pattern weather
 # has used since 2026-03; gas_storage joins it via issue #24; hydro_reservoir
 # joins it via #3 security review; solar + load join it via #28.
+# The feeds below had no value check until 2026-12-28. Bounds: observed extremes over
+# the published files of 2026 with room to spare; they catch unit errors, not odd days.
+# NED (kW, kWh). Largest seen in 2026: 20.3 GW (solar, July). co2_kg is always 0 in
+# this feed, so it has no bound. utilization is a fraction, but NED reports up to 2.65
+# for offshore and 1.33 for onshore wind (over 100 runs in 2026 were above 1.1): its quirk, not a fault here.
+NED_FIELD_RANGES = {
+    'capacity_kw':     (0.0, 40_000_000.0),
+    'volume_kwh':      (0.0, 40_000_000.0),   # hourly values; quarter hours are 1/4
+    'utilization_pct': (0.0, 3.0),
+}
+AIR_FIELD_RANGES = {   # ug/m3; slightly negative is normal for these instruments
+    'NO': (-10.0, 1000.0), 'NO2': (-10.0, 1000.0), 'O3': (-10.0, 500.0),
+    'PM10': (-10.0, 1000.0), 'PM25': (-10.0, 1000.0), 'AQI': (0.0, 12.0),
+}
+MARKET_FIELD_RANGES = {   # 'price' = snapshot of any commodity; the others = history series
+    'price': (0.5, 500.0), 'gas_ttf': (0.5, 500.0), 'carbon_eua': (0.5, 500.0),
+}
+# Largest plausible day in 742 day values: 38,847 GWh. Eight days had 40,856 to 3,761,689.
+GAS_FLOW_FIELD_RANGES = {
+    'entry_total_gwh': (0.0, 40_000.0),
+    'exit_total_gwh':  (0.0, 40_000.0),
+}
+
 FIELD_RANGES_BY_TYPE = {
+    'energy_production': NED_FIELD_RANGES,
+    'energy_forecast': NED_FIELD_RANGES,
+    'air': AIR_FIELD_RANGES,
+    'market': MARKET_FIELD_RANGES,
+    'gas_flows': GAS_FLOW_FIELD_RANGES,
     'weather': WEATHER_FIELD_RANGES,
     'gas_storage': GAS_STORAGE_FIELD_RANGES,
     'hydro_reservoir': HYDRO_RESERVOIR_FIELD_RANGES,
@@ -728,7 +759,8 @@ def _flatten_to_timestamp_records(data: Dict[str, Any]) -> Dict[str, Any]:
 
     Heuristic for "is this already flat?": if any of the first few
     top-level keys parses as an ISO timestamp, treat as 1-level and
-    return unchanged. Otherwise descend one level.
+    return unchanged. Otherwise descend, through extra levels where a member
+    holds only further members (NED: {type: {forecast|actual: {ts: ...}}}).
     """
     for key in list(data.keys())[:3]:
         try:
@@ -740,6 +772,15 @@ def _flatten_to_timestamp_records(data: Dict[str, Any]) -> Dict[str, Any]:
     flat: Dict[str, Any] = {}
     for outer_key, inner in data.items():
         if not isinstance(inner, dict):
+            continue
+        # A `metadata` sibling is not data (market_history).
+        inner = {k: v for k, v in inner.items() if k != 'metadata'}
+        if (inner and all(isinstance(v, dict) for v in inner.values())
+                and not _is_timestamp_str(next(iter(inner)))):
+            inner = _flatten_to_timestamp_records(inner)
+        elif any(isinstance(v, (int, float)) and not _is_timestamp_str(k)
+                 for k, v in inner.items()):
+            flat[outer_key] = inner   # a snapshot record (market_proxies)
             continue
         for ts, fields in inner.items():
             flat[f"{outer_key}/{ts}"] = fields
@@ -1240,6 +1281,13 @@ DATA_TYPE_RANGE_MAP = {
     'energy_price': 'energy_price',
     'wind_generation': 'generation_mw',
     'wind_weather': 'wind_speed',
+    'offshore_wind': 'weather',          # same field names as the onshore weather feeds
+    'energy_production': 'energy_production',
+    'energy_forecast': 'energy_forecast',
+    'air': 'air',
+    'market_proxies': 'market',
+    'market_history': 'market',
+    'gas_flows': 'gas_flows',
     'solar': 'solar',                    # routed via FIELD_RANGES_BY_TYPE (#28)
     'weather': 'weather',                # routed via FIELD_RANGES_BY_TYPE
     'load': 'load',                      # routed via FIELD_RANGES_BY_TYPE (#28)
@@ -1349,9 +1397,7 @@ EXPECTED_DATA_TYPE = {
     # Newly pinned feeds (reviewer follow-up to 7c0de64). These match the
     # actual collector emissions so no mismatch warning fires; they pin
     # the data_type so a MITM-spoofed metadata.data_type cannot redirect
-    # validation. Where the legit type has no DATA_TYPE_RANGE_MAP entry
-    # (offshore_wind, energy_production, etc.), pinning still defends
-    # against the "spoof to weather for lenient validation" attack vector.
+    # validation.
     'wind_forecast':                   'wind_generation',
     'offshore_wind':                   'offshore_wind',
     'ned_production':                  'energy_production',
@@ -1501,6 +1547,13 @@ def validate_dataset(
         checks_failed += 1
         report.issues.extend(dup_issues)
 
+    # 5a. Holes inside any series, every dataset
+    checks_run += 1
+    gap_issues = validate_series_gaps(dataset.data)
+    if gap_issues:
+        checks_failed += 1
+        report.issues.extend(gap_issues)
+
     # 5b. Flatline / zero-share, registered series only (NEVER_FLAT_SERIES)
     if dataset_name in NEVER_FLAT_SERIES:
         checks_run += 1
@@ -1550,6 +1603,83 @@ def validate_dataset(
         logger.info(f"[DQ:{dataset_name}] All {checks_run} quality checks passed")
 
     return report
+
+
+# Holes inside a series (FMEA rows 5 and 9; 2026-12-28). Needs no history and no list:
+# each series is measured against its own step, in UTC, so a 23- or 25-hour day is not a
+# hole. SERIES_GAP_SHARE = 0.10 fires on 4 of the 90 slots to 2026-12-27 (DE_LU load
+# actuals 3x, BE solar 1x). Replay: scripts/measure_check_coverage.py --replay N.
+# A border direction counts as present when the opposite one has a value: in June 2026
+# GB->NL was absent on hours NL->GB flowed, probably omitted zeros. A border lost
+# altogether is `border_completeness` (entsoe_flows).
+# Not seen here: rows missing at the start or end (the span check counts whole days, and
+# the daily run waits for a full ENTSO-E price day), and daily or slower series, whose
+# weekend gaps are normal. `*_net` fields are left out: entsoe_flows writes none when
+# both directions are 0. Nor every second point missing: that reads as a slower series.
+SERIES_GAP_SHARE = 0.10
+SERIES_GAP_MIN_POINTS = 12   # expected, holes included
+SERIES_GAP_MAX_STEP_MINUTES = 720
+
+
+def _numeric_series(data: Any, path: str = '') -> Dict[str, List[datetime]]:
+    """Every numeric series in a dataset: 'member/field' -> its timestamps with a value."""
+    if not isinstance(data, dict) or not data:
+        return {}
+    if not _is_timestamp_str(next(iter(data))):
+        out: Dict[str, List[datetime]] = {}
+        for key, child in data.items():
+            out.update(_numeric_series(child, f"{path}/{key}" if path else str(key)))
+        return out
+    series: Dict[str, List[datetime]] = {}
+    for ts, record in data.items():
+        try:
+            when = datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
+        except (ValueError, TypeError):
+            continue
+        for field, value in (record.items() if isinstance(record, dict) else [('', record)]):
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
+                name = '/'.join(p for p in (path, str(field)) if p) or 'value'
+                series.setdefault(name, []).append(when)
+    return series
+
+
+def validate_series_gaps(data: Dict[str, Any]) -> List[QualityIssue]:
+    """One WARNING naming the series that miss SERIES_GAP_SHARE or more of the points
+    between their first and last. Never blocks; recurring, it is mailed."""
+    short: Dict[str, float] = {}
+    judged = 0
+    series = _numeric_series(data)
+    for name, times in series.items():
+        if name.endswith('_net'):
+            continue
+        parent, _, field = name.rpartition('/')
+        if '→' in field:
+            back = '→'.join(reversed(field.split('→')))
+            times = times + series.get(f'{parent}/{back}' if parent else back, [])
+        stamps = sorted({t.timestamp() for t in times})
+        steps = [b - a for a, b in zip(stamps, stamps[1:]) if b > a]
+        if not steps:
+            continue
+        step = Counter(steps).most_common(1)[0][0]
+        if step > SERIES_GAP_MAX_STEP_MINUTES * 60:
+            continue
+        missing = sum(s / step - 1 for s in steps if s > step)
+        if len(stamps) + missing < SERIES_GAP_MIN_POINTS:
+            continue
+        judged += 1
+        share = missing / (len(stamps) + missing)
+        if share >= SERIES_GAP_SHARE:
+            short[name] = round(share, 2)
+    if not short:
+        return []
+    worst = sorted(short.items(), key=lambda kv: -kv[1])
+    listed = ', '.join(f"{n} ({s:.0%})" for n, s in worst[:5])
+    return [QualityIssue(
+        check_name='series_gaps',
+        severity=Severity.WARNING,
+        message=f"{len(short)} of {judged} series have holes: {listed}",
+        details={'judged': judged, 'missing_share': dict(worst[:50])},
+    )]
 
 
 # Flatline / zero-share check (FMEA rows 1 and 6; 2026-12-12).

@@ -25,7 +25,8 @@ Last audit: 2026-12-23 (clean)
 - **NEXT SESSION STARTS HERE (from 2026-12-28).** On "continue", in order:
   1. **Check the slots since 12-28**: published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
   - **New feed `ned_forecast_extended`** (for augur; first slot 12-28 evening, never run end to end before that): check it published with 4 series. Fewer than 3 = absent on purpose (`MIN_SERIES`).
-  2. **Next quality check** (`memory/fmea.md`): points per local day. It would also report a short zone.
+  2. **Next quality check** (`memory/fmea.md`): same-as-an-earlier-run and frozen series. `series_gaps` and value limits for every feed were built 12-28; check the first slots for false alarms.
+  - **Two live data faults found 12-28**, issues filed: `gas_flows` sums all of Europe, and the carbon price is frozen at 2026-03-20.
   - **Issue sweep 12-28**: new warnings `series_completeness` (NED) and `border_completeness` (flows), and the weather feed is off the critical list. Check that the first slot files neither on complete data.
   3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `docs/CARBON_GAS_PRICE_PROXIES.md` (22k) and `docs/DASHBOARD_SETUP.md` (12k), then `fmea.md`. `CLAUDE.md` and the decisions file were done 12-28.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).

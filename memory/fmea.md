@@ -17,11 +17,11 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
 | 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | A held slot's retry after 00:00 UTC still spends the next slot's calls (#108) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
-| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails (one day of slack for `nordic_hydro`, gas storage, gas_ttf) | Points per local day. Elspot carries D and D+1 since slot 2026-12-23 (#34); the span check expects 1 elspot day until ~90 runs after 12-23; a lost day files `partial_fetch_failed` |
+| 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails (one day of slack for `nordic_hydro`, gas storage, gas_ttf) | `series_gaps` warns on 10% or more missing inside any series (12-28); a cut at the start or end is seen only as whole days. Elspot carries D and D+1 since slot 2026-12-23 (#34); the span check expects 1 elspot day until ~90 runs after 12-23; a lost day files `partial_fetch_failed` |
 | 6 | Frozen or stale values: same value repeated, or an old cache | H | L | M | `flatline` check (registered series, within one run) + persistent-issue mail; run-time staleness; market-proxy cache expiry | Repeat-run (today's values = yesterday's) not covered |
-| 7 | Implausible jump inside the valid range | M | L | L | Range check only (bounds, not steps) | Step / jump check |
+| 7 | Implausible jump inside the valid range | M | L | L | Value limits on every feed since 12-28 (bounds, not steps) | Step / jump check |
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
-| 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
+| 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | A lost clock-change hour is 1-4% of a series, below the `series_gaps` threshold |
 | 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third independent NL source would name the wrong one, assuming one fault at a time |
 | 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`); a field one member lost warns and mails | A zone's lost field that never returns is mailed once; a lost location recurs as a warning and is mailed after 3 slots |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
@@ -34,12 +34,12 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 
 ## Checks to build, ranked by this table
 
-1. **Points per local day**: 92/96/100 on DST days (row 9). S H, D L, cheap.
+1. **Same values as an earlier run, and frozen series** (row 6): 2 of 245 damaged series noticed, 12-28. For the series Augur reads, with exceptions for series that are often 0.
 2. **Step and level-shift checks against a trailing window** (rows 7, 8). Needs a history store.
 3. **Known degradations expire** (row 18) and **flows mark missing, not 0** (row 17).
 4. **Revision diff on the overlap window** (row 12). Ranks above rows 7 and 17 by the rule, but is the largest build; after 1-3.
 
-Built: `flatline` (explicit list, because a history baseline had learned the defect), `day_ahead_price_agreement` (leaves out EnergyZero, retail incl. VAT, and EPEX, Austrian), `all_types_zero`.
+Built: `flatline` (explicit list, because a history baseline had learned the defect), `day_ahead_price_agreement` (leaves out EnergyZero, retail incl. VAT, and EPEX, Austrian), `all_types_zero`, `series_gaps` and limits for every feed (12-28). Measure coverage before and after a change: `scripts/measure_check_coverage.py`.
 
 Every new check lands as warn + persistent-issue mail, never as a second blocking gate (CLAUDE.md).
 
