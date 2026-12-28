@@ -58,7 +58,8 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 
 | Source | File | Variables | Coverage |
 |--------|------|-----------|----------|
-| NED.nl | `ned_production.json` | Solar actual + forecast (MW) | Netherlands |
+| NED.nl | `ned_production.json` | Solar and wind actual + forecast (kW), collection day only | Netherlands |
+| NED.nl | `ned_forecast_extended.json` | Hourly solar, wind and load forecasts (kW), about 7-8 days ahead | Netherlands |
 | Open-Meteo | `solar_forecast.json` | GHI, DNI, DHI, cloud cover | 7 locations |
 
 **Solar Irradiance Locations** (high solar density areas):
@@ -66,7 +67,7 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - 🇩🇪 Munich (Bavaria), Stuttgart (Baden-Württemberg)
 - 🇧🇪 Antwerp (Flanders)
 
-**Historical Records**: ~6 days (NED), ~4 days (solar_forecast)
+**Historical Records**: ~6 days (`ned_production`), ~4 days (solar_forecast); `ned_forecast_extended` starts 2026-12-28
 
 ---
 
@@ -322,6 +323,7 @@ Why: French nuclear outages cause price spikes across Europe
 | Electricity prices | ✅ Years | ENTSO-E |
 | Wind generation | ✅ Years | ENTSO-E |
 | Grid imbalance | ✅ ~2 years | TenneT |
+| NED forecasts as issued (`ned_forecast_extended`) | ❌ NED overwrites them | - |
 | Solar irradiance | ✅ Since 1940 | Open-Meteo Historical |
 | Demand weather | ✅ Since 1940 | Open-Meteo Historical |
 | Offshore wind weather | ✅ Since 1940 | Open-Meteo Historical |
@@ -385,6 +387,7 @@ data/
 ├── weather_forecast_multi_location.json # Open-Meteo weather (6 locations)
 ├── wind_forecast.json                  # ENTSO-E wind + offshore weather
 ├── ned_production.json                 # NED.nl solar/wind production
+├── ned_forecast_extended.json          # NED.nl solar/wind/load forecasts, full horizon
 ├── solar_forecast.json                 # Open-Meteo solar irradiance (7 locations)
 ├── demand_weather_forecast.json        # Open-Meteo demand weather (11 locations)
 ├── calendar_features.json              # Calendar features (holidays, day type, season)

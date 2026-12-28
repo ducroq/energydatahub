@@ -30,6 +30,7 @@ from collectors.epex import EpexCollector
 from collectors.luchtmeetnet import LuchtmeetnetCollector
 from collectors.tennet import TennetCollector
 from collectors.ned import NedCollector
+from collectors.ned_forecast import NedForecastCollector
 from collectors.openmeteo_solar import OpenMeteoSolarCollector
 from collectors.openmeteo_weather import OpenMeteoWeatherCollector
 from collectors.market_proxies import MarketProxyCollector
@@ -63,6 +64,7 @@ __all__ = [
 
     # Dutch energy production
     'NedCollector',              # NED.nl (Nationaal Energie Dashboard)
+    'NedForecastCollector',      # NED.nl solar/wind/load forecasts, full horizon
 
     # Solar irradiance
     'OpenMeteoSolarCollector',   # Open-Meteo solar radiation (free)

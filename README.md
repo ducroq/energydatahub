@@ -31,6 +31,7 @@ A robust Python-based system for collecting, processing, and publishing energy p
 │  │  ├── EntsoeLoadCollector    (Load Forecasts)          │ │
 │  │  ├── EntsoeGenerationColl.  (Nuclear Generation)      │ │
 │  │  ├── NedCollector           (NL Energy Production)    │ │
+│  │  ├── NedForecastCollector   (NL Solar/Wind/Load Fcst) │ │
 │  │  ├── OpenMeteoSolarColl.    (Solar Irradiance)        │ │
 │  │  ├── OpenMeteoWeatherColl.  (Demand + Multi-Location) │ │
 │  │  ├── OpenMeteoOffshoreColl. (Offshore Wind)           │ │
@@ -246,6 +247,7 @@ export TENNET_API_KEY="your_api_key"
 | **ENTSO-E** | Load Forecasts | NL, DE | Hourly |
 | **ENTSO-E** | Nuclear Generation | France | Hourly |
 | **NED.nl** | Energy Production | Netherlands | 15-min |
+| **NED.nl** | Solar, Wind and Load Forecasts (7-8 days) | Netherlands | Hourly |
 | **TenneT** | Grid Imbalance | Netherlands | 15-min |
 | **Alpha Vantage** | Carbon/Gas Prices | Global | Daily |
 

@@ -6,8 +6,8 @@ the next run's window overlaps and nothing is lost. Six feeds come back with
 ONE day of data, so a missed run leaves a one-day hole in `data/` history:
 
     ned_production      collect(today, tomorrow)    -> hole on the run date
-                        (the window spans two days, but NED serves nothing
-                        past today: the 261003 file carries 10-03 only)
+                        (the window spans two days, but the nednl client asks
+                        strictly before the end date, so files hold today only)
     grid_imbalance      collect(yesterday, today)   -> hole on run date - 1
     cross_border_flows  collect(yesterday, today)
     generation_mix      collect(yesterday, today)
@@ -19,6 +19,8 @@ re-runs those collectors with the windows the missed run WOULD have used and
 writes `<yymmdd>_235959_<feed>.json` files for the run date.
 
 What it deliberately does NOT do:
+  - ned_forecast_extended is not backfilled: NED overwrites its forecasts, so a
+    missed night is lost.
   - Forecast feeds (Open-Meteo) are not backfilled. The collectors
     fetch forward only, and the neighbouring runs' horizons cover the gap anyway.
   - market_proxies (`collect(today, today)`) is not backfilled: market_history

@@ -50,7 +50,7 @@ BELOW what this member normally carries" fires only on a real loss.
 
 Deliberately NOT a gate. It emits quality issues and feeds an alert; it never
 fails a run. The measured reason is in `memory/gotcha-log.md` (2026-09-04): the
-drift tripwire's only response to a problem is withholding all 20 feeds, and
+drift tripwire's only response to a problem is withholding every feed, and
 adding a second blocking gate on top of that would cost far more availability
 than the detection is worth. Detection and blocking are separate decisions here.
 

@@ -398,6 +398,7 @@ EXPECTED_MIN_POINTS = {
     'gas_storage': 1,                # Daily values
     'gas_flows': 1,                  # Daily values
     'ned_production': 24,
+    'ned_forecast_extended': 480,    # 4 series x 5 days; NED serves ~700
     # Nordic hydro (#3): weekly cadence × 2 zones (NO/SE) over a 12-week
     # window yields ~20 points after the 2-3 week publication lag. 12 = 6
     # fresh weeks × 2 zones — flags total collection collapse. The
@@ -471,6 +472,7 @@ DATASET_MISSING_SEVERITY: Dict[str, str] = {
     'load_forecast':       'warning',
     'wind_forecast':       'warning',
     'market_proxies':      'warning',
+    'ned_forecast_extended': 'warning',  # for Augur; a missed night cannot be backfilled
     'cross_border_flows':  'info',
     'gas_flows':           'info',
     'gas_storage':         'info',
@@ -1353,6 +1355,7 @@ EXPECTED_DATA_TYPE = {
     'wind_forecast':                   'wind_generation',
     'offshore_wind':                   'offshore_wind',
     'ned_production':                  'energy_production',
+    'ned_forecast_extended':           'energy_forecast',
     'market_proxies':                  'market_proxies',
     'market_history':                  'market_history',
     'gas_flows':                       'gas_flows',
@@ -1578,6 +1581,8 @@ NEVER_FLAT_SERIES: Dict[str, tuple] = {
     'generation_mix': ('NL/wind_onshore_actual', 'NL/wind_offshore_actual',
                        'DE_LU/wind_onshore_actual', 'DE_LU/wind_offshore_actual'),
     'wind_forecast':  ('NL/wind_offshore', 'DE_LU/wind_offshore'),
+    # Not solar (nights) nor wind_offshore (can sit at rated power).
+    'ned_forecast_extended': ('wind_onshore/volume_kwh', 'load/volume_kwh'),
 }
 
 

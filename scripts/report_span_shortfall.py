@@ -7,7 +7,7 @@ Reads `data/_span_shortfalls.json`, written by `data_fetcher` from
 
 NEVER A GATE. Always exits 0, whatever it finds. That is not timidity, it is
 the measured conclusion from 2026-09-04: the schema-drift tripwire's only
-response to a problem is withholding all 20 feeds, five consecutive publishes
+response to a problem is withholding every feed, five consecutive publishes
 were lost that way, and a second blocking gate stacked on top would cost far
 more availability than this detection is worth. Detection and blocking are
 separate decisions here: scripts/run_collection.sh puts a note in the publish

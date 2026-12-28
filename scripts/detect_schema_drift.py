@@ -224,7 +224,7 @@ VOLATILE_SHAPE_FEEDS = frozenset({
 # `classify_data_member_drift`, which is deliberately not self-gating.
 #
 # This set exists because "the data dict is keyed by something" is NOT enough.
-# 15 of the 20 published feeds have a plain-dict `data` block, and several key
+# Most published feeds have a plain-dict `data` block, and several key
 # it by FIELD name, where a vanished key is exactly the unversioned break this
 # tripwire exists to catch:
 #
@@ -292,6 +292,11 @@ VOLATILE_SHAPE_FEEDS = frozenset({
 # because declaring a feed also strips it from derive_volatile_feeds() and that
 # trade has to be re-argued against the post-H7 behaviour, not the old one.
 MEMBER_MAPPED_FEEDS = frozenset({
+    # The exception to "per-location records": keyed by energy type, but every type
+    # has the same three fields and the feed is not critical, so a failed type must
+    # not cost the other feeds their publish. The collector publishes 3 of 4 types or
+    # nothing (MIN_SERIES), because the member rule fails when under half survive.
+    'ned_forecast_extended.json',
     'weather_forecast_buurt.json',
     'solar_forecast_buurt.json',
     'demand_weather_forecast.json',

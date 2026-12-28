@@ -10,11 +10,13 @@ Analyzed all collectors for backfill capability (2026-03-30):
 
 **Lost with our tooling**: Weather forecasts (Open-Meteo solar/wind/demand). Open-Meteo's previous-runs API did return the 2026-11-23 forecast (checked 2026-12-23); whether it rebuilds the exact published vintage is untested
 
+**Lost for good**: `ned_forecast_extended` (collected from 2026-12). NED's API showed one value per hour, rewritten until about delivery (measured 2026-12-28 on 11-28 and 11-29), so a backfill gives near-nowcasts, not the forecast as issued
+
 **Partially recoverable**: Market proxies (daily close via yfinance), EPEX (7-30 days history)
 
 **Why:** Needed during March 2026 Actions outage. Our collectors fetch weather forecasts forward only, so a missed one is not recovered by our scripts.
 
-**How to apply:** If collection is down, prioritize getting a run through to preserve weather forecasts. ENTSO-E, Elspot, EnergyZero and grid data can always be backfilled later.
+**How to apply:** If collection is down, prioritize getting a run through to preserve weather forecasts and `ned_forecast_extended`. ENTSO-E, Elspot, EnergyZero and grid data can always be backfilled later.
 
 ## Pre-Oct-2025 files
 

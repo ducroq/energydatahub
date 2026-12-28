@@ -112,6 +112,7 @@ from collectors import (
     LuchtmeetnetCollector,
     TennetCollector,
     NedCollector,
+    NedForecastCollector,
     OpenMeteoSolarCollector,
     OpenMeteoWeatherCollector,
     MarketProxyCollector,
@@ -524,7 +525,9 @@ async def main() -> None:
         # NED.nl collector for Dutch energy production (solar, wind onshore/offshore)
         # Only initialize if API key is available (requires registration approval)
         ned_collector = None
+        ned_forecast_collector = None
         if ned_api_key:
+            ned_forecast_collector = NedForecastCollector(api_key=ned_api_key)
             ned_collector = NedCollector(
                 api_key=ned_api_key,
                 energy_types=['solar', 'wind_onshore', 'wind_offshore'],
@@ -683,6 +686,7 @@ async def main() -> None:
         # Optionals — only present when an API key is configured.
         if ned_collector:
             task_specs.append(('ned', ned_collector, ned_collector.collect(today, tomorrow)))
+            task_specs.append(('ned_forecast', ned_forecast_collector, ned_forecast_collector.collect(today, ten_days_ahead)))
         if market_proxy_collector:
             task_specs.append(('market_proxy', market_proxy_collector, market_proxy_collector.collect(today, today)))
         # Note: GIE AGSI+ has ~2-3 day publication delay, so we query older dates
@@ -805,6 +809,7 @@ async def main() -> None:
         buurt_solar_data       = _grace_candidates['solar_forecast_buurt']
         ned_data               = _grace_candidates['ned_production']
         buurt_aq_data = [results[f'buurt_aq_{i}'] for i in range(len(luchtmeetnet_buurt_collectors))]
+        ned_forecast_data = results.get('ned_forecast')
         market_proxy_data = results.get('market_proxy')
         gie_storage_data = results.get('gie_storage')
         entsog_flows_data = results['entsog_flows']
@@ -915,6 +920,13 @@ async def main() -> None:
             shutil.copy(full_path, os.path.join(output_path, "ned_production.json"))
             energy_types = ned_data.metadata.get('energy_types', [])
             logging.info(f"Saved NED.nl production data for {len(energy_types)} energy types: {energy_types}")
+
+        # Save NED.nl forecasts over the full horizon (solar, wind, load); not recoverable later
+        if ned_forecast_data:
+            full_path = os.path.join(output_path, f"{datetime.now().strftime('%y%m%d_%H%M%S')}_ned_forecast_extended.json")
+            save_data_file(data=ned_forecast_data, file_path=full_path, handler=handler, encrypt=encryption)
+            shutil.copy(full_path, os.path.join(output_path, "ned_forecast_extended.json"))
+            logging.info(f"Saved NED.nl extended forecast for {list(ned_forecast_data.data)}")
 
         # Save solar irradiance forecast for supply prediction
         if solar_data:
@@ -1156,6 +1168,7 @@ async def main() -> None:
             ('weather_forecast_multi_location.json', strategic_weather_data),
             ('grid_imbalance.json',                  tennet_data),
             ('ned_production.json',                  ned_data),
+            ('ned_forecast_extended.json',           ned_forecast_data),
             ('solar_forecast.json',                  solar_data),
             ('demand_weather_forecast.json',         demand_weather_data),
             ('weather_forecast_buurt.json',          buurt_weather_data),
@@ -1224,7 +1237,7 @@ async def main() -> None:
 
         # Surface span shortfalls to the operator log and to the committed
         # quality report. Deliberately NOT a gate: the drift tripwire's only
-        # response to a problem is withholding all 20 feeds, and a second
+        # response to a problem is withholding every feed, and a second
         # blocking gate on top would cost more availability than the detection
         # is worth (measured 2026-09-04, see memory/gotcha-log.md). The alert
         # job raises a tracking issue from the CI reporter instead.
@@ -1272,6 +1285,7 @@ async def main() -> None:
             'generation_mix': genmix_data,
             'nordic_hydro': hydro_data,
             'ned_production': ned_data,
+            'ned_forecast_extended': ned_forecast_data,
             'market_proxies': market_proxy_data,
             'market_history': market_history_dataset,
             'gas_storage': gie_storage_data,

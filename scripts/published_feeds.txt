@@ -4,6 +4,7 @@ weather_forecast_buurt
 grid_imbalance
 wind_forecast
 ned_production
+ned_forecast_extended
 solar_forecast
 solar_forecast_buurt
 demand_weather_forecast

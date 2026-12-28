@@ -24,6 +24,7 @@ Last audit: 2026-12-23 (clean)
 
 - **NEXT SESSION STARTS HERE (from 2026-12-27).** On "continue", in order:
   1. **Check the slots since 12-27** (first on `d68f66da` and `df9c1201`): published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
+  - **New feed `ned_forecast_extended`** (12-28, for augur; first slot 12-28 evening): check it published with 4 series. Fewer than 3 = absent on purpose (`MIN_SERIES`).
   2. **Next quality check** (`memory/fmea.md`): points per local day. It would also report a short zone.
   3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `CLAUDE.md` (10.6k characters, loaded every session), then `project_active_decisions.md`; a fresh reader compares old and new.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
@@ -38,7 +39,7 @@ Last audit: 2026-12-23 (clean)
 
 - **Pipeline (since 2026-12-11)**: sadalsuud, `edh-collect.timer` at 19:30 Dutch time (`scripts/run_collection.sh`); hourly retries to 04:30, then 08:30, 12:30, 16:30. Failures come by mail; a watcher on situla mails at 06:15 if the slot is missing or short. The GitHub-cron era: H12 in the hypothesis archive.
 - **Harness**: framework agent-ready-projects v1.57.0 (`/update-drift` 2026-12-13: current). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
-- **Feeds**: 20 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 20)"; [ "$n" -eq 20 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
+- **Feeds**: 21 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 21)"; [ "$n" -eq 21 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks; warn-only checks include `flatline` and `day_ahead_price_agreement`), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
 - **Known degraded**: NL `generation_mix` history repaired 12-13 (#103), ENTSO-E zero rows repaired 12-25 (#107; one 10-25 row remains); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except slots 12-18 and 12-23 (zeros) and 12-20 (16 of 96): retries spent the quota (12-23: a local test run). **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**
