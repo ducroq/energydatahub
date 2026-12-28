@@ -25,6 +25,7 @@ Last audit: 2026-12-23 (clean)
 - **NEXT SESSION STARTS HERE (from 2026-12-28).** On "continue", in order:
   1. **Check the slots since 12-28**: published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
   2. **First slot with the 12-28 changes** (never run end to end before it): `ned_forecast_extended` published with 4 series (fewer than 3 = absent on purpose); `gas_flows` about 1,250-2,560 GWh on 2 days (#110); carbon `CO2.L` near EUR 80 and `carbon_eua` about 125 points (#111). Tally any new warning in H18. `market_proxies` `staleness` is known around the Christmas closure.
+  - **Then, after one or two good slots: compress the data** (#9, agreed 12-28) → `memory/work-items/compress-archive.md`. Augur's readers first.
   3. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
   4. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): #44 (derive both hand-kept member registries), then what is left in `README.md`. Unused in the repo, Jeroen kept them 12-28: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
   5. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
