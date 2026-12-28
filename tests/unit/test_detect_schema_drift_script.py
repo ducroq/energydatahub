@@ -349,6 +349,23 @@ class TestEndToEnd:
         assert "Catalog drift" in result.stdout
         assert "Critical feed(s) removed" not in result.stdout
 
+    def test_graced_weather_feed_removal_exits_0(self, tmp_path):
+        """#72: a graced feed leaves the sidecar; that must not block the rest."""
+        gone = "weather_forecast_multi_location.json"
+        prev = {"computed_at": "2026-12-27T18:00:00+00:00", "schema_version": "2.4",
+                "feeds": {"gas_storage.json": _feed("abc"), gone: _feed("xyz")}}
+        curr = {"computed_at": "2026-12-28T18:00:00+00:00", "schema_version": "2.4",
+                "feeds": {"gas_storage.json": _feed("abc")}}
+        result = _run_script(_make_repo_with_two_sidecars(tmp_path, prev, curr))
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert gone in result.stdout and "Critical feed(s) removed" not in result.stdout
+
+    def test_no_graced_feed_is_critical(self):
+        """#72: the drift gate would block the run the grace exists to publish."""
+        from utils.data_quality import PRESENT_EMPTY_GRACE_FEEDS
+        graced = {f"{name}.json" for name in PRESENT_EMPTY_GRACE_FEEDS}
+        assert graced and graced.isdisjoint(detect_schema_drift.CRITICAL_FEEDS)
+
     def test_warn_only_keeps_catalog_summary_alongside_shape_alert(self, tmp_path):
         """opus M4: when both within-feed and catalog drift occur in
         warn-only mode, both summaries must surface — previously the
@@ -1364,8 +1381,9 @@ class TestPartitionFieldDriftScope:
             [{"feed": feed}], prev, curr)
 
     def test_other_critical_feed_is_not_downgraded(self):
-        feed = "weather_forecast_multi_location.json"
+        feed = "generation_forecast.json"
         assert feed in detect_schema_drift.CRITICAL_FEEDS
+        assert feed not in detect_schema_drift.FIELD_DRIFT_CRITICAL_EXCEPTIONS
         full = self._two_locations(("temperature", "wind_speed"))
         short = self._two_locations(("temperature",))
         field, enforced = self._run(feed, full, short)

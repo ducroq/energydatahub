@@ -107,6 +107,7 @@ class EntsoeFlowsCollector(BaseCollector):
         )
         self.api_key = api_key
         self.borders = borders or self.NL_BORDERS
+        self._delivered_borders: List[str] = []
 
         border_names = [b[2] for b in self.borders]
         self.logger.info(f"Initialized for borders: {', '.join(border_names)}")
@@ -261,7 +262,7 @@ class EntsoeFlowsCollector(BaseCollector):
         result = {
             'flows': parsed_flows,
             'summary': {
-                'borders': list(raw_data.keys()),
+                'borders': [b for b in raw_data if any(b in f for f in all_flows.values())],
                 'data_points': len(parsed_flows),
                 'avg_net_position': round(sum(net_positions) / len(net_positions), 1) if net_positions else 0.0
             }
@@ -297,6 +298,7 @@ class EntsoeFlowsCollector(BaseCollector):
         flows = data.get('flows', {})
         summary = data.get('summary', {})
 
+        self._delivered_borders = []  # a reused collector must not keep the last run's
         if not flows:
             warnings.append("No flow data collected")
             return False, warnings
@@ -310,6 +312,24 @@ class EntsoeFlowsCollector(BaseCollector):
         if len(borders) < 2:
             warnings.append(f"Only {len(borders)} borders returned (expected more)")
 
+        # Measured on the parsed records, not the response: a border can answer
+        # and still have no value in the window (#54).
+        with_values = {key for record in flows.values() for key in record}
+        configured = [b[2] for b in self.borders]
+        self._delivered_borders = [b for b in configured if b in with_values]
+        missing = [b for b in configured if b not in with_values]
+        if missing:
+            self._add_quality_issue(
+                check_name='border_completeness',
+                severity='warning',
+                message=(f"{len(missing)} of {len(configured)} border(s) absent from the "
+                         f"published data: {', '.join(missing)}. Net positions count "
+                         "them as 0 MW."),
+                details={'requested': configured,
+                         'delivered': list(self._delivered_borders),
+                         'missing': missing},
+            )
+
         return len(warnings) == 0, warnings
 
     def _get_metadata(self, start_time: datetime, end_time: datetime) -> Dict[str, Any]:
@@ -317,7 +337,7 @@ class EntsoeFlowsCollector(BaseCollector):
         metadata = super()._get_metadata(start_time, end_time)
 
         metadata.update({
-            'borders': [b[2] for b in self.borders],
+            'borders': list(self._delivered_borders),  # delivered, not configured (#54)
             'zones': self.ZONE_NAMES,
             'resolution': 'hourly',
             'sign_convention': 'positive = import to NL, negative = export from NL',

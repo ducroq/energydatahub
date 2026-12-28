@@ -394,7 +394,30 @@ class NedCollector(BaseCollector):
                         f"(expected more for the time range)"
                     )
 
+        self._report_missing_series(data)
         return len(warnings) == 0, warnings
+
+    def _report_missing_series(self, data: Dict[str, Dict[str, Any]]) -> None:
+        """File a warning for each configured forecast/actual series without rows (#49).
+
+        A request that raised is already filed as `partial_fetch_failed`; this
+        covers a request NED answered with nothing, which looked like clean data.
+        """
+        wanted = [c for c, on in (('forecast', self.include_forecast),
+                                  ('actual', self.include_actual)) if on]
+        filed = {(i.get('details') or {}).get('scope')
+                 for i in self._collector_quality_issues}
+        missing = [f"{t} {c}" for t in self.energy_types for c in wanted
+                   if not (data.get(t) or {}).get(c)]
+        silent = [name for name in missing if name not in filed]
+        if silent:
+            self._add_quality_issue(
+                check_name='series_completeness',
+                severity='warning',
+                message=(f"{len(silent)} of {len(self.energy_types) * len(wanted)} "
+                         f"NED series without data: {', '.join(silent)}"),
+                details={'missing': silent},
+            )
 
     def _get_metadata(self, start_time: datetime, end_time: datetime) -> Dict[str, Any]:
         """

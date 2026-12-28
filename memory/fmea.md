@@ -23,13 +23,13 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | Points-per-local-day check (92/96/100) |
 | 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third independent NL source would name the wrong one, assuming one fault at a time |
-| 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`); a field one member lost warns and mails | A zone that never recovers is reported once (#47) |
+| 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`); a field one member lost warns and mails | A zone's lost field that never returns is mailed once; a lost location recurs as a warning and is mailed after 3 slots |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
 | 14 | Logged reason hides the cause | M | H | M | HTTP status + scrubbed body in issues and `collector_errors` | Sample reasons at `/audit-context` |
 | 15 | A secret reaches the public report or repo | H | L | L | Prevention, not detection: pattern scrub + redaction by secret value; push protection blocks a committed key (D = H on that path only) | `collect.log` holds keys: never share |
-| 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak; `ned_forecast_extended` also `short_horizon`, and is absent below 3 of 4 series | |
-| 17 | Missing flow direction read as 0 MW (`entsoe_flows.py` `.get(..., 0.0)`) | M | L | L | None | Ranked check 3: mark missing instead of 0 |
+| 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak; `ned_forecast_extended` also `short_horizon`, and is absent below 3 of 4 series; a NED series answered with no rows files `series_completeness` (12-28) | A lost NED series passes the drift gate only through derived volatility (21 of 60 window runs since its last variant, 12-28): once that ages out, one lost series blocks every feed again |
+| 17 | Missing flow direction read as 0 MW (`entsoe_flows.py` `.get(..., 0.0)`) | M | L | M | `border_completeness` warns when a whole border is missing (D up 12-28); single hours are not seen | Ranked check 3: mark missing instead of 0 |
 | 18 | Known degradation never revisited ("known degraded" for months) | M | H | L | Persistent-issue mail fires once per change of the persistent key set | Ranked check 3: entries get an end date |
 
 ## Checks to build, ranked by this table

@@ -401,7 +401,7 @@ class EntsoeLoadCollector(BaseCollector):
             'zones': {code: self.ZONE_NAMES.get(code, code) for code in self.country_codes},
             'include_actual': self.include_actual,
             'forecast_type': 'day-ahead',
-            'resolution': 'hourly',
+            'resolution': 'as-returned',  # 15-minute in recent files (#33)
             'api_version': 'v1.3',
             'description': 'Electricity load (demand) forecasts from ENTSO-E'
         })

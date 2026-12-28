@@ -155,7 +155,11 @@ CRITICAL_FEEDS = frozenset({
     'energy_price_forecast.json',     # combined entsoe + energy_zero — Augur primary input
     'load_forecast.json',
     'generation_forecast.json',
-    'weather_forecast_multi_location.json',
+    # weather_forecast_multi_location.json left 2026-12-28 (#72, #46, Jeroen): it is
+    # in PRESENT_EMPTY_GRACE_FEEDS, and being critical here undid that grace, so one
+    # failed weather feed blocked every feed. Absent, or short of up to half its
+    # locations, it now warns; the third empty run in a row still blocks (the grace ends).
+    # Do not list a graced feed here: tests/unit/test_detect_schema_drift_script.py.
 })
 
 # Feeds whose within-feed shape is OPERATIONALLY VOLATILE — their data
@@ -239,10 +243,6 @@ VOLATILE_SHAPE_FEEDS = frozenset({
 # sidecar. Keep the set to feeds whose members are genuinely interchangeable
 # per-location records; when in doubt, leave a feed out and let it fail loudly.
 #
-# weather_forecast_multi_location.json is listed for intent even though it is
-# also a CRITICAL_FEED and so can never actually downgrade — protected feeds
-# short-circuit first in `_partition_member_drift`.
-#
 # air_quality_buurt.json is deliberately ABSENT despite being location-keyed:
 # luchtmeetnet varies the per-station pollutant set, so its members are not
 # homogeneous and it is already handled by the declared VOLATILE_SHAPE_FEEDS.
@@ -262,9 +262,7 @@ VOLATILE_SHAPE_FEEDS = frozenset({
 #                             data.entsoe_wind_generation.data.*.
 #   load_forecast.json        Classifies cleanly, but is a CRITICAL_FEED and
 #   generation_forecast.json  short-circuits in `_partition_member_drift`
-#                             before eligibility is consulted — inert, exactly
-#                             as weather_forecast_multi_location.json already
-#                             is in the set below.
+#                             before eligibility is consulted — inert.
 #   nordic_hydro.json         Classifies cleanly and is genuinely eligible:
 #                             NO/SE are interchangeable weekly series. It is
 #                             the one real candidate — and it is DEFERRED.

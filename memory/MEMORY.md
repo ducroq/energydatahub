@@ -26,6 +26,7 @@ Last audit: 2026-12-23 (clean)
   1. **Check the slots since 12-28**: published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
   - **New feed `ned_forecast_extended`** (for augur; first slot 12-28 evening, never run end to end before that): check it published with 4 series. Fewer than 3 = absent on purpose (`MIN_SERIES`).
   2. **Next quality check** (`memory/fmea.md`): points per local day. It would also report a short zone.
+  - **Issue sweep 12-28**: new warnings `series_completeness` (NED) and `border_completeness` (flows), and the weather feed is off the critical list. Check that the first slot files neither on complete data.
   3. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): `docs/CARBON_GAS_PRICE_PROXIES.md` (22k) and `docs/DASHBOARD_SETUP.md` (12k), then `fmea.md`. `CLAUDE.md` and the decisions file were done 12-28.
   4. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
   5. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.

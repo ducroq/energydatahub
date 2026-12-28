@@ -112,7 +112,7 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 
 | Source | File | Variables | Coverage |
 |--------|------|-----------|----------|
-| ENTSO-E | `load_forecast.json` | Day-ahead load forecast (MW), actual load | NL, DE_LU |
+| ENTSO-E | `load_forecast.json` | Day-ahead load forecast (MW), actual load; today and tomorrow only, by design | NL, DE_LU |
 
 **Computed Variables**:
 - **Forecast Error** = forecast - actual → Model accuracy indicator
