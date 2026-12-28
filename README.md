@@ -17,50 +17,11 @@ A robust Python-based system for collecting, processing, and publishing energy p
 ## 🌐 Architecture
 
 ```
-┌────────────────────────────────────────────────────────────┐
-│                    Energy Data Hub (Backend)               │
-│  ┌───────────────────────────────────────────────────────┐ │
-│  │  Data Collectors (BaseCollector Pattern)              │ │
-│  │  ├── EntsoeCollector        (Day-ahead Prices)        │ │
-│  │  ├── EnergyZeroCollector    (NL Energy Prices)        │ │
-│  │  ├── EpexCollector          (EPEX SPOT)               │ │
-│  │  ├── ElspotCollector        (Nord Pool)               │ │
-│  │  ├── TennetCollector        (Grid Imbalance)          │ │
-│  │  ├── EntsoeWindCollector    (Wind Generation)         │ │
-│  │  ├── EntsoeFlowsCollector   (Cross-border Flows)      │ │
-│  │  ├── EntsoeLoadCollector    (Load Forecasts)          │ │
-│  │  ├── EntsoeGenerationColl.  (Nuclear Generation)      │ │
-│  │  ├── NedCollector           (NL Energy Production)    │ │
-│  │  ├── NedForecastCollector   (NL Solar/Wind/Load Fcst) │ │
-│  │  ├── OpenMeteoSolarColl.    (Solar Irradiance)        │ │
-│  │  ├── OpenMeteoWeatherColl.  (Demand + Multi-Location) │ │
-│  │  ├── OpenMeteoOffshoreColl. (Offshore Wind)           │ │
-│  │  └── MarketProxyCollector   (Carbon/Gas Prices)       │ │
-│  └───────────────────────────────────────────────────────┘ │
-│  ┌───────────────────────────────────────────────────────┐ │
-│  │  Data Processing Pipeline                             │ │
-│  │  ├── Timezone Normalization (Europe/Amsterdam)        │ │
-│  │  ├── Data Validation & Type Conversion                │ │
-│  │  ├── Schema Registry (versioned, auto-migration)      │ │
-│  │  ├── Data Quality Checks (FMEA-based)                 │ │
-│  │  ├── Calendar Features (holidays, DST, seasons)       │ │
-│  │  ├── CombinedDataSet Creation                         │ │
-│  │  └── Encryption (AES-CBC + HMAC-SHA256)               │ │
-│  └───────────────────────────────────────────────────────┘ │
-│  ┌───────────────────────────────────────────────────────┐ │
-│  │  Publishing                                           │ │
-│  │  └── docs/ on main (Public Encrypted Data)            │ │
-│  └───────────────────────────────────────────────────────┘ │
-└────────────────────┬───────────────────────────────────────┘
-                     │
-        [raw.githubusercontent.com]
-                     │
-         ┌───────────┴─────────────┐
-         │                         │
-    ┌────▼───────────────┐    ┌────▼───────────┐
-    │ energyDataDashboard│    │Future Consumers│
-    │   (Visualization)  │    │ (Mobile/API)   │
-    └────────────────────┘    └────────────────┘
+collectors/ (one per source, on BaseCollector)
+    → timezone normalisation, schema registry, quality checks
+    → AES-CBC + HMAC-SHA256 encryption
+    → docs/ on main (raw.githubusercontent.com)
+    → Augur (forecasts and dashboard)
 ```
 
 ## 📊 Published Data Endpoints
@@ -247,31 +208,9 @@ export TENNET_API_KEY="your_api_key"
 
 ## 🔗 Related Projects
 
-### Energy Data Dashboard
-Visual interface for the collected data:
-- **Repository**: https://github.com/ducroq/energyDataDashboard
-- **Live Demo**: https://energy.jeroenveen.nl
-- **Technology**: Hugo + Plotly.js + Netlify
-- **Features**:
-  - Interactive price charts
-  - Live Energy Zero data (10-min refresh)
-  - Historical price comparisons
-  - Time range selection
-  - Mobile responsive
-
-### Integration Flow
-
-```
-energyDataHub (This Repo)
-    ↓ (Daily, 19:30 Dutch time)
-docs/ on main (Encrypted JSON)
-    ↓ (Webhook trigger)
-energyDataDashboard
-    ↓ (Build process)
-Netlify CDN (Static Site)
-    ↓
-End Users (Interactive Dashboard)
-```
+**Augur** (https://github.com/ducroq/augur) forecasts Dutch electricity prices from these files and hosts the
+dashboard, https://energy.jeroenveen.nl. The dashboard rebuilds when Augur pushes, after its nightly run. It
+decrypts with the same two keys as this repo.
 
 ## 📝 License
 

@@ -22,7 +22,7 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Silent quality-gate skip. A check reports its denominator. Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
 | Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 8 (2026-12-26) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
-| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement; a grep and a verify probe are guards too. Recurred after promotion 5x | 6 (2026-12-19) | `memory/project_active_decisions.md` |
+| Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement; a grep and a verify probe are guards too. Recurred after promotion 6x | 7 (2026-12-28: a drift test without the issue list a degraded run adds, a range test at x1000 only) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 
 ## Mechanized
@@ -62,4 +62,7 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Keying rows by local time | Use the ISO string with its offset: datetimes in one zone compare by wall clock, so the repeated October hour is lost | 12-28 |
 | Registering a feed in `MEMBER_MAPPED_FEEDS` | Test every pair of member sets it can publish: a 4 to 1 drop blocked all feeds, hence `MIN_SERIES` | 12-28 |
 | `outside-run` says infra's files are uncommitted | Unset an exported `GIT_INDEX_FILE` first: it worked after that | 12-28 |
+| Closing an issue on a script's result | Show its stderr, read back what it wrote, take hashes from `git log`: #110 was closed on a run that had written nothing | 12-28 |
+| Filtering an upstream API by a parameter | Check that the rows returned obey it: ENTSOG ignores `operatorCountry`, so `gas_flows` summed all of Europe | 12-28 |
+| Writing a count in a comment or report | Compute it, do not read it off a list: "about 15" NED spells were 12 | 12-28 |
 | Mailing "once per change" | Compare the detail, not a constant label: `[NOTE: field drift]` hid a second loss and a recovery | 12-27 |

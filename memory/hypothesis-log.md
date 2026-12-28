@@ -40,6 +40,12 @@
 **Method**: compare each against NED's independent NL onshore-wind actual (`ned_production`, same day). Published near NED: position holds. Published far below NED and near ENTSO-E Consumption: repair those files with the series rule and tell Augur on augur#51. Files listed there.
 **Review by**: 2027-01-11.
 
+### H18 — The checks added on 12-28 do not false-alarm (2026-12-28)
+**Position**: `stuck_series` and `repeated_day` fired 0 times on 330 past runs; NO2 and the 5,000 GWh gas limit 0 times on 458. **Counter**: the limits were set on those same runs; `gas_balance` (25%), `stale_price` (7 days) and `border_completeness` meet holidays and calm weeks live for the first time. Dutch gas exit exceeded entry by 5-13% from April to September 2026, cause unknown.
+**Method**: for 30 slots, give every `stuck_series`, `repeated_day`, `series_gaps`, `value_range`, `gas_balance`, `stale_price`, `series_completeness` and `border_completeness` in the quality reports a cause. One hit on real data: exempt that field or raise the limit, saying why.
+**Tally**: 0/30 (first slot 12-28 evening).
+**Review by**: 2027-01-27.
+
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)
 
 - **H6** — `MEMBER_MAPPED_FEEDS` + member homogeneity suffices for member drift (#44). **Reopens when a new per-location feed is added.** Fired 2026-12-28 (`ned_forecast_extended`, registered at once, with a test over the publishable series sets); stays dormant.

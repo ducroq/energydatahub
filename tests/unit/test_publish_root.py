@@ -11,7 +11,6 @@ REPO = Path(__file__).resolve().parents[2]
 PUBLISHED_DOCS = {
     "docs/CARBON_GAS_PRICE_PROXIES.md",
     "docs/CI_CD_SETUP.md",
-    "docs/DASHBOARD_SETUP.md",
     "docs/DATA_COLLECTION_OVERVIEW.md",
     "docs/decisions/ADR-001-time-resolution-strategy.md",
     "docs/decisions/README.md",

@@ -28,8 +28,6 @@ This document provides a comprehensive overview of all data collected by the Ene
 
 **German Prices (DE_LU)**: German day-ahead prices are highly relevant for Dutch price prediction due to market coupling. When there is no congestion, NL and DE prices converge; price divergence signals interconnector constraints. The NL-DE price spread is a useful ML feature.
 
-**Historical Records**: ~89 days (since Sep 28, 2025)
-
 ---
 
 ### 2. Supply Side - Wind Generation
@@ -50,8 +48,6 @@ This document provides a comprehensive overview of all data collected by the Ene
 **Why Open-Meteo for Offshore?**
 Open-Meteo's global ICON/GFS models work for any location including offshore, and provide wind at multiple heights relevant for wind turbine hub heights (80m, 120m, 180m).
 
-**Historical Records**: ~7 days (wind_forecast), ~43 days (multi_location)
-
 ---
 
 ### 3. Supply Side - Solar Generation
@@ -66,8 +62,6 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - 🇳🇱 Rotterdam, Eindhoven, Lelystad, Groningen
 - 🇩🇪 Munich (Bavaria), Stuttgart (Baden-Württemberg)
 - 🇧🇪 Antwerp (Flanders)
-
-**Historical Records**: ~6 days (`ned_production`), ~4 days (solar_forecast); `ned_forecast_extended` starts 2026-12-28
 
 ---
 
@@ -86,8 +80,6 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - 🇩🇪 Hamburg (1.9M), Cologne (1.1M), Dusseldorf (621k)
 - 🇧🇪 Brussels (1.2M), Antwerp (531k)
 
-**Historical Records**: ~2 days (new)
-
 ---
 
 ### 5. Grid Balance & Cross-border Flows
@@ -104,8 +96,6 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - 🇳🇱↔🇬🇧 Netherlands ↔ Great Britain (BritNed cable)
 - 🇳🇱↔🇩🇰 Netherlands ↔ Denmark (COBRAcable)
 
-**Historical Records**: ~24 days (imbalance), ~1 day (flows - new)
-
 ---
 
 ### 6. Load Forecasts (Demand)
@@ -116,8 +106,6 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 
 **Computed Variables**:
 - **Forecast Error** = forecast - actual → Model accuracy indicator
-
-**Historical Records**: ~1 day (new)
 
 ---
 
@@ -138,6 +126,8 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - Gas plants are the marginal price setter in NL — knowing how much gas is running directly predicts price
 - Uses ENTSO-E document type A75 (Actual Generation per Type)
 
+**Nordic hydro** (`nordic_hydro.json`): weekly reservoir levels for Norway and Sweden, from ENTSO-E.
+
 ---
 
 ### 8. Calendar Features
@@ -154,8 +144,6 @@ Open-Meteo's global ICON/GFS models work for any location including offshore, an
 - **is_bridge_day**: Day between holiday and weekend
 - **season**: winter/spring/summer/fall
 - **day_of_week**: 0=Monday to 6=Sunday
-
-**Historical Records**: ~1 day (new)
 
 ---
 
@@ -185,14 +173,12 @@ were rewritten with Dutch totals. `net_flow_gwh` is entry minus exit and stays n
 **ENTSOG Variables**:
 - `entry_total_gwh`: Gas entering transmission system (imports, production)
 - `exit_total_gwh`: Gas leaving system (exports, consumption)
-- `net_flow_gwh`: Entry - exit (positive = net import)
+- `net_flow_gwh`: Entry - exit, near 0; not net import
 
 **Data Availability**:
 - GIE AGSI+ data has a ~2-3 day publication delay (data for Monday available ~Wednesday)
 - Collection queries 9-2 days ago to ensure data availability
 - ENTSOG is public API (no key required), near real-time
-
-**Historical Records**: ~8 days (rolling window due to publication delay)
 
 ---
 
@@ -202,19 +188,19 @@ were rewritten with Dutch totals. `net_flow_gwh` is entry minus exit and stays n
 |--------|------|-----------|----------|
 | yfinance | `market_proxies.json` | Carbon price (CO2.L, EUR) | EU ETS proxy |
 | yfinance | `market_proxies.json` | TTF gas price (EUR/MWh) | European gas benchmark |
-| Alpha Vantage | `market_proxies.json` | Gas price (UNG ETF) | US gas (fallback/correlation) |
+| Alpha Vantage | `market_proxies.json` | Gas price (UNG ETF) | US gas (comparison only) |
 | Accumulated | `market_history.json` | Rolling 180-day daily TTF + carbon time series | For ML lag features |
 
 **Tickers Used**:
 - **TTF=F**: Dutch TTF Natural Gas Futures — European gas benchmark (EUR/MWh, via yfinance)
 - **CO2.L**: SparkChange Physical Carbon EUA ETC (follows the EUA price in EUR, via yfinance)
-- **UNG**: United States Natural Gas Fund (fallback proxy, via Alpha Vantage)
+- **UNG**: United States Natural Gas Fund (comparison only, via Alpha Vantage)
 
 **Collected Variables** (`market_proxies.json`):
 - Current price, open, high, low, volume
 - Lagged values (T-1, T-2, T-7) for ML features
 - Rolling statistics (7d/30d mean, volatility, trend)
-- ~30-day price history per ticker
+- Price history per ticker
 
 **Market History** (`market_history.json`):
 - Rolling 180-day daily closing prices for gas TTF and carbon EUA
@@ -227,98 +213,7 @@ See [CARBON_GAS_PRICE_PROXIES.md](CARBON_GAS_PRICE_PROXIES.md) for detailed docu
 
 ---
 
-## Gap Analysis: What's Missing?
-
-### 🔴 Critical Gaps (High Impact on Price)
-
-| Data Type | Why Important | Potential Sources | Status |
-|-----------|---------------|-------------------|--------|
-| **Gas Prices** | Natural gas often sets marginal electricity price | Alpha Vantage (UNG ETF) | ✅ Collecting (proxy) |
-| **Gas Storage Levels** | Low storage = supply constraints | GIE AGSI+ | ✅ Collecting |
-| **Gas Flows** | Import/export affects gas availability | ENTSOG | ✅ Collecting |
-| **CO2/Carbon Prices** | EU ETS affects fossil generation costs | yfinance (CO2.L) | ✅ Collecting (proxy) |
-| **Cross-border Flows** | Import/export affects supply | ENTSO-E | ✅ Collecting |
-| **Load Forecast** | Actual demand predictions | ENTSO-E, TenneT | ✅ Collecting |
-
-### 🟡 Important Gaps (Medium Impact)
-
-| Data Type | Why Important | Potential Sources | Status |
-|-----------|---------------|-------------------|--------|
-| **Nuclear Availability** | French/Belgian nuclear affects regional prices | ENTSO-E, EDF | ✅ Collecting |
-| **Hydro Reservoir Levels** | Nordic hydro affects price dynamics | Nord Pool, ENTSO-E | ❌ Not collected |
-| **Coal Prices** | Backup fuel for price setting | ICE, API2 | ❌ Not collected |
-| **Interconnector Capacity** | Transmission constraints | JAO, ENTSO-E | ❌ Not collected |
-
-### 🟢 Nice to Have (Lower Impact)
-
-| Data Type | Why Important | Potential Sources | Status |
-|-----------|---------------|-------------------|--------|
-| **Industrial Production** | Economic activity affects demand | CBS, Eurostat | ❌ Not collected |
-| **Holiday Calendar** | Demand patterns change | Python holidays lib | ✅ Collecting |
-| **Day Type Features** | Weekend vs weekday patterns | Computed | ✅ Collecting |
-
----
-
-## Recommended Additional Data Sources
-
-### 1. Gas Prices - ✅ IMPLEMENTED
-```
-Source: Alpha Vantage API (UNG ETF proxy)
-API: Free tier (25 requests/day)
-Why: Gas plants often set marginal price, especially during low renewable periods
-Note: UNG tracks US gas which correlates with EU prices via LNG trade
-```
-
-### 2. Carbon Prices (EU ETS) - ✅ IMPLEMENTED
-```
-Source: yfinance (CO2.L)
-Why: CO2 cost adds €20-100/MWh to fossil generation
-Note: CO2.L is backed by EU allowances; prices from before 2026-12-28 are unusable, see CARBON_GAS_PRICE_PROXIES.md
-```
-
-### 3. Cross-border Flows - ✅ IMPLEMENTED
-```
-Source: ENTSO-E Transparency Platform
-API: Already have API key
-Endpoint: Physical Flows (A11)
-Why: NL imports/exports significantly affect local prices
-```
-
-### 4. Load Forecast - MEDIUM PRIORITY
-```
-Source: ENTSO-E Transparency Platform
-API: Already have API key
-Endpoint: Load Forecast (A65)
-Why: Demand forecasts directly impact price formation
-```
-
-### 5. French Nuclear Availability - MEDIUM PRIORITY
-```
-Source: ENTSO-E or EDF
-API: ENTSO-E (Generation Forecast A71)
-Why: French nuclear outages cause price spikes across Europe
-```
-
----
-
-## Data Quality Assessment
-
-### ✅ Strengths
-- Multiple price sources for cross-validation
-- Good offshore wind coverage (major capacity areas) using actual offshore coordinates
-- Multi-height wind data (10m, 80m, 120m, 180m) for accurate turbine power estimation
-- Free solar/demand weather via Open-Meteo
-- Free offshore wind via Open-Meteo (no API key required)
-- Automated daily collection with CI/CD
-- Cross-border flows for all 5 NL interconnectors
-- Load forecasts for NL and Germany
-- French nuclear availability tracking
-
-### ⚠️ Weaknesses
-- Short historical record for newer data types (market history will accumulate over time)
-- Coal prices not collected (would require paid exchange subscription)
-
-### 🔄 Backfill Capability
+## Backfill Capability
 
 | Data Type | Backfill Available | Source |
 |-----------|-------------------|--------|
@@ -334,73 +229,14 @@ Why: French nuclear outages cause price spikes across Europe
 
 ---
 
-## API Cost Summary
+## Not collected
 
-| Source | Cost | Key Required |
-|--------|------|--------------|
-| ENTSO-E | Free | ✅ Yes |
-| EnergyZero | Free | ❌ No |
-| EPEX (Awattar) | Free | ❌ No |
-| Nord Pool | Free | ❌ No |
-| TenneT | Free | ✅ Yes |
-| NED.nl | Free | ✅ Yes |
-| Open-Meteo (Solar) | **Free** | ❌ No |
-| Open-Meteo (Demand Weather) | **Free** | ❌ No |
-| Open-Meteo (Offshore Wind) | **Free** | ❌ No |
-| Open-Meteo Historical | **Free** | ❌ No |
-| Alpha Vantage | **Free** (25/day) | ✅ Yes |
-| GIE AGSI+ | **Free** | ✅ Yes |
-| ENTSOG | **Free** | ❌ No |
+Coal prices (paid), interconnector capacity (JAO, declined in #2), industrial production.
 
----
+## Cost and keys
 
-## Recommended Next Steps
-
-### Phase 1: Quick Wins (Free Data) - ✅ COMPLETE
-1. [x] Add ENTSO-E cross-border flows ✅ **DONE**
-2. [x] Add ENTSO-E load forecast ✅ **DONE**
-3. [x] Add French nuclear availability from ENTSO-E ✅ **DONE**
-4. [x] Add calendar features (holidays, day-of-week) ✅ **DONE**
-5. [x] Add gas/carbon price proxies via Alpha Vantage ✅ **DONE**
-6. [x] Add gas storage levels via GIE AGSI+ ✅ **DONE**
-7. [x] Add gas flows via ENTSOG ✅ **DONE**
-8. [ ] Backfill historical data using Open-Meteo + ENTSO-E
-
-### Phase 2: Enhanced Coverage
-1. [ ] Interconnector capacity and congestion (JAO)
-2. [ ] Hydro reservoir levels (Nordic)
-
-### Phase 3: Advanced Features
-1. [ ] Economic indicators (industrial production)
-2. [ ] More granular weather data
-
----
-
-## File Structure
-
-```
-data/
-├── energy_price_forecast.json          # Combined price data (ENTSO-E, EnergyZero, EPEX, Elspot)
-├── grid_imbalance.json                 # TenneT imbalance data
-├── cross_border_flows.json             # ENTSO-E physical flows (10 NL borders)
-├── load_forecast.json                  # ENTSO-E load forecasts (NL, DE_LU)
-├── generation_forecast.json            # ENTSO-E generation by type (FR nuclear)
-├── generation_mix.json                # ENTSO-E full generation mix (NL, DE, BE)
-├── weather_forecast_multi_location.json # Open-Meteo weather (6 locations)
-├── wind_forecast.json                  # ENTSO-E wind + offshore weather
-├── ned_production.json                 # NED.nl solar/wind production
-├── ned_forecast_extended.json          # NED.nl solar/wind/load forecasts, full horizon
-├── solar_forecast.json                 # Open-Meteo solar irradiance (7 locations)
-├── demand_weather_forecast.json        # Open-Meteo demand weather (11 locations)
-├── calendar_features.json              # Calendar features (holidays, day type, season)
-├── market_proxies.json                 # Carbon/gas prices (CO2.L, TTF, UNG)
-├── market_history.json                # Rolling 180-day TTF + carbon time series
-├── gas_storage.json                    # GIE AGSI+ gas storage levels (NL)
-├── gas_flows.json                      # ENTSOG gas entry/exit flows (NL)
-└── YYMMDD_HHMMSS_*.json               # Timestamped historical copies
-```
-
----
+Every source is free. Keys are needed for ENTSO-E, TenneT (8 balance-delta calls a UTC day), NED.nl, GIE and
+Alpha Vantage (25 calls a day).
 
 ## References
 
@@ -412,7 +248,3 @@ data/
 - [NED.nl](https://ned.nl/)
 - [Alpha Vantage API](https://www.alphavantage.co/)
 
----
-
-*Document created: 2025-12-01*
-*Last updated: 2026-03-27 (Added generation mix, market history accumulation, TTF gas)*

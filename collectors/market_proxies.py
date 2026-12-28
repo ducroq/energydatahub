@@ -19,7 +19,7 @@ Description:
     Primary tickers:
     - CO2.L: SparkChange Physical Carbon EUA ETC (tracks EUA, EUR)
     - TTF=F: Dutch TTF Natural Gas Futures (European benchmark)
-    - UNG: US Natural Gas Fund (fallback/correlation)
+    - UNG: US Natural Gas Fund (comparison only)
 
     See docs/CARBON_GAS_PRICE_PROXIES.md for detailed documentation.
 
@@ -82,11 +82,11 @@ class MarketProxyCollector(BaseCollector):
     }
 
     GAS_CONFIG = {
-        'symbol': 'UNG',  # US Natural Gas Fund - fallback proxy
+        'symbol': 'UNG',  # US Natural Gas Fund - comparison only
         'name': 'United States Natural Gas Fund',
         'description': 'Natural Gas proxy (US benchmark, correlates with EU)',
         'units': 'USD/share',
-        'note': 'US gas ETF used as fallback when TTF unavailable'
+        'note': 'US gas ETF for comparison; never stands in for TTF'
     }
 
     # TTF (Title Transfer Facility) - Dutch/European gas benchmark
@@ -773,7 +773,7 @@ class MarketProxyCollector(BaseCollector):
             # Fetch TTF gas prices via yfinance (primary source for European gas)
             ttf_data = await self._fetch_ttf_yfinance()
 
-            # Fetch US gas proxy as fallback
+            # Fetch US gas proxy, for comparison
             await asyncio.sleep(self.API_RATE_LIMIT_DELAY)
             gas_data = await self._fetch_commodity(session, 'gas', self.GAS_CONFIG)
 
@@ -894,7 +894,7 @@ class MarketProxyCollector(BaseCollector):
             'usage_notes': [
                 'CO2.L tracks the EU ETS allowance price in EUR; before 2026-12-28 carbon was KEUA or KRBN in USD',
                 'TTF=F is the Dutch/European natural gas benchmark (EUR/MWh)',
-                'UNG is a US gas proxy, included as fallback and for correlation analysis',
+                'UNG is a US gas proxy, for comparison only; it never replaces TTF',
                 'Use lagged values (price_lag1, price_lag7) to avoid data leakage',
                 'Prices update daily on market trading days',
                 'See docs/CARBON_GAS_PRICE_PROXIES.md for details'

@@ -18,5 +18,4 @@ Consumers read `raw.githubusercontent.com/ducroq/energydatahub/main/docs/`. GitH
 
 ## Emergency workflow (`.github/workflows/collect-data.yml`)
 
-Manual `workflow_dispatch` only, for when sadalsuud is down, and not between 13:23 UTC and 18:30 Dutch time: that publishes a short slot. In the morning it collects last evening's slot. It collects, runs the gates and commits the encrypted JSON. `concurrency: collect` keeps runs in sequence.
-
+Manual `workflow_dispatch` only, for when sadalsuud is down, and not between 13:23 UTC and 18:30 Dutch time: that publishes a short slot. In the morning it collects last evening's slot. It collects, runs the gates and commits the encrypted JSON. `concurrency: collect` keeps runs in sequence. Its last step calls the dashboard's Netlify build hook (secret `NETLIFY_BUILD_HOOK`) and does not fail the run when that goes wrong. The daily run has no hook set: the dashboard rebuilds when Augur pushes.

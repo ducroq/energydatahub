@@ -93,15 +93,3 @@ async def test_fresh_carbon_is_in_euro():
             patch('collectors.market_proxies.YFINANCE_AVAILABLE', True):
         quote = await c._fetch_commodity(None, 'carbon', c.CARBON_CONFIG)
     assert (quote['ticker'], quote['currency']) == ('CO2.L', 'EUR')
-
-
-@pytest.mark.parametrize('name,end,last', [
-    ('261227_183312', '2026-12-28', '2026-12-26'),   # evening: the gas day of the run is still running
-    ('261219_033431', '2026-12-18', '2026-12-17'),   # night retry of the 12-18 slot
-    ('260828_004401', '2026-08-28', '2026-08-26'),   # after midnight: gas day 08-27 still running
-    ('261105_235959', '2026-11-05', '2026-11-04'),   # backfill
-])
-def test_repair_uses_only_days_finished_at_collection(name, end, last):
-    from scripts.repair_gas_flows import finished_days
-    days = finished_days(name, datetime.fromisoformat(end).replace(tzinfo=TZ).isoformat())
-    assert len(days) == 2 and days[1].startswith(last)

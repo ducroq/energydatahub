@@ -62,7 +62,7 @@ utils/
   span_signature.py          # SPAN fingerprint: per-member day counts, shortfall-only, reports its denominator
 scripts/
   detect_schema_drift.py     # Drift tripwire. Within-feed drift fails; catalog, volatile and member drift
-                             # (MEMBER_MAPPED_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
+                             # (MEMBER_MAPPED_FEEDS, NESTED_SERIES_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
                              # on critical feeds only per FIELD_DRIFT_CRITICAL_EXCEPTIONS, and is
                              # alarmed (mail); diagnostic-only diffs are not drift
   explain_shape_hash.py      # After a drift block: which field was missing

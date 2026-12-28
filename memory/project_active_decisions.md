@@ -14,6 +14,7 @@ Read before changing severities, adding a collector against a shared host, addin
 - Time resolution: store each source at native resolution, defer alignment to consumers — see [ADR-001](../docs/decisions/ADR-001-time-resolution-strategy.md)
 - **#79 field drift may downgrade `load_forecast` (critical), for `load_actual`/`forecast_error` only** (2026-12-08, Jeroen). Augur reads only NL's `load_forecast` field (grep of augur `ml/`, 2026-12-08). Any other critical feed or field still enforces: `FIELD_DRIFT_CRITICAL_EXCEPTIONS` in `scripts/detect_schema_drift.py`. Recheck Augur before adding an entry.
 - **`generation_mix` field drift warns when another zone still carries the lost field** (2026-12-27, Jeroen); lost everywhere, or carried by one zone only, it blocks once. The feed stays eligible for derived volatility, or such a break would block all feeds on every run. Why and until when: the comment at `PER_FIELD_DRIFT_FEEDS`, `scripts/detect_schema_drift.py`.
+- **A missing NED series warns, never blocks** (2026-12-28, Jeroen): `NESTED_SERIES_FEEDS`. Accepted price: a whole class (`forecast` or `actual`) leaving all three types only warns too.
 - **`DATASET_MISSING_SEVERITY['entsoe'] = 'critical'` is load-bearing for Augur's training target — do not relax it without telling them first.** With entsoe absent, Augur's consolidate falls back to elspot, then epex. Where elspot is missing too, the target is epex (Austrian, +16 EUR/MWh level bias, measured 2026-09-01); the fail-closed gate bounds that. A partial price feed would not save the vintage: `load_forecast` is entsoe-only and an Augur feature.
 - **Publish what was DELIVERED, never what was configured.** Measure at `_validate_data` against the parsed data, not at `_fetch_raw_data`: a zone/location can fetch and still be dropped by the parser. Done for locations (`_openmeteo_shared.record_location_delivery`) and bidding zones (`_entsoe_shared.record_zone_delivery`). Borders too, since 2026-12-28 (#54).
 
@@ -26,6 +27,7 @@ Read before changing severities, adding a collector against a shared host, addin
 - **Prices**: `imbalance_price` bound +-15000 EUR/MWh (12-14); epex is labelled AT, entsoe_de DE_LU (12-13).
 - **generation_mix**: hydro types kept (#104 closed); #103 repairs only known-bug files (12-13).
 - **FMEA**: in `memory/`, scored H/M/L, owner Jeroen (12-12).
+- **Old carbon prices** (from 2026-03-20) stay uncorrected in the archive; documented as unusable (12-28).
 
 ## Collectors on a shared host
 
