@@ -1,1 +1,7 @@
-{}
+{
+  "market_proxies:staleness": {
+    "runs": 1,
+    "first_seen": "2026-12-28",
+    "last_seen": "2026-12-28"
+  }
+}

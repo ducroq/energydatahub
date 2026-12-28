@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-27T18:33:12+00:00",
+  "computed_at": "2026-12-28T18:33:28+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -1193,6 +1193,95 @@
         }
       },
       "data_type": "energy_production",
+      "sources": null
+    },
+    "ned_forecast_extended.json": {
+      "shape_hash": "e37f5426c2a10abba74ad90e1d957a8d",
+      "shape_signature": {
+        "_kind": "dict",
+        "keys": {
+          "data": {
+            "_kind": "dict",
+            "keys": {
+              "load": {
+                "_kind": "timestamp_map",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "capacity_kw": "float",
+                    "last_update": "str",
+                    "volume_kwh": "float"
+                  }
+                }
+              },
+              "solar": {
+                "_kind": "timestamp_map",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "capacity_kw": "float",
+                    "last_update": "str",
+                    "volume_kwh": "float"
+                  }
+                }
+              },
+              "wind_offshore": {
+                "_kind": "timestamp_map",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "capacity_kw": "float",
+                    "last_update": "str",
+                    "volume_kwh": "float"
+                  }
+                }
+              },
+              "wind_onshore": {
+                "_kind": "timestamp_map",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "capacity_kw": "float",
+                    "last_update": "str",
+                    "volume_kwh": "float"
+                  }
+                }
+              }
+            }
+          },
+          "metadata": {
+            "_kind": "dict",
+            "keys": {
+              "collector": "str",
+              "country": "str",
+              "data_type": "str",
+              "description": "str",
+              "end_time": "str",
+              "energy_types": {
+                "_kind": "list",
+                "value_shape": "str"
+              },
+              "granularity": "str",
+              "schema_changelog_entry": {
+                "_kind": "dict",
+                "keys": {
+                  "changes": {
+                    "_kind": "list",
+                    "value_shape": "str"
+                  },
+                  "date": "str",
+                  "description": "str"
+                }
+              },
+              "schema_version": "str",
+              "source": "str",
+              "start_time": "str",
+              "units": "str"
+            }
+          }
+        }
+      },
+      "data_type": "energy_forecast",
       "sources": null
     },
     "solar_forecast.json": {
@@ -2410,7 +2499,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "e5231b062e10a6aba4721e9f781c4133",
+      "shape_hash": "eab7a9827933ebff846f286a9431437b",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2420,20 +2509,31 @@
               "carbon": {
                 "_kind": "dict",
                 "keys": {
-                  "change": "float",
                   "change_pct": "float",
+                  "currency": "str",
                   "date": "str",
                   "description": "str",
                   "high": "float",
+                  "history": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
                   "low": "float",
+                  "mean_30d": "float",
+                  "mean_7d": "float",
                   "name": "str",
                   "open": "float",
                   "prev_close": "float",
                   "price": "float",
+                  "price_lag1": "float",
+                  "price_lag2": "float",
+                  "price_lag7": "float",
                   "source": "str",
                   "ticker": "str",
+                  "trend_7d": "str",
                   "units": "str",
-                  "volume": "int"
+                  "volatility_7d": "float",
+                  "volume": "null"
                 }
               },
               "gas": {

@@ -1,9 +1,9 @@
 {
-  "slot_date": "2026-12-27",
-  "timestamp": "2026-12-27T18:33:12.789170+00:00",
-  "overall_status": "info",
-  "total_issues": 0,
-  "datasets_collected": 24,
+  "slot_date": "2026-12-28",
+  "timestamp": "2026-12-28T18:33:28.538022+00:00",
+  "overall_status": "error",
+  "total_issues": 1,
+  "datasets_collected": 25,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
   "dataset_reports": [
@@ -13,7 +13,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 192,
-      "checks_passed": 7,
+      "checks_passed": 9,
       "checks_failed": 0,
       "issues": []
     },
@@ -23,7 +23,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 192,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -33,7 +33,7 @@
       "source": "EnergyZero API v5.0",
       "status": "info",
       "data_points": 46,
-      "checks_passed": 6,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -43,7 +43,7 @@
       "source": "Awattar API (EPEX SPOT)",
       "status": "info",
       "data_points": 47,
-      "checks_passed": 6,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -53,7 +53,7 @@
       "source": "Nord Pool Elspot API v2",
       "status": "info",
       "data_points": 48,
-      "checks_passed": 7,
+      "checks_passed": 9,
       "checks_failed": 0,
       "issues": []
     },
@@ -63,7 +63,7 @@
       "source": "Open-Meteo API (free)",
       "status": "info",
       "data_points": 1440,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -73,7 +73,7 @@
       "source": "Open-Meteo API (free)",
       "status": "info",
       "data_points": 768,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -83,7 +83,7 @@
       "source": "Open-Meteo API (free)",
       "status": "info",
       "data_points": 724,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -93,7 +93,7 @@
       "source": "Luchtmeetnet API",
       "status": "info",
       "data_points": 48,
-      "checks_passed": 4,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -103,7 +103,7 @@
       "source": "TenneT TSO (tennet.eu API)",
       "status": "info",
       "data_points": 288,
-      "checks_passed": 6,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -113,7 +113,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 624,
-      "checks_passed": 6,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -123,7 +123,7 @@
       "source": "Open-Meteo API (free)",
       "status": "info",
       "data_points": 1176,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -133,7 +133,7 @@
       "source": "Open-Meteo API (free)",
       "status": "info",
       "data_points": 1848,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -143,7 +143,7 @@
       "source": "Open-Meteo API (free) - ICON/GFS global models",
       "status": "info",
       "data_points": 2160,
-      "checks_passed": 4,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -153,7 +153,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 97,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -163,7 +163,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 384,
-      "checks_passed": 7,
+      "checks_passed": 9,
       "checks_failed": 0,
       "issues": []
     },
@@ -173,7 +173,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 76,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -183,7 +183,7 @@
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
       "data_points": 216,
-      "checks_passed": 6,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -193,7 +193,7 @@
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
       "data_points": 22,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -203,7 +203,17 @@
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
       "data_points": 510,
-      "checks_passed": 4,
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "issues": []
+    },
+    {
+      "dataset_name": "ned_forecast_extended",
+      "data_type": "energy_forecast",
+      "source": "NED.nl (Nationaal Energie Dashboard)",
+      "status": "info",
+      "data_points": 794,
+      "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
     },
@@ -211,19 +221,30 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "info",
-      "data_points": 26,
-      "checks_passed": 4,
-      "checks_failed": 0,
-      "issues": []
+      "status": "error",
+      "data_points": 155,
+      "checks_passed": 6,
+      "checks_failed": 1,
+      "issues": [
+        {
+          "check_name": "staleness",
+          "severity": "error",
+          "message": "Newest data is 114.6h old (threshold: 96h)",
+          "details": {
+            "newest_timestamp": "2026-12-24T00:00:00+00:00",
+            "age_hours": 114.6,
+            "threshold_hours": 96
+          }
+        }
+      ]
     },
     {
       "dataset_name": "market_history",
       "data_type": "market_history",
       "source": "Alpha Vantage / yfinance (accumulated)",
       "status": "info",
-      "data_points": 137,
-      "checks_passed": 4,
+      "data_points": 254,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -233,7 +254,7 @@
       "source": "GIE AGSI+",
       "status": "info",
       "data_points": 8,
-      "checks_passed": 5,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     },
@@ -243,7 +264,7 @@
       "source": "ENTSOG Transparency Platform",
       "status": "info",
       "data_points": 2,
-      "checks_passed": 4,
+      "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
     }
