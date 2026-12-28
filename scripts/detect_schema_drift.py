@@ -70,6 +70,8 @@ Member drift (a location dropping out of one feed):
   volatility, so the blunt rule cannot pre-empt the precise one. CRITICAL_FEEDS
   are exempt and always enforce. Added 2026-08-14 after a single dropped buurt
   location blocked the publish of 18 healthy feeds.
+  NESTED_SERIES_FEEDS (`ned_production`) get the same verdict one level down, where
+  the members are whole series: `classify_nested_series_drift()`.
 
 Field drift (a member losing whole fields its sibling still carries, #79):
   ENTSO-E publishing no actual load for one zone drops actual-load fields from
@@ -125,6 +127,7 @@ if str(REPO_ROOT) not in sys.path:
 from utils.shape_signature import (  # noqa: E402
     classify_data_member_drift,
     classify_member_field_drift,
+    classify_nested_series_drift,
     diff_signatures,
     load_shape_observations,
     prune_diagnostic_keys,
@@ -301,6 +304,16 @@ MEMBER_MAPPED_FEEDS = frozenset({
     'solar_forecast.json',
     'weather_forecast_multi_location.json',
 })
+
+# Feeds whose members are whole series one level down, with the series names they may
+# hold. One missing series warns, never blocks (Jeroen, 2026-12-28): NED lost one or
+# more in 12 spells over 150 runs, and only derived volatility let the other feeds
+# publish. Like PER_FIELD_DRIFT_FEEDS, not excluded from that volatility.
+NESTED_SERIES_FEEDS = {'ned_production.json': frozenset({'forecast', 'actual'})}
+
+assert not set(NESTED_SERIES_FEEDS) & (
+    VOLATILE_SHAPE_FEEDS | CRITICAL_FEEDS | MEMBER_MAPPED_FEEDS), (
+    "A nested-series feed cannot also be volatile, critical or member-mapped")
 
 # A feed cannot be both critical (its removal fails CI) and volatile (its
 # within-feed shape change is ignored) — those are contradictory signals.
@@ -666,13 +679,16 @@ def _partition_member_drift(
     member_drift, enforced = [], []
     for c in feeds_changed:
         name = c["feed"]
-        if name in protected or name not in eligible:
-            enforced.append(c)
-            continue
-        verdict = classify_data_member_drift(
-            (prev_feeds.get(name) or {}).get("shape_signature"),
-            (curr_feeds.get(name) or {}).get("shape_signature"),
-        )
+        signatures = ((prev_feeds.get(name) or {}).get("shape_signature"),
+                      (curr_feeds.get(name) or {}).get("shape_signature"))
+        if name in protected:
+            verdict = None
+        elif name in NESTED_SERIES_FEEDS:
+            verdict = classify_nested_series_drift(*signatures, NESTED_SERIES_FEEDS[name])
+        elif name in eligible:
+            verdict = classify_data_member_drift(*signatures)
+        else:
+            verdict = None
         if verdict is None:
             enforced.append(c)
         else:

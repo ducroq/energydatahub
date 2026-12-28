@@ -52,7 +52,7 @@ import json
 import re
 from datetime import datetime
 from functools import reduce
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, FrozenSet, List, Optional, Union
 
 # Loose date/timestamp detector. Matches ISO-8601 date-only keys
 # ('2026-06-10') as well as date+time keys ('2026-06-10T13:00:00+02:00',
@@ -649,6 +649,56 @@ def classify_data_member_drift(
         return None
 
     return {"added": added, "removed": removed, "retained": sorted(retained)}
+
+
+def classify_nested_series_drift(
+    previous_signature: Any,
+    current_signature: Any,
+    series_names: FrozenSet[str],
+    container_key: str = "data",
+) -> Optional[Dict[str, List[str]]]:
+    """Classify a shape diff as whole series missing (or back) one level down.
+
+    For `ned_production`: `data` is `{type: {forecast | actual: {ts: record}}}`.
+    A series that could not be fetched leaves its type in place, possibly empty,
+    so neither classifier around this one sees it as a member.
+
+    None (enforce normally) unless the envelope and the set of types are unchanged,
+    every series is named in `series_names` (so a rename still fails), at least one
+    series is left, and all series on both sides share one shape. No majority floor:
+    the feed may even be absent, so a mostly empty one must not cost more.
+
+    Returns `{"added", "removed", "retained"}`, each a list of "type/series".
+    """
+    sides = [prune_diagnostic_keys(s) for s in (previous_signature, current_signature)]
+    envelopes, types, series = [], [], []
+    for side in sides:
+        keys = side.get("keys") if _is_dict_signature(side) else None
+        data = keys.get(container_key) if isinstance(keys, dict) else None
+        if not _is_dict_signature(data) or not isinstance(data.get("keys"), dict):
+            return None
+        flat = {}
+        for kind, node in data["keys"].items():
+            if not _is_dict_signature(node) or not isinstance(node.get("keys"), dict):
+                return None
+            for name, sig in node["keys"].items():
+                if name not in series_names:
+                    return None
+                flat[f"{kind}/{name}"] = sig
+        envelopes.append({k: v for k, v in keys.items() if k != container_key})
+        types.append(set(data["keys"]))
+        series.append(flat)
+    before, after = series
+    if envelopes[0] != envelopes[1] or types[0] != types[1]:
+        return None
+    if not before or not after or set(before) == set(after):
+        return None
+    shapes = [*before.values(), *after.values()]
+    if any(s != shapes[0] for s in shapes):
+        return None
+    return {"added": sorted(set(after) - set(before)),
+            "removed": sorted(set(before) - set(after)),
+            "retained": sorted(set(before) & set(after))}
 
 
 def _member_fields(node: Any) -> Optional[Dict[str, Any]]:

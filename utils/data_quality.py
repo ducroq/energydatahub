@@ -387,11 +387,10 @@ AIR_FIELD_RANGES = {   # ug/m3; slightly negative is normal for these instrument
 MARKET_FIELD_RANGES = {   # 'price' = snapshot of any commodity; the others = history series
     'price': (0.5, 500.0), 'gas_ttf': (0.5, 500.0), 'carbon_eua': (0.5, 500.0),
 }
-# Set on the European totals published until 2026-12-28 (#110). The Dutch limit, 5,000, is
-# `gas_balance` in collectors/entsog_flows.py.
+# Dutch grid per day; 1,250 to 2,560 seen in 2026. Same limit as `gas_balance` in collectors/entsog_flows.py.
 GAS_FLOW_FIELD_RANGES = {
-    'entry_total_gwh': (0.0, 40_000.0),
-    'exit_total_gwh':  (0.0, 40_000.0),
+    'entry_total_gwh': (0.0, 5_000.0),
+    'exit_total_gwh':  (0.0, 5_000.0),
 }
 
 FIELD_RANGES_BY_TYPE = {
@@ -1799,7 +1798,6 @@ NATURALLY_FLAT_DATASETS = frozenset({'calendar_features'})
 NATURALLY_FLAT_FIELDS = frozenset({
     'AQI', 'cloud_cover', 'weather_code', 'cape', 'nuclear_availability',
     'NL→GB', 'GB→NL', 'NL_GB_net',
-    'NO2',  # only for test_info_severity_does_not_inflate_checks_failed, whose sample holds it flat
 })
 # Never 0 for half a day in those slots, so a run of zeros counts as stuck too.
 NEVER_ZERO_FIELDS = frozenset({

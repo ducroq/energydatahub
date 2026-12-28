@@ -839,7 +839,7 @@ class TestDataQualityCollectorIssuesIntegration:
                 }],
             },
             data={
-                (now - timedelta(hours=i)).isoformat(): {'NO2': 20.0}
+                (now - timedelta(hours=i)).isoformat(): {'NO2': 20.0 + i / 10}
                 for i in range(24)
             },
         )

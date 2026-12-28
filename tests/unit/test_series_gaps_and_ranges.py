@@ -103,7 +103,7 @@ RANGE_CASES = [
     ('ned_forecast_extended', lambda k: {'load': _ts({'volume_kwh': 1.2e7 * k})}),
     ('offshore_wind', lambda k: {'Borssele_NL': _ts({'wind_speed_80m': 12.0 * k})}),
     ('air_quality_buurt', lambda k: {'Elderveld_Arnhem_NL': _ts({'PM25': 12.0 * k})}),
-    ('gas_flows', lambda k: _ts({'entry_total_gwh': 21000.0 * k, 'entry_points': 316})),
+    ('gas_flows', lambda k: _ts({'entry_total_gwh': 1700.0 * k, 'entry_points': 316})),
     ('market_history', lambda k: {'gas_ttf': {
         'metadata': {'units': 'EUR/MWh', 'points': 9999},
         'data': {f'2026-12-{d:02d}': 40.0 * k for d in range(1, 29)}}}),
@@ -123,3 +123,12 @@ def test_every_pinned_feed_has_a_value_check():
     without = {n for n, t in EXPECTED_DATA_TYPE.items()
                if DATA_TYPE_RANGE_MAP.get(t) not in {**FIELD_RANGES_BY_TYPE, **VALUE_RANGES}}
     assert without == set()
+
+
+def test_european_gas_total_is_out_of_range():
+    """The total published until 2026-12-28 (#110) passed the old limit."""
+    assert 'value_range' in _checks('gas_flows', _ts({'entry_total_gwh': 21000.0, 'entry_points': 316}))
+
+
+def test_stuck_no2_is_reported():
+    assert 'stuck_series' in _checks('air_quality_buurt', {'Elderveld_Arnhem_NL': _ts({'NO2': 20.0})})
