@@ -184,3 +184,26 @@ class TestPadding:
             padded = handler._pad(b"y" * n)
             assert len(padded) > n
             assert len(padded) % 16 == 0
+
+
+class TestCompression:
+    """#9: readers accept gzipped and plain JSON; the writer stays plain unless asked."""
+
+    def test_compressed_payload_reads_back(self, handler, payload):
+        assert handler.decrypt_and_verify(handler.encrypt_and_sign(payload, compress=True)) == payload
+
+    def test_compression_happens_before_encryption(self, handler):
+        repetitive = {"data": [{"price": 1.0}] * 5000}
+        plain = handler.encrypt_and_sign(repetitive)
+        assert len(handler.encrypt_and_sign(repetitive, compress=True)) < len(plain) / 10
+
+    def test_default_output_is_uncompressed(self, handler):
+        small, large = ({"data": [0] * n} for n in (100, 10100))
+        grown = len(handler.encrypt_and_sign(large)) - len(handler.encrypt_and_sign(small))
+        assert grown > 30000
+
+    def test_tampered_compressed_blob_is_rejected(self, handler, payload):
+        raw = bytearray(base64.b64decode(handler.encrypt_and_sign(payload, compress=True)))
+        raw[IV_LEN] ^= 0xFF
+        with pytest.raises(InvalidSignature):
+            handler.decrypt_and_verify(base64.b64encode(bytes(raw)).decode())

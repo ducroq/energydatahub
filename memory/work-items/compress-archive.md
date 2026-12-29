@@ -7,7 +7,7 @@
 ## Steps
 
 1. **Wait** for one or two good evening slots with the 12-28 changes.
-2. **Readers first**, here and in augur: after decryption, unzip when the data starts with the gzip marker (`1f 8b`), else read as before. Here: `utils/secure_data_handler.py`. In augur its own copy, `utils/secure_data_handler.py`, used by `decrypt_data_cached.py` (Netlify build) and `ml/data/consolidate.py` (nightly job). Agree it with the augur session or an augur issue.
+2. **Readers first**, here and in augur: after decryption, unzip when the data starts with the gzip marker (`1f 8b`), else read as before. Here: `utils/secure_data_handler.py`. In augur its own copy, `utils/secure_data_handler.py`, used by `decrypt_data_cached.py` (Netlify build) and `ml/data/consolidate.py` (nightly job). Agree it with the augur session or an augur issue. **Third reader, found 2026-12-29**: FyE `core`, `scripts/harvest_buurt_macro.py` (`_decrypt_and_verify`, also used by `harvest_energydatahub_macro.py`), has its own copy and fails on a compressed file. It needs the same two lines **before step 4**, in every clone that runs it.
 3. **Check augur live**: its sadalsuud checkout and the dashboard build both read a compressed sample.
 4. **Writer on** here. Shape signatures are computed on the data, not the file: confirm no drift. Follow one slot through to augur's forecast.
 5. **Re-encode the dated files** in one commit; read every file back and compare the decrypted content with the original before replacing it.
@@ -24,8 +24,8 @@
 
 ## Current status
 
-- Last action: planned, nothing built (2026-12-28).
-- Next action: step 1.
+- Last action (2026-12-29): slot 12-28 good. Reader done here; `encrypt_and_sign(compress=True)` exists, nothing passes it. Augur: branch `feat/read-compressed-edh`, open as a pull request. 325 real files, spread over the archive, read back equal in both repos (74 MB to 6 MB).
+- Next action: merge the augur pull request, fix the FyE reader, then step 3.
 
 ## Outcome
 
