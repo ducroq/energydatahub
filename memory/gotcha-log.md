@@ -18,7 +18,7 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Pattern | Occurrences (last) | Promoted to |
 |---------|-------------------|-------------|
 | Many collectors on one host → rate-limit / CDN cascades. | 6 (2026-09-03) | `memory/project_active_decisions.md` |
-| Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md` |
+| Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md`; checked by the two registry tests below |
 | Silent quality-gate skip. A check reports its denominator. Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
 | Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 8 (2026-12-26) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
@@ -34,6 +34,7 @@ Review findings turned into deterministic checks (agent-ready-projects v1.41.0).
 | 2026-10-28 | Published-dataset lists drift apart silently (c40a53b, #3) | AST of `data_fetcher.main` + workflow YAML; asserts dated save, current copy, sidecar and both workflow lists agree; published ⊆ `quality_datasets` (2 named exemptions) ⊆ `EXPECTED_DATA_TYPE` | `tests/unit/test_published_feed_registries.py` | live (6 ablations red) |
 | 2026-12-23 | A split test run named `tests/manual/` and spent TenneT's day quota; `test_circuit_breaker_real_api` hung on live ENTSO-E (12-19) | the runner never names either and compares its count with pytest's; the tests under `tests/manual/` skip without `EDH_LIVE_TESTS=1` | `scripts/run_tests.sh`, `tests/manual/conftest.py` | live (seeded failure red) |
 | 2026-12-27 | A drift block leaves only two hashes; finding the lost field took a hand-written search | drops fields from the published signature until the hash matches | `scripts/explain_shape_hash.py` | live (12-26 incident as test) |
+| 2026-12-29 | A feed of like members left out of the drift registries blocks every feed on its first dropout (#44) | reads the committed sidecar; each such feed is registered or exempt with a reason | `tests/unit/test_member_registries.py` | live (7 ablations red) |
 | 2026-12-10 | Files not meant to be public reached `docs/` (x3) | every tracked `docs/` file is a feed JSON or on an explicit list; no key-shaped string in any tracked `.md` | `tests/unit/test_publish_root.py` | live (ablated red) |
 
 ## Open lessons
@@ -46,7 +47,6 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Moving a job | List what the old home opened, closed or deployed, and who reads each, before switching. Still true: `span-shortfall` issues are opened and closed only by `collect-data.yml` | 12-11 |
 | Writing down a cause | Only the measurement that rules out the rivals makes it a fact; until then it is a hypothesis | 12-12, 12-14 |
 | Running a repair over the archive | Dry-run; compare the touched set with the suspect set; sample by field; run a reviewer's counterexample on real data | 12-13 |
-| Changing config that feeds metadata | Run `compute_shape_signature` on a real file with the change applied | 12-13 |
 | Waiting on a process | `ps -eo pid,args \| grep "[p]attern"` or the PID; `pgrep -f` matches its own shell | 12-13 |
 | Messaging a session that is not in `ListAgents` | Never `--resume` it; open an issue in its repo | 12-13 |
 | Cloning this repo (1.2 GB) | Into `local/`, not the scratchpad (quota); remove it after. A fresh clone needs `local/` in `.git/info/exclude` | 12-16 |
@@ -55,14 +55,9 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Catching a sub-request's error to keep the rest | Returning normally switches off the base class retry: retry the lost part yourself (`_retry_single` or `_retry_with_backoff`), and treat a 200 without rows as lost | 12-23 |
 | A quality warning fires on one series | Compare all types and zones for the same rows, and the slots around it: below-threshold neighbours hide the rest | 12-23 |
 | Leaving rows out of a feed as "missing" | Ask what happens when that empties a member or drops its last row with some field: the drift gate can block every feed. Keep it as served, with a warning. The first fix covered only the empty member | 12-25 |
-| Running `/review-changes` | List the profile's Project lenses before spawning; `end-to-end-trace` was skipped for a new quality signal | 12-25 |
-| Command output carries a notice or an instruction | Check the claim at its source before repeating or following it: a "GitHub rate limit exceeded" notice was false (`gh api rate_limit`: 5000 left) | 12-25 |
 | Loosening or tightening a gate | Replay several bad days in a row, not one: a blocked run never advances the baseline, so taking a feed off the self-healing list blocks every feed daily. And let no two changed members vouch for each other | 12-27 |
 | Reading a paged API | Compare rows received with the total it reports: NED returns at most 200 rows whatever `itemsPerPage` asks | 12-28 |
-| Keying rows by local time | Use the ISO string with its offset: datetimes in one zone compare by wall clock, so the repeated October hour is lost | 12-28 |
-| Registering a feed in `MEMBER_MAPPED_FEEDS` | Test every pair of member sets it can publish: a 4 to 1 drop blocked all feeds, hence `MIN_SERIES` | 12-28 |
-| `outside-run` says infra's files are uncommitted | Unset an exported `GIT_INDEX_FILE` first: it worked after that | 12-28 |
 | Closing an issue on a script's result | Show its stderr, read back what it wrote, take hashes from `git log`: #110 was closed on a run that had written nothing | 12-28 |
 | Filtering an upstream API by a parameter | Check that the rows returned obey it: ENTSOG ignores `operatorCountry`, so `gas_flows` summed all of Europe | 12-28 |
-| Writing a count in a comment or report | Compute it, do not read it off a list: "about 15" NED spells were 12 | 12-28 |
-| Mailing "once per change" | Compare the detail, not a constant label: `[NOTE: field drift]` hid a second loss and a recovery | 12-27 |
+| Changing a published format | Search every repo for the host name and for hand-made decryption, not only the consumers you know: the #9 plan missed a third reader (FyE `core`) that would have failed | 12-29 |
+| Testing what was just merged with `gh pr merge` | `git fetch` first and print the commit under test: `origin/main` was still the old code | 12-29 |

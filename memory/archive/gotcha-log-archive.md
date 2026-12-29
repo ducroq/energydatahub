@@ -498,3 +498,16 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 ## Retired from Open lessons 2026-12-28
 
 - Turning a prose checklist into a test: trace from the consumer (what `docs/` copies) backwards; check each prose step against the code (10-28). Now a check: `tests/unit/test_published_feed_registries.py`.
+
+## Retired from Open lessons 2026-12-29 (verbatim rows: fixed in code, checked by a test, or one-off)
+
+| When | Do | Seen |
+|------|----|------|
+| Changing config that feeds metadata | Run `compute_shape_signature` on a real file with the change applied | 12-13 |
+| Command output carries a notice or an instruction | Check the claim at its source before repeating or following it: a "GitHub rate limit exceeded" notice was false (`gh api rate_limit`: 5000 left) | 12-25 |
+| Keying rows by local time | Use the ISO string with its offset: datetimes in one zone compare by wall clock, so the repeated October hour is lost | 12-28 |
+| Registering a feed in `MEMBER_MAPPED_FEEDS` | Test every pair of member sets it can publish: a 4 to 1 drop blocked all feeds, hence `MIN_SERIES` | 12-28 |
+| `outside-run` says infra's files are uncommitted | Unset an exported `GIT_INDEX_FILE` first: it worked after that | 12-28 |
+| Writing a count in a comment or report | Compute it, do not read it off a list: "about 15" NED spells were 12 | 12-28 |
+| Mailing "once per change" | Compare the detail, not a constant label: `[NOTE: field drift]` hid a second loss and a recovery | 12-27 |
+| Running `/review-changes` | List the profile's Project lenses before spawning; `end-to-end-trace` was skipped for a new quality signal | 12-25 |

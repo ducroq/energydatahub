@@ -22,15 +22,14 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-28).** On "continue", in order:
-  1. **Check the slots since 12-28**: published, no unexpected mail. On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
-  2. **First slot with the 12-28 changes** (never run end to end before it): `ned_forecast_extended` published with 4 series (fewer than 3 = absent on purpose); `gas_flows` about 1,250-2,560 GWh on 2 days (#110); carbon `CO2.L` near EUR 80 and `carbon_eua` about 125 points (#111). Tally any new warning in H18. `market_proxies` `staleness` is known around the Christmas closure.
-  - **Compress the data** (#9, agreed 12-28) → `memory/work-items/compress-archive.md`. All three readers are done (12-29). **On 12-30: switch the writer on before 19:30**, after checking slot 12-29 and augur's morning run (Jeroen's go given).
-  3. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
-  4. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire): #44 (derive both hand-kept member registries), then what is left in `README.md`. Unused in the repo, Jeroen kept them 12-28: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
-  5. **#103 follow-up**: watch augur#51 (the 11 uncertain onshore-only files, H16).
-  6. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
-  7. **2027-01-11**: H10, H13-H16 are due. H13 is over its limit (3 of 17 slots late or short). H18: 01-27.
+- **NEXT SESSION STARTS HERE (from 2026-12-29).** On "continue", in order:
+  1. **Check the slots since 12-29**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`. The `market_proxies` `staleness` error should be gone now London trades again; if not, look.
+  2. **Compress the data** (#9) → `memory/work-items/compress-archive.md`, step 4. All readers are done; Jeroen gave his go for **slot 12-30: switch the writer on before 19:30**. Past that time: use the next evening. The morning after: check H19.
+  3. **Then steps 5-6 there** (re-encode, rewrite history): only on Jeroen's go that day.
+  4. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
+  5. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
+  6. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
+  7. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
   8. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
   - **Outside reviews**: only through `outside-run review` (Vibe: `local/vibe-home/`, max USD 2 per run). Codex ended 12-26; no Copilot claim (Jeroen, 12-28: not now). `local/` does not travel.

@@ -1,223 +1,82 @@
 # Energy Data Hub
 
-A robust Python-based system for collecting, processing, and publishing energy price, weather forecast, and grid imbalance data for energy optimization applications. The system fetches data from multiple sources including ENTSO-E, Energy Zero, EPEX SPOT, Nord Pool Elspot, Open-Meteo, Luchtmeetnet, and TenneT TSO, providing comprehensive data for energy management decisions.
-
-## 🌟 Features
-
-- **Multi-Source Data Collection**: Automated collection from 16+ energy, weather, and grid APIs
-- **Robust Architecture**: BaseCollector pattern with retry logic and circuit breakers
-- **Data Validation**: Comprehensive timezone normalization and data type validation
-- **Data Quality Framework**: quality checks (value ranges, completeness, staleness, null ratios) chosen and ranked by a living FMEA (`memory/fmea.md`), with per-run reports and escalation of persistent issues
-- **Schema Registry**: Versioned data schemas (v1.0→v2.0→v2.1→v2.2→v2.3→v2.4) with automatic migration for backward-compatible reading
-- **Calendar Features**: DST-aware holiday/working-day features for NL/DE/BE/FR (electricity demand prediction)
-- **Secure Publishing**: AES-CBC encryption with HMAC-SHA256 for all published data
-- **Automated Workflows**: a systemd timer on sadalsuud collects and publishes daily at 19:30 Dutch time (`scripts/run_collection.sh`)
-- **Production Ready**: Circuit breaker pattern prevents API overload, caching optimizes performance
-
-## 🌐 Architecture
+Collects energy prices, weather, grid, gas and carbon data for electricity price prediction in the Netherlands,
+and publishes it daily as encrypted JSON. What is collected, per feed: [docs/DATA_COLLECTION_OVERVIEW.md](docs/DATA_COLLECTION_OVERVIEW.md).
 
 ```
-collectors/ (one per source, on BaseCollector)
+collectors/ (one per source, on BaseCollector: retry, circuit breaker)
     → timezone normalisation, schema registry, quality checks
     → AES-CBC + HMAC-SHA256 encryption
     → docs/ on main (raw.githubusercontent.com)
     → Augur (forecasts and dashboard)
 ```
 
-## 📊 Published Data Endpoints
+The daily run is a systemd timer on sadalsuud at 19:30 Dutch time, retried through the night
+(`scripts/run_collection.sh`). [docs/CI_CD_SETUP.md](docs/CI_CD_SETUP.md) covers it, the tests and the manual
+emergency workflow.
 
-Encrypted data is committed to `docs/` daily (GitHub Pages is off). Read the raw files:
+## Reading the data
 
-- **Energy Price Forecast**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/energy_price_forecast.json
-- **Weather Forecast (Multi-Location)**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/weather_forecast_multi_location.json
-  - Hourly forecast for 6 strategic locations in NL, DE, BE and DK, from Open-Meteo
-- **Grid Imbalance Data**: https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/grid_imbalance.json
-  - Real-time Dutch grid system imbalance from TenneT TSO
-  - 15-minute resolution (PTU - Programme Time Unit)
-  - Includes imbalance price, balance delta, and grid direction
+The feeds are listed in `scripts/published_feeds.txt`. The latest copy of each is at
+`https://raw.githubusercontent.com/ducroq/energydatahub/main/docs/<feed>.json`; every past run is in `data/`.
 
-### Data Update Schedule
+A file is base64 of IV, ciphertext and HMAC-SHA256 signature, with two 256-bit keys. Verify the signature before
+decrypting. The content is JSON, plain or gzipped: unzip when it starts with bytes `1f 8b`.
+`utils/secure_data_handler.py` does all of this.
 
-- **Collection Frequency**: Daily at 19:30 Dutch time on sadalsuud, retried through the night
-- **Encryption**: All data encrypted before publishing
-- **Publishing**: committed to `docs/` on `main`
+Each dataset has `metadata` (type, source, units, `schema_version`, start and end) and `data`.
+Most feeds key `data` by source, location, zone or series first, then by timestamp in Europe/Amsterdam. Bring an
+older file to the current schema with `migrate_to_current` in `utils/schema_registry.py`.
 
-### Data Format
+To read a file in Python, from the repository root with `secrets.ini` in place:
 
-```json
-{
-  "version": "2.4",
-  "entsoe": {
-    "metadata": {
-      "data_type": "energy_price",
-      "source": "ENTSO-E Transparency Platform",
-      "units": "EUR/MWh",
-      "country": "NL",
-      "schema_version": "2.4",
-      "start_time": "2025-10-25T00:00:00+02:00",
-      "end_time": "2025-10-26T00:00:00+02:00"
-    },
-    "data": {
-      "2025-10-25T00:00:00+02:00": 45.32,
-      "2025-10-25T01:00:00+02:00": 42.18,
-      ...
-    }
-  },
-  "energy_zero": { ... },
-  "epex": { ... }
-}
+```python
+import base64
+from utils.helpers import load_config, load_data_file
+from utils.secure_data_handler import SecureDataHandler
+
+config = load_config('.')
+keys = [base64.b64decode(config.get('security_keys', k)) for k in ('encryption', 'hmac')]
+data = load_data_file('data/gas_flows.json', SecureDataHandler(*keys))
 ```
 
-## 🚀 Quick Start
+## Running it
 
-### Requirements
-
-- **Python 3.12+** (required by energyzero v5.0.0 dependency)
-- pip package manager
-
-### Local Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/ducroq/energydatahub.git
-   cd energydatahub
-   ```
-
-2. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Configure secrets** (create `secrets.ini`)
-   ```ini
-   [api_keys]
-   entsoe = YOUR_ENTSOE_API_KEY
-   tennet = YOUR_TENNET_API_KEY
-   # optional; without a key the feed is skipped
-   ned = YOUR_NED_API_KEY
-   alpha_vantage = YOUR_ALPHA_VANTAGE_API_KEY
-   gie = YOUR_GIE_API_KEY
-
-   [security_keys]
-   encryption = YOUR_BASE64_ENCODED_ENCRYPTION_KEY
-   hmac = YOUR_BASE64_ENCODED_HMAC_KEY
-
-   [location]
-   latitude = 51.9851
-   longitude = 5.8987
-   ```
-
-4. **Run data collection**
-   ```bash
-   python data_fetcher.py
-   ```
-
-### GitHub Actions Setup
-
-For the manual emergency workflow (the daily run is on sadalsuud, see `docs/CI_CD_SETUP.md`), configure these repository secrets:
-
-#### Required Secrets:
-- `PAT`: GitHub Personal Access Token (repo scope)
-- `ENCRYPTION_KEY`: Base64-encoded 256-bit encryption key
-- `HMAC_KEY`: Base64-encoded 256-bit HMAC key
-- `ENTSOE_API_KEY`: ENTSO-E Transparency Platform key
-- `TENNET_API_KEY`: TenneT API key
-
-### Running Tests
+Python 3.12 or later.
 
 ```bash
-# Run all tests, in parallel
-scripts/run_tests.sh
-
-# Run specific test suite
-pytest tests/unit/test_base_collector.py -v
+git clone https://github.com/ducroq/energydatahub.git && cd energydatahub
+python3 -m venv venv && venv/bin/pip install -r requirements.txt
+venv/bin/python data_fetcher.py      # needs secrets.ini
+scripts/run_tests.sh                 # all tests, in parallel
 ```
 
-### Decrypting Data
+`secrets.ini`, never committed:
 
-The repository includes utilities for decrypting collected data:
+```ini
+[api_keys]
+entsoe = YOUR_ENTSOE_API_KEY
+tennet = YOUR_TENNET_API_KEY
+# optional; without a key the feed is skipped
+ned = YOUR_NED_API_KEY
+alpha_vantage = YOUR_ALPHA_VANTAGE_API_KEY
+gie = YOUR_GIE_API_KEY
 
-**Batch Decryption** - Decrypt multiple files at once:
-```bash
-python scripts/batch_decrypt.py
-```
-- Input: `energyDataHub/data/` (encrypted JSON files)
-- Output: `05. Data/decrypted_data/` (decrypted JSON files)
-- Skips already-decrypted files automatically
+[security_keys]
+encryption = YOUR_BASE64_ENCODED_ENCRYPTION_KEY
+hmac = YOUR_BASE64_ENCODED_HMAC_KEY
 
-**Single File Decryption** - Decrypt and display a single file:
-```bash
-python scripts/decrypt_file.py
-```
-- Outputs decrypted JSON to console
-- Default file: `data/energy_price_forecast.json`
-
-Both scripts require `secrets.ini` with valid encryption keys in the repository root.
-
-## 🔧 Advanced Configuration
-
-### Environment Variables
-
-Alternative to `secrets.ini` for CI/CD:
-
-```bash
-export ENCRYPTION_KEY="base64_encoded_key"
-export HMAC_KEY="base64_encoded_key"
-export ENTSOE_API_KEY="your_api_key"
-export TENNET_API_KEY="your_api_key"
+[location]
+latitude = 51.9851
+longitude = 5.8987
 ```
 
-## 📊 Data Sources
+In CI the same values come from environment variables or repository secrets: `ENCRYPTION_KEY`, `HMAC_KEY`,
+`ENTSOE_API_KEY`, `TENNET_API_KEY`, and optionally `NED_API_KEY`, `ALPHA_VANTAGE_API_KEY`, `GIE_API_KEY`; the emergency workflow also needs `PAT` (repo scope).
 
-| Source | Data Type | Coverage | Update Frequency |
-|--------|-----------|----------|------------------|
-| **ENTSO-E** | Energy Prices | Europe | Hourly |
-| **Energy Zero** | Energy Prices | Netherlands | Hourly |
-| **EPEX SPOT** | Energy Prices | Central Europe | Hourly |
-| **Nord Pool Elspot** | Energy Prices | Nordic/Baltic | Hourly |
-| **Open-Meteo** | Weather (Onshore) | 6 strategic locations | Hourly |
-| **Open-Meteo** | Weather (Demand) | 11 population centers | Hourly |
-| **Open-Meteo** | Solar Irradiance | 7 solar locations | Hourly |
-| **Open-Meteo** | Offshore Wind | 9 offshore locations | Hourly |
-| **ENTSO-E** | Wind Generation | NL, DE, BE, DK | Hourly |
-| **ENTSO-E** | Cross-border Flows | 10 NL borders | Hourly |
-| **ENTSO-E** | Load Forecasts | NL, DE | Hourly |
-| **ENTSO-E** | Nuclear Generation | France | Hourly |
-| **NED.nl** | Energy Production | Netherlands | 15-min |
-| **NED.nl** | Solar, Wind and Load Forecasts (7-8 days) | Netherlands | Hourly |
-| **TenneT** | Grid Imbalance | Netherlands | 15-min |
-| **Yahoo Finance** | Carbon and TTF Gas Prices | Europe | Daily |
-| **Alpha Vantage** | US Gas Fund (comparison) | US | Daily |
+## Related
 
-## 🛡️ Security & Reliability
+[Augur](https://github.com/ducroq/augur) forecasts Dutch electricity prices from these files and hosts the
+dashboard, https://energy.jeroenveen.nl. It decrypts with the same two keys.
 
-### Encryption
-
-- **Algorithm**: AES-CBC with 256-bit keys
-- **Authentication**: HMAC-SHA256 signatures
-- **Key Management**: Environment variables or encrypted config
-- **Data Integrity**: Verified before decryption
-
-### Reliability Features
-
-- **Retry Logic**: Exponential backoff for transient failures
-- **Circuit Breaker**: Prevents cascading failures (CLOSED → OPEN → HALF_OPEN)
-- **Caching**: Luchtmeetnet station cache (24h) reduces API calls by 79.5x
-- **Graceful Degradation**: System continues with partial data on collector failures
-- **Metrics Tracking**: Success rates, error logging, performance monitoring
-
-## 🔗 Related Projects
-
-**Augur** (https://github.com/ducroq/augur) forecasts Dutch electricity prices from these files and hosts the
-dashboard, https://energy.jeroenveen.nl. The dashboard rebuilds when Augur pushes, after its nightly run. It
-decrypts with the same two keys as this repo.
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 📞 Support
-
-- **Issues**: https://github.com/ducroq/energydatahub/issues
-- **Documentation**: See `/docs` folder for detailed guides
-- **Test Results**: See GitHub Actions workflow logs
+MIT License, see [LICENSE](LICENSE). Questions: [issues](https://github.com/ducroq/energydatahub/issues).
