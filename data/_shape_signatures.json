@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-28T18:33:28+00:00",
+  "computed_at": "2026-12-29T18:37:32+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -2232,7 +2232,7 @@
       "sources": null
     },
     "generation_mix.json": {
-      "shape_hash": "9a778c32becc51d297fd9c9d83481690",
+      "shape_hash": "96812e680f41571b5df4c5da802380ec",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2259,9 +2259,7 @@
                   "_kind": "dict",
                   "keys": {
                     "fossil_gas_actual": "float",
-                    "fossil_hard_coal_actual": "float",
-                    "wind_offshore_actual": "float",
-                    "wind_onshore_actual": "float"
+                    "fossil_hard_coal_actual": "float"
                   }
                 }
               },
@@ -2499,7 +2497,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "eab7a9827933ebff846f286a9431437b",
+      "shape_hash": "8397820db758788dd16c75b0cea51390",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2533,7 +2531,7 @@
                   "trend_7d": "str",
                   "units": "str",
                   "volatility_7d": "float",
-                  "volume": "null"
+                  "volume": "int"
                 }
               },
               "gas": {

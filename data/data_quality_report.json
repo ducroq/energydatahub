@@ -1,8 +1,8 @@
 {
-  "slot_date": "2026-12-28",
-  "timestamp": "2026-12-28T18:33:28.538022+00:00",
-  "overall_status": "error",
-  "total_issues": 1,
+  "slot_date": "2026-12-29",
+  "timestamp": "2026-12-29T18:37:32.752254+00:00",
+  "overall_status": "info",
+  "total_issues": 0,
   "datasets_collected": 25,
   "datasets_missing": [],
   "datasets_upstream_empty": [],
@@ -192,7 +192,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 22,
+      "data_points": 20,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
@@ -221,22 +221,11 @@
       "dataset_name": "market_proxies",
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
-      "status": "error",
-      "data_points": 155,
-      "checks_passed": 6,
-      "checks_failed": 1,
-      "issues": [
-        {
-          "check_name": "staleness",
-          "severity": "error",
-          "message": "Newest data is 114.6h old (threshold: 96h)",
-          "details": {
-            "newest_timestamp": "2026-12-24T00:00:00+00:00",
-            "age_hours": 114.6,
-            "threshold_hours": 96
-          }
-        }
-      ]
+      "status": "info",
+      "data_points": 154,
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "issues": []
     },
     {
       "dataset_name": "market_history",
