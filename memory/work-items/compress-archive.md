@@ -24,8 +24,9 @@
 
 ## Current status
 
-- Last action (2026-12-29): slot 12-28 good. Reader done here; `encrypt_and_sign(compress=True)` exists, nothing passes it. Augur: branch `feat/read-compressed-edh`, open as a pull request. 325 real files, spread over the archive, read back equal in both repos (74 MB to 6 MB).
-- Next action: merge the augur pull request, fix the FyE reader, then step 3.
+- Last action (2026-12-29): steps 1-3 done. Readers live here, in augur (augur#56, merged) and in FyE `core` (pushed to master). Slot 12-28, compressed, read back equal in augur's sadalsuud checkout and in the FyE reader; the dashboard's decrypt script (Python 3.12, local) read all 12 of its feeds. Netlify itself has not yet read a compressed file.
+- Jeroen, 2026-12-29: nobody else reads the files; writer on for slot **2026-12-30**.
+- Next action: on 12-30, once slot 12-29 has published and augur's 05:00 job was normal, pass `compress=True` in `save_data_file` (`utils/helpers.py`) and push before 19:30. After the slot: files about 11 times smaller, no drift, and next morning augur's forecast and the dashboard. Undo: that one line.
 
 ## Outcome
 
