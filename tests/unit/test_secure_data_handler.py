@@ -18,6 +18,7 @@ import os
 import pytest
 from cryptography.exceptions import InvalidSignature
 
+from utils.helpers import load_data_file, save_data_file
 from utils.secure_data_handler import SecureDataHandler
 
 KEY_LEN = 32  # AES-256 + HMAC-SHA256
@@ -187,7 +188,7 @@ class TestPadding:
 
 
 class TestCompression:
-    """#9: readers accept gzipped and plain JSON; the writer stays plain unless asked."""
+    """#9: readers accept gzipped and plain JSON; `encrypt_and_sign` stays plain unless asked, and `save_data_file` asks."""
 
     def test_compressed_payload_reads_back(self, handler, payload):
         assert handler.decrypt_and_verify(handler.encrypt_and_sign(payload, compress=True)) == payload
@@ -207,3 +208,11 @@ class TestCompression:
         raw[IV_LEN] ^= 0xFF
         with pytest.raises(InvalidSignature):
             handler.decrypt_and_verify(base64.b64encode(bytes(raw)).decode())
+
+    def test_published_files_are_written_compressed(self, handler, tmp_path):
+        """The published feeds go through save_data_file: since slot 2026-12-30 it compresses."""
+        repetitive = {"metadata": {}, "data": {"prices": [1.0] * 5000}}
+        path = tmp_path / "feed.json"
+        save_data_file(repetitive, str(path), handler=handler, encrypt=True)
+        assert path.stat().st_size < len(handler.encrypt_and_sign(repetitive)) / 10
+        assert load_data_file(str(path), handler) == repetitive

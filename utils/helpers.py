@@ -325,7 +325,7 @@ def save_data_file(
         if encrypt:
             if handler is None:
                 raise ValueError("Encryption requested but no handler provided")
-            encrypted_data = handler.encrypt_and_sign(data_dict)
+            encrypted_data = handler.encrypt_and_sign(data_dict, compress=True)
             with open(file_path, 'w') as f:
                 f.write(encrypted_data)
         else:

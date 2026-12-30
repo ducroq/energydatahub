@@ -48,7 +48,7 @@
 
 ### H19 — Compressed files break no reader (#9) (2026-12-29)
 **Position**: Augur's nightly job, its dashboard and FyE `core` all read gzipped files. **Counter**: Netlify itself has never read one, or an unknown reader exists.
-**Method**: after the first compressed slot: Augur's 05:00 run is normal, the dashboard shows today's prices, no drift warning, files about 11 times smaller. A failure: writer off (one line), then fix the reader.
+**Method**: after the first compressed slot: Augur's 05:00 run is normal, the dashboard shows today's prices, no drift warning, files about 11 times smaller. A failure: writer off (`git revert` of the writer commit), then fix the reader.
 **Review by**: 2026-12-31.
 
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)

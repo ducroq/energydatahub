@@ -6,8 +6,8 @@
 
 ## Steps
 
-1-3. **Done 2026-12-29**: readers in this repo, augur (augur#56) and FyE `core` accept both forms (gzip marker `1f 8b` after decryption). FyE has its own copy of the decryption code in `scripts/harvest_buurt_macro.py`, also used by `harvest_energydatahub_macro.py`; the fix is on master. **Pull every FyE clone that runs them before step 4.**
-4. **Writer on** here. Shape signatures are computed on the data, not the file: confirm no drift. Follow one slot through to augur's forecast.
+1-3. **Done 2026-12-29**: readers in this repo, augur (augur#56) and FyE `core` accept both forms (gzip marker `1f 8b` after decryption). FyE has its own copy of the decryption code in `scripts/harvest_buurt_macro.py`, also used by `harvest_energydatahub_macro.py`; the fix is on master. The only FyE clone found (situla) has it; other machines unchecked. An old augur clone on sadalsuud, `~/research/augur` (12-12), cannot read compressed files: pull it before use.
+4. **Writer on** here (code on 2026-12-30, first slot that evening). Shape signatures are computed on the data, not the file: confirm no drift. Follow one slot through to augur's forecast.
 5. **Re-encode the dated files** in one commit; read every file back and compare the decrypted content with the original before replacing it.
 6. **Rewrite history** (`git filter-repo`, installed on situla), outside 19:30-05:00 with the timers paused. Jeroen's go on the day, after a full mirror backup that has been test-cloned.
 
@@ -25,7 +25,8 @@
 - Last action (2026-12-29): readers done. Slot 12-28, compressed, read back equal in augur's sadalsuud checkout and in FyE; the dashboard's decrypt script (Python 3.12, local) read all 12 of its feeds. Netlify itself has not yet read a compressed file (H19).
 - Slot 12-28 had the expected values: `gas_flows` 1,700-1,760 GWh on 2 days, `CO2.L` EUR 82.82, `carbon_eua` 125 points, 4 NED series.
 - Jeroen, 2026-12-29: nobody else reads the files; writer on for slot **2026-12-30**.
-- Next action: on 12-30, once slot 12-29 has published and augur's 05:00 job was normal, pass `compress=True` in `save_data_file` (`utils/helpers.py`) and push before 19:30. After the slot: files about 11 times smaller, no drift, and next morning augur's forecast and the dashboard. Undo: that one line.
+- 2026-12-30: writer switched on (`compress=True` in `save_data_file`, `utils/helpers.py`). All 21 feeds of slot 12-29 written that way read back equal with this repo's and augur's reader, same shape signatures, 10.6 times smaller.
+- Next action, morning of 12-31: H19 (files about 11 times smaller, no drift, augur's 05:00 forecast, the dashboard). Undo: `git revert` of the writer commit (the line and its test).
 
 ## Outcome
 

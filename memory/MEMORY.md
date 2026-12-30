@@ -22,9 +22,9 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-29).** On "continue", in order:
-  1. **Check the slots since 12-29**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`. The `market_proxies` `staleness` error should be gone now London trades again; if not, look.
-  2. **Compress the data** (#9) → `memory/work-items/compress-archive.md`, step 4. All readers are done; Jeroen gave his go for **slot 12-30: switch the writer on before 19:30**. Past that time: use the next evening. The morning after: check H19.
+- **NEXT SESSION STARTS HERE (from 2026-12-30).** On "continue", in order:
+  1. **Check the slots since 12-30**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
+  2. **Compress the data** (#9) → `memory/work-items/compress-archive.md`, step 4. The writer is on from **slot 12-30**. The morning after: check H19.
   3. **Then steps 5-6 there** (re-encode, rewrite history): only on Jeroen's go that day.
   4. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
   5. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
