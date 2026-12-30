@@ -13,7 +13,8 @@
    - A file that is plain JSON or fails its HMAC: leave it as it is, count it, report it.
    - Timers paused, outside 19:30-05:00. The commit subject must not start with `Update energy data` (augur's gate greps for it).
 6. **Rewrite history** (`git filter-repo`, installed on situla), outside 19:30-05:00 with the timers paused. Jeroen's go on the day, after a full mirror backup that has been test-cloned.
-   - ⚠️ **augur dates each file by the commit that first added it** (`ml/data/asof.py`, `commit_times`; found 2026-12-30). Dropping the old blobs would date the whole archive to the step 5 commit and spoil the as-of tables. So re-encode the blobs inside the rewrite, keeping every commit and its date; that can replace step 5. Check: `commit_times` gives the same answer before and after.
+   - ⚠️ **augur dates each file by the commit that first added it** (`ml/data/asof.py`, `commit_times`; found 2026-12-30). Dropping the old blobs would date the whole archive to the step 5 commit and spoil the as-of tables. So re-encode the blobs inside the rewrite, keeping every commit and its date; that can replace step 5. Check: `commit_times` gives the same answer before and after. It reads the **committer** date (`%cI`) and the file name, so keep both.
+   - Augur's nightly gate (`scripts/wait_for_edh.sh`) finds commits by the subject `^Update energy data` and reads `data/data_quality_report.json` from each: keep every subject and that file's version per commit. Run the gate's lookup on the rewritten copy too; neither is tested yet (augur session, 2026-12-30).
    - Never filter by path: that deletes the archive.
    - Keep the mirror backup for good: it holds the only original bytes.
    - Before re-cloning anywhere, look for dated files that were never committed (`git status --ignored`): `data/` is gitignored.
