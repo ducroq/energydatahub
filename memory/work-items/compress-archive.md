@@ -6,9 +6,9 @@
 
 ## Steps
 
-1-3. **Done 2026-12-29**: readers in this repo, augur (augur#56) and FyE `core` accept both forms (gzip marker `1f 8b` after decryption). FyE has its own copy of the decryption code in `scripts/harvest_buurt_macro.py`, also used by `harvest_energydatahub_macro.py`; the fix is on master. The only FyE clone found (situla) has it; other machines unchecked. An old augur clone on sadalsuud, `~/research/augur` (12-12), cannot read compressed files: pull it before use.
+1-3. **Done 2026-12-29**: readers in this repo, augur (augur#56) and FyE `core` accept both forms (gzip marker `1f 8b` after decryption). FyE has its own copy of the decryption code in `scripts/harvest_buurt_macro.py`, also used by `harvest_energydatahub_macro.py`; the fix is on master. The only FyE clone found (situla) has it; other machines unchecked. `~/research/augur` on sadalsuud (c474670, 12-12) is kept at the commit under test (augur `docs/research-programme-r1.md`, A1), so do not pull it; it got the current `utils/secure_data_handler.py` on 2026-12-30, uncommitted, and reads both forms.
 4. **Writer on** here (code on 2026-12-30, first slot that evening). Shape signatures are computed on the data, not the file: confirm no drift. Follow one slot through to augur's forecast.
-5. **Re-encode the dated files** in one commit; read every file back and compare the decrypted content with the original before replacing it.
+5. **Re-encode the dated files** in one commit; read every file back and compare the decrypted content with the original before replacing it. **This breaks reruns of augur commits from before augur#56, and quietly** (measured 2026-12-30, c474670): `consolidate` gives 0 rows, exit 0. With only the last slot compressed it loses the last day (144 of 168 rows), exit 0; `decrypt_data_cached.py` with a cache serves the old files and reports 12 of 12 succeeded. `ml/data/asof.py` also only warns. Augur itself now fails loudly on an unreadable newest price file (2026-12-30). Reruns need the new `utils/secure_data_handler.py` copied in, or a kept plain copy of the archive.
 6. **Rewrite history** (`git filter-repo`, installed on situla), outside 19:30-05:00 with the timers paused. Jeroen's go on the day, after a full mirror backup that has been test-cloned.
 
 ## What the rewrite touches
