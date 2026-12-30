@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-29T18:37:32+00:00",
+  "computed_at": "2026-12-30T18:33:33+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -2497,7 +2497,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "8397820db758788dd16c75b0cea51390",
+      "shape_hash": "32e16dc043f9c96616d0b5279b756a74",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2581,7 +2581,7 @@
                   "trend_7d": "str",
                   "units": "str",
                   "volatility_7d": "float",
-                  "volume": "int"
+                  "volume": "null"
                 }
               }
             }

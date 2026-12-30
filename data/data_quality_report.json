@@ -1,6 +1,6 @@
 {
-  "slot_date": "2026-12-29",
-  "timestamp": "2026-12-29T18:37:32.752254+00:00",
+  "slot_date": "2026-12-30",
+  "timestamp": "2026-12-30T18:33:33.775311+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 25,
@@ -192,7 +192,7 @@
       "data_type": "hydro_reservoir",
       "source": "ENTSO-E Transparency Platform (A72)",
       "status": "info",
-      "data_points": 20,
+      "data_points": 22,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
