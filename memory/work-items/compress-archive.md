@@ -33,7 +33,7 @@
 - Slot 12-28 had the expected values: `gas_flows` 1,700-1,760 GWh on 2 days, `CO2.L` EUR 82.82, `carbon_eua` 125 points, 4 NED series.
 - Jeroen, 2026-12-29: nobody else reads the files; writer on for slot **2026-12-30**.
 - 2026-12-30: writer switched on (`compress=True` in `save_data_file`, `utils/helpers.py`). All 21 feeds of slot 12-29 written that way read back equal with this repo's and augur's reader, same shape signatures, 10.6 times smaller.
-- 2026-12-30, rehearsal on copies, last slot compressed against plain: dashboard decrypt and build, training data, surcharge, LightGBM, profile rule, evaluation, as-of tables and this repo's previous-run reader all give the same result. Not run: the Chronos steps (no `torch` on situla); they read the same training data and as-of tables.
+- 2026-12-30, rehearsal on copies, last slot compressed against plain: dashboard decrypt and build, training data, surcharge, LightGBM, profile rule, evaluation, as-of tables and this repo's previous-run reader all give the same result. On sadalsuud, in a scratch copy: Chronos-Bolt, Chronos-2 and Chronos-3 too, same forecasts. Not tested: a real collection run (TenneT quota) and Netlify itself.
 - Next action, morning of 12-31: H19 (files about 11 times smaller, no drift, augur's 05:00 forecast, the dashboard). Undo: `git revert` of the writer commit (the line and its test); files already written stay gzipped, which every current reader accepts.
 
 ## Outcome
