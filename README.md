@@ -24,7 +24,7 @@ A file is base64 of IV, ciphertext and HMAC-SHA256 signature, with two 256-bit k
 decrypting. The content is JSON, plain or gzipped: unzip when it starts with bytes `1f 8b`.
 `utils/secure_data_handler.py` does all of this.
 
-**From slot 2026-12-30 the files are gzipped.** Code that expects plain JSON fails on them, and a pipeline that skips
+**Files written from slot 2026-12-30 on are gzipped**; older ones in `data/` are plain. Code that expects plain JSON fails on them, and a pipeline that skips
 bad files or falls back to a cache can hide that. Update your reader, and check that your newest data is really new.
 
 Each dataset has `metadata` (type, source, units, `schema_version`, start and end) and `data`.

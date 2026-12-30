@@ -305,7 +305,7 @@ def save_data_file(
         data (dict): The data to save
         file_path (str): Path where to save the file
         handler (SecureDataHandler, optional): Handler for encrypting data
-        encrypt (bool): Whether to encrypt the data
+        encrypt (bool): Whether to encrypt the data; if so it is gzipped first (#9)
 
     Raises:
         ValueError: If data contains malformed timestamps
