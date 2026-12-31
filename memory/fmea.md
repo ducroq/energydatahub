@@ -15,7 +15,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 |---|---|---|---|---|---|---|
 | 1 | Fallback, synthesised or placeholder values published as real (TenneT balance_delta zeros; ENTSO-E NL generation zeros) | M | H | M | Collector issue + persistent-issue mail; balance coverage denominator; `flatline` check on `NEVER_FLAT_SERIES`; `all_types_zero` (generation_mix rows with every type at 0 left out, with a warning; published as served where dropping them would lose the zone or a field, which can trip the drift gate) | A single type at 0 while the others are real: `flatline` covers wind only, from 50% |
 | 2 | Upstream rejects the request: 4xx for window, auth, retired endpoint | H | M | M | `collector_errors` (status + body); `:missing` streak; collector issues | |
-| 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | A held slot's retry after 00:00 UTC still spends the next slot's calls (#108) |
+| 3 | Daily quota or rate limit exhausted (TenneT 8 calls/day; Open-Meteo shared IP) | M | M | M | TenneT `quota_remaining_day` in details; Open-Meteo 429 budget | A held slot's retry after 00:00 UTC still spends the next slot's calls (#108: left as is, Jeroen 12-31) |
 | 4 | Critical price feed missing (ENTSO-E outage) | H | M | H | Blocks; upstream-empty grace escalates after 3 runs | |
 | 5 | Short day or span: feed carries fewer days than usual | H | M | H | ENTSO-E 184-point hold; span check mails (one day of slack for `nordic_hydro`, gas storage, gas_ttf) | `series_gaps` warns on 10% or more missing inside any series (12-28); a cut at the start or end is seen only as whole days. Elspot carries D and D+1 since slot 2026-12-23 (#34); the span check expects 1 elspot day until ~90 runs after 12-23; a lost day files `partial_fetch_failed` |
 | 6 | Frozen or stale values: same value repeated, or an old cache | H | L | M | `flatline` (registered series); `stuck_series` and `repeated_day` (every feed, against the previous day's run, 12-28); `stale_price` rejects old quotes; run-time staleness | Daily and slower series |
@@ -31,6 +31,8 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak; `ned_forecast_extended` also `short_horizon`, and is absent below 3 of 4 series; a NED series answered with no rows files `series_completeness` (12-28) | Lost NED series warn, never block (`NESTED_SERIES_FEEDS`, 12-28) |
 | 17 | Missing flow direction read as 0 MW (`entsoe_flows.py` `.get(..., 0.0)`) | M | L | M | `border_completeness` warns when a whole border is missing (D up 12-28); single hours are not seen | Ranked check 2: mark missing instead of 0 |
 | 18 | Known degradation never revisited ("known degraded" for months) | M | H | L | Persistent-issue mail fires once per change of the persistent key set | Ranked check 2: entries get an end date |
+| 19 | A value counted as known earlier than it was (late retry, no publish time at the source) | M | M | L | None for ENTSO-E capacity, which gives no publish time | Built into the #112 feeds: `memory/work-items/entsoe-capacity-outages.md` |
+| 20 | A capped answer read as complete (ENTSO-E outages: 200 reports a page) | M | M | L | None; no current feed is known to hit a cap | Same work item |
 
 ## Checks to build, ranked by this table
 
@@ -42,10 +44,12 @@ Built: `flatline` (explicit list, because a history baseline had learned the def
 
 Every new check lands as warn + persistent-issue mail, never as a second blocking gate (CLAUDE.md).
 
+**A new feed gets its own FMEA before it is built** (Jeroen, 2026-12-31), its checks ship with it, and lasting rows move into this table.
+
 ## Incident log (latest first)
 
 Open incidents only; closed ones: `memory/archive/fmea-incidents.md`.
 
 | Date | Row | What | Fix |
 |---|---|---|---|
-| 2026-12-20 | 3 | Slot 12-19's night retry spent slot 12-20's TenneT calls: 16 of 96 balance_delta real | Open: #108 |
+| 2026-12-20 | 3 | Slot 12-19's night retry spent slot 12-20's TenneT calls: 16 of 96 balance_delta real | None: #108 closed, reopen if it recurs |
