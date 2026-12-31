@@ -39,7 +39,7 @@
 - **2026-12-31, step 6 DONE** on Jeroen's go. `main` force-pushed d3ffc0d4 -> 60b955ed, `.git` 1.2 GB -> 107 MB. Checks on the final copy: `verify` 0 errors, `commit_times` equal, augur's `ml.data.consolidate` gives an identical table from both archives (10,844 x 10). Fresh clones on sadalsuud (both) and situla; collector, timer, augur's pull and gate run on them.
 - **Old commit ids** (before 2026-12-31): look them up in `memory/archive/commit-map-2026-12-31.txt` (old new).
 - **Backup**, main only, restore tested: situla `local/pre-rewrite-2026-12-31/main-before-rewrite.bundle` (sha256 beside it). It holds the original bytes; keep it for good, and never push it.
-- Set aside, pushing disabled, until Jeroen says delete: sadalsuud `~/local_dev/{edh-collector,energydatahub}.pre-rewrite`, situla `local/pre-rewrite-2026-12-31/old-dot-git`. Jeroen deletes one more old clone on another machine himself.
+- Set aside, pushing disabled. **Jeroen said yes to deleting all three (2026-12-31), once slot 12-31 and augur's 01-01 run are normal**; keep the bundle: sadalsuud `~/local_dev/{edh-collector,energydatahub}.pre-rewrite`, situla `local/pre-rewrite-2026-12-31/old-dot-git`. Jeroen deletes one more old clone on another machine himself.
 - Next action: check slot 12-31 and augur's 05:00 run of 01-01, the first on the new history. Then close #9 and archive this file.
 
 ## Outcome

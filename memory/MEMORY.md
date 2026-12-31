@@ -24,7 +24,7 @@ Last audit: 2026-12-23 (clean)
 
 - **NEXT SESSION STARTS HERE (from 2026-12-31).** On "continue", in order:
   1. **Check the slots since 12-31**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
-  2. **#9: history rewritten 2026-12-31.** If slot 12-31 and augur's 01-01 run are normal: close #9, archive `memory/work-items/compress-archive.md`. Old clones wait there for Jeroen's delete. **Never push from a clone made before 12-31**; old commit ids: `memory/archive/commit-map-2026-12-31.txt`.
+  2. **#9: history rewritten 2026-12-31.** If slot 12-31 and augur's 01-01 run are normal: delete the three set-aside copies listed in `memory/work-items/compress-archive.md` (Jeroen: yes), close #9, archive that file. **Never push from a clone made before 12-31**; old commit ids: `memory/archive/commit-map-2026-12-31.txt`.
   3. **Build the step and level-shift check** (Jeroen, 12-31: this is next): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
   4. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
   5. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
