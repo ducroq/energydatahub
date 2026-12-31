@@ -28,6 +28,7 @@ Last audit: 2026-12-23 (clean)
   2. **#9: history rewritten 2026-12-31.** If slot 12-31 and augur's 01-01 run are normal: delete the three set-aside copies listed in `memory/work-items/compress-archive.md` (Jeroen: yes), close #9, archive that file. **Never push from a clone made before 12-31**; old commit ids: `memory/archive/commit-map-2026-12-31.txt`.
   3. **Build the border capacity feed, then outages** (#112) → `memory/work-items/entsoe-capacity-outages.md`: order, FMEA, checks built in from the start.
   4. **Build the step and level-shift check** (Jeroen, 12-31: after #112): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
+     - Small one, any time (Jeroen, 12-31): stop publishing `data/market_proxy_cache.json`, after checking what relies on it (`collectors/market_proxies.py`, the daily commit).
   5. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
   6. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
   7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
