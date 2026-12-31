@@ -14,25 +14,25 @@
 ### H13 — Collecting on sadalsuud publishes every slot, complete, before Augur needs it (2026-12-11)
 **Position**: the 19:30 timer plus hourly retries ends both the missed and the late publishes (#50). **Counter**: one host, no fallback; a drift block ends the slot; a short entsoe waits until 04:30.
 **Method**: for 30 slots, from `git log -- data/data_quality_report.json`: slot date, commit time, entsoe points. Count slots not complete by 05:00Z, when Augur stops waiting. Above ~1 in 10 is a defect: find the cause, do not just re-run. Do not add a GitHub fallback (Jeroen, 12-11) or a gate relent (`memory/archive/project_session_2026_09_04.md`).
-**Tally**: 18/30 (12-11 → 12-28): 15 complete by 19:37 Dutch time; 12-18 and 12-19 short, 12-26 blocked by the drift gate. That is 3 of 18, over the 1 in 10 line; all are ENTSO-E data gaps, not the host. The 12-26 cause is handled (`PER_FIELD_DRIFT_FEEDS`): the same gap on 12-27 published on time.
+**Tally**: 20/30 (12-11 → 12-30): 17 complete by 19:37 Dutch time; 12-18 and 12-19 short, 12-26 blocked by the drift gate. That is 3 of 20, over the 1 in 10 line; all are ENTSO-E data gaps, not the host. The 12-26 cause is handled (`PER_FIELD_DRIFT_FEEDS`): the same gap on 12-27 published on time.
 **Review by**: 2027-01-11.
 
 ### H10 — Open-Meteo 429 storms came from GitHub's shared runner IPs (#58)
 **Position**: they stop on sadalsuud's own IP. The move is the test. **Counter**: our own concurrency causes them, or others in the house share the IP.
 **Method**: count `rate-limited (retry` lines per slot in sadalsuud's private `collect.log` (counts only, never paste lines: it holds keys). GitHub baseline: 9 of 22 runs, 10-06 to 10-27. None or almost none over 30 slots: position holds, and `OPENMETEO_API_KEY` is not needed; as many as before: revisit concurrency (the cap rule in `memory/project_active_decisions.md`).
-**Tally**: 18/30 (→ 12-28): no storm. Most runs get 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
+**Tally**: 20/30 (→ 12-30): no storm. Most runs get 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
 **Review by**: 2027-01-11.
 
 ### H14 — NL's A75 never arrives as Consumption only (#103) (2026-12-12)
 **Position**: both series always come together, so `_actual_generation_column` plus `actual_aggregated_missing` close the Consumption-as-generation class. **Counter**: a Consumption-only response drops its second column level in entsoe-py and reads as plain 'Fossil Gas', published as generation with no warning.
 **Method**: over 30 slots, count `actual_aggregated_missing` in the quality reports and any slot where published NL gas averages under 1000 MW (ENTSO-E's Aggregated NL gas was above that on every day checked 2026-12-12). A low-gas slot with no warning is the counter case: compare that day against ENTSO-E's Aggregated.
-**Tally**: 17/30 clean (12-12 → 12-28): no `actual_aggregated_missing`. Three slots under 1000 MW: 12-20 (747, ENTSO-E zeros, #107); 12-27 (815) and 12-28 (797) are real, equal to ENTSO-E's Aggregated (Consumption 123 and 150).
+**Tally**: 19/30 clean (12-12 → 12-30): no `actual_aggregated_missing`. Four slots under 1000 MW: 12-20 (747, ENTSO-E zeros, #107); 12-27 (815), 12-28 (797) and 12-29 (922) are real, equal to ENTSO-E's Aggregated (Consumption 106-150).
 **Review by**: 2027-01-11.
 
 ### H15 — `flatline` at 0.5 does not false-alarm on the listed series (2026-12-12)
 **Position**: replayed over 60 slots, no price, load or DE wind series came near 0.5 (largest 0.10). **Counter**: a calm week, a nuclear outage or a holiday puts a real series at half zero or frozen.
 **Method**: every `flatline:*` key in the next 30 reports gets a cause: real defect, or real data. One real-data hit on a listed series: drop it from `NEVER_FLAT_SERIES` or raise its threshold, saying why.
-**Tally**: 17/30 (→ 12-28), 7 hits, all real defects (`balance_delta` 5, NL wind 2), no false alarm. One miss: slot 12-19 had 41% zeros, under the threshold; `all_types_zero` covers that since 12-25 (#107).
+**Tally**: 19/30 (→ 12-30), 7 hits, all real defects (`balance_delta` 5, NL wind 2), no false alarm. One miss: slot 12-19 had 41% zeros, under the threshold; `all_types_zero` covers that since 12-25 (#107).
 **Review by**: 2027-01-11.
 
 ### H16 — The 11 onshore-only series left as published are early Aggregated readings, not Consumption (#103) (2026-12-13)
@@ -43,7 +43,7 @@
 ### H18 — The checks added on 12-28 do not false-alarm (2026-12-28)
 **Position**: `stuck_series` and `repeated_day` fired 0 times on 330 past runs; NO2 and the 5,000 GWh gas limit 0 times on 458. **Counter**: the limits were set on those same runs; `gas_balance` (25%), `stale_price` (7 days) and `border_completeness` meet holidays and calm weeks live for the first time. Dutch gas exit exceeded entry by 5-13% from April to September 2026, cause unknown.
 **Method**: for 30 slots, give every `stuck_series`, `repeated_day`, `series_gaps`, `value_range`, `gas_balance`, `stale_price`, `series_completeness` and `border_completeness` in the quality reports a cause. One hit on real data: exempt that field or raise the limit, saying why.
-**Tally**: 1/30 (12-28): no hit.
+**Tally**: 3/30 (→ 12-30): no hit.
 **Review by**: 2027-01-27.
 
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)

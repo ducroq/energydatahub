@@ -49,7 +49,10 @@ One line each; full text: `memory/archive/gotcha-log-archive.md` § Archived 202
 | Running a repair over the archive | Dry-run; compare the touched set with the suspect set; sample by field; run a reviewer's counterexample on real data | 12-13 |
 | Waiting on a process | `ps -eo pid,args \| grep "[p]attern"` or the PID; `pgrep -f` matches its own shell | 12-13 |
 | Messaging a session that is not in `ListAgents` | Never `--resume` it; open an issue in its repo | 12-13 |
-| Cloning this repo (1.2 GB) | Into `local/`, not the scratchpad (quota); remove it after. A fresh clone needs `local/` in `.git/info/exclude` | 12-16 |
+| Cloning this repo afresh | Copy `.git/info/exclude` (`local/`) and `.git/config`: the collector's clone carries `core.fsync=all` and a marker file | 12-16, 12-31 |
+| Backing up or mirroring a repo whose history was cleaned | `--mirror`, old clones and old PR refs bring the removed history back. Bundle `main` only, and look at stale branches first | 12-31 |
+| Writing a tool that destroys its input | Make it refuse the backup by name of what a backup looks like, and make `verify` fail on a run that did nothing | 12-31 |
+| Probing a slow API from a script | Print each answer as it arrives (`flush=True`) and time one request first: a killed run lost 50 buffered results | 12-31 |
 | Writing a script for a systemd unit | Test it under systemd (`systemd-run --user --wait`, fake mailer): no `/dev/stderr` by path; with `Restart=on-failure` a wrong exit code repeats the mail | 12-19 |
 | Retrying a run because of one feed | Ask what the retry costs the other feeds (quota, good data overwritten) | 12-19 |
 | Catching a sub-request's error to keep the rest | Returning normally switches off the base class retry: retry the lost part yourself (`_retry_single` or `_retry_with_backoff`), and treat a 200 without rows as lost | 12-23 |

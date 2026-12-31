@@ -23,10 +23,11 @@ Read before changing severities, adding a collector against a shared host, addin
 - **Critical list** (12-28): `weather_forecast_multi_location` is off `CRITICAL_FEEDS`; a graced feed never goes on it (#72, #46).
 - **Closed as not needed** (12-28), do not rebuild without the reopen reason in the issue: #48, #56, #71, #2 (JAO), #21 (Liander). `load_forecast` and prices span today and tomorrow on purpose (#33).
 - **Collection** (12-11): the GitHub schedule stays off, no fallback; no `publish-failure` issues (augur#49). A persistent-issue note in commit subjects is fine (12-12).
-- **TenneT**: same key as sadalsuud; settlement 429 retry stays (12-12); one burst retry per run, then spaced windows; one extra call and up to ~12 min slower accepted (12-14). Retries of a short slot degrading TenneT: accepted 12-12. Retries reuse a complete day (`b379b785`, 12-19, his go); what that leaves open is #108.
+- **TenneT**: same key as sadalsuud; settlement 429 retry stays (12-12); one burst retry per run, then spaced windows; one extra call and up to ~12 min slower accepted (12-14). Retries of a short slot degrading TenneT: accepted 12-12. Retries reuse a complete day (`b379b785`, 12-19); a held slot's night retry can still spend the next slot's calls: left as is (#108, 12-31).
 - **Prices**: `imbalance_price` bound +-15000 EUR/MWh (12-14); epex is labelled AT, entsoe_de DE_LU (12-13).
 - **generation_mix**: hydro types kept (#104 closed); #103 repairs only known-bug files (12-13).
-- **FMEA**: in `memory/`, scored H/M/L, owner Jeroen (12-12).
+- **FMEA**: in `memory/`, scored H/M/L, owner Jeroen (12-12). A new feed gets its own before it is built (12-31).
+- **The repo stays public** (12-31): reading and forking are fine; feeds stay encrypted, and any new file with real data must be too.
 - **Old carbon prices** (from 2026-03-20) stay uncorrected in the archive; documented as unusable (12-28).
 
 ## Collectors on a shared host
@@ -49,5 +50,5 @@ Read before changing severities, adding a collector against a shared host, addin
 
 ## Framework adoption declines (do not re-derive)
 
-- Cheaper review tiers (v1.45.1 "cheaper HIGH", v1.50.0 `Reviewer model`): declined. Here the extra lenses repeatedly caught blockers the others and the tests missed (08-14, 09-10, 09-21). Revisit only with a measured comparison on this repo's own diffs.
-- `tagfree` / tag-based steps in `release` (v1.43.0, v1.48.0, v1.51.0, v1.53.0): not applicable — this repo cuts no git tags.
+- Cheaper review tiers (v1.45.1, v1.50.0 `Reviewer model`): declined; the extra lenses caught blockers the tests missed (08-14, 09-10, 09-21). Revisit only with a measured comparison here.
+- `tagfree` / tag-based steps in `release` (v1.21.0, v1.34.0 #94, v1.43.0, v1.48.0, v1.51.0, v1.53.0): not applicable — no git tags, and Augur holds no copy of an artifact.
