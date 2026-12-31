@@ -1,6 +1,6 @@
 {
-  "slot_date": "2026-12-30",
-  "timestamp": "2026-12-30T18:33:33.775311+00:00",
+  "slot_date": "2026-12-31",
+  "timestamp": "2026-12-31T18:34:38.576873+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 25,
@@ -162,7 +162,7 @@
       "data_type": "load",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 384,
+      "data_points": 288,
       "checks_passed": 9,
       "checks_failed": 0,
       "issues": []
@@ -222,7 +222,7 @@
       "data_type": "market_proxies",
       "source": "Alpha Vantage API",
       "status": "info",
-      "data_points": 154,
+      "data_points": 155,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
