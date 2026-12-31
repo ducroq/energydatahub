@@ -174,3 +174,6 @@ Nothing else here needs revisiting. If a future audit surfaces repo size again w
 **Method**: read `balance_delta_partial.details.rate_limit_headers` (the 429's own headers) and `burst_retries` in the next runs' quality reports; a `complete` status after a burst retry settles it for burst.
 **Evidence 2026-12-19**: holds. 12-16, 12-17, 12-18 and 12-19: one 429 right after a fast call, the same window accepted ~30 s later, the day complete. Also measured from the 12-18/19 retries: the quota is 8 a day for balance-delta ALONE (settlement kept returning 200 after it was spent); a refused burst call counts (6 + 1 + 1 = 8 on both days); it resets at 00:00 UTC (spent at 23:30Z, full at 00:30Z; the 429's `Retry-After` points there too).
 **Review by**: 2026-12-21.
+
+### H19 — Compressed files break no reader (#9) (2026-12-29) — CONFIRMED 2026-12-31
+**Evidence** (slot 12-30, the first compressed one): 21 published files 4.09 MB -> 0.39 MB (10.6x); no mail, quality `info`; augur's 05:00 run normal (6e19c6e); the live dashboard's `energy_price_forecast.json` equals the decrypted slot 12-30 file, so Netlify reads the new form. `market_proxies` changed shape through its rolling date window and an empty gas volume at the source, not through compression.

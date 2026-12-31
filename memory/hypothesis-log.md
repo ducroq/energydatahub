@@ -46,11 +46,6 @@
 **Tally**: 1/30 (12-28): no hit.
 **Review by**: 2027-01-27.
 
-### H19 — Compressed files break no reader (#9) (2026-12-29)
-**Position**: Augur's nightly job, its dashboard and FyE `core` all read gzipped files. **Counter**: Netlify itself has never read one, or an unknown reader exists.
-**Method**: after the first compressed slot: Augur's 05:00 run is normal, the dashboard shows today's prices, no drift warning, files about 11 times smaller. A failure: writer off (`git revert` of the writer commit), then fix the reader.
-**Review by**: 2026-12-31.
-
 ## Dormant (full entries in `memory/archive/hypothesis-log-resolved.md`)
 
 - **H6** — member homogeneity suffices for member drift. Registration is a test since 12-29 (`tests/unit/test_member_registries.py`, #44 closed; its limits, such as `wind_forecast`, are in the docstring). **Reopens when a member dropout is misjudged, or to decide on `nordic_hydro`.**
@@ -61,4 +56,4 @@ Dated reviews behind H7 and H10: `memory/archive/hypothesis-history-2026-10-28.m
 
 ## Resolved
 
-Resolved entries (H1-H5, H9, H11, H12, H17) live in `memory/archive/hypothesis-log-resolved.md`. Move an entry there when you resolve it.
+Resolved entries (H1-H5, H9, H11, H12, H17, H19) live in `memory/archive/hypothesis-log-resolved.md`. Move an entry there when you resolve it.

@@ -22,15 +22,14 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-30).** On "continue", in order:
-  1. **Check the slots since 12-30**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
-  2. **Compress the data** (#9) → `memory/work-items/compress-archive.md`, step 4. The writer is on from **slot 12-30**. The morning after: check H19.
-  3. **Then steps 5-6 there** (re-encode, rewrite history): only on Jeroen's go that day.
-  4. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
-  5. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
-  6. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
-  7. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
-  8. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+- **NEXT SESSION STARTS HERE (from 2026-12-31).** On "continue", in order:
+  1. **Check the slots since 12-31**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
+  2. **History rewrite (#9): rehearsed, 1.2 GB -> 106 MB, 0 errors. Run the real one only on Jeroen's go that day** → `memory/work-items/compress-archive.md`, step 6.
+  3. **Next check to build**: `memory/fmea.md`, ranked: step and level-shift checks.
+  4. **Prune on** (Jeroen's standing ask: prune, thin, mechanize, retire). Largest left: `.claude/skills/release/SKILL.md` (15.8k, read only on `/release`), `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
+  5. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
+  6. **#108** (TenneT quota after a held slot): Jeroen's call; advice is leave it unless it recurs.
+  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
   - **Outside reviews**: only through `outside-run review` (Vibe: `local/vibe-home/`, max USD 2 per run). Codex ended 12-26; no Copilot claim (Jeroen, 12-28: not now). `local/` does not travel.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
