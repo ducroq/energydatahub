@@ -8,12 +8,9 @@
 - **History rewritten 2026-12-31** on Jeroen's go: `scripts/reencode_history.py`, `.git` 1.2 GB -> 107 MB. Checks: every commit's metadata and every file's decrypted content equal, augur's `commit_times` and training table identical. All commit ids changed: `memory/archive/commit-map-2026-12-31.txt` (old new).
 - Fresh clones on situla and sadalsuud (both). Jeroen looked for clones on other machines and found none.
 
-## Next action (2027-01-01)
+## Kept
 
-1. Slot 12-31 published, and augur's 05:00 run of 01-01 normal: the first on the new history.
-2. Then delete the set-aside copies (Jeroen: yes, 12-31; pushing from them is disabled): sadalsuud `~/local_dev/edh-collector.pre-rewrite` and `~/local_dev/energydatahub.pre-rewrite`; situla `local/pre-rewrite-2026-12-31/old-dot-git`.
-3. **Keep** `local/pre-rewrite-2026-12-31/main-before-rewrite.bundle` for good: the original bytes, main only, restore tested, one copy. Never push it.
-4. Close #9, fill in the Outcome, archive this file.
+`local/pre-rewrite-2026-12-31/main-before-rewrite.bundle` on situla, for good: the original bytes, main only, restore tested, one copy. Never push it.
 
 If something is wrong: a clone of the bundle holds the old `main` (d3ffc0d4).
 
@@ -24,4 +21,4 @@ If something is wrong: a clone of the bundle holds the old `main` (d3ffc0d4).
 
 ## Outcome
 
-(open)
+Closed 2027-01-01. Slot 12-31 published from the new history and augur's 05:00 run on it was normal. The three old copies are deleted (sadalsuud twice, situla once); their old branches held nothing unmerged or unique.

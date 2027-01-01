@@ -22,10 +22,9 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2026-12-31).** On "continue", in order:
-  1. **Check slot 12-31**: published, no unexpected mail, augur's 05:00 run normal (`git log` in augur: "Daily update"). On sadalsuud: `cat ~/.local/state/edh-collector/last_status`. If the drift gate blocked: `scripts/explain_shape_hash.py`.
-     - Slot missing on 01-01: augur's outage download starts 09:00 on our ENTSO-E key. Its session offered this stop, on situla: `systemctl --user stop augur-outages-de.timer augur-outages-de.service`; tell augur (#112).
-  2. **Finish #9** → `memory/work-items/compress-archive.md` § Next action (delete three old copies, close). **Never push from a clone made before 12-31.**
+- **NEXT SESSION STARTS HERE (from 2027-01-01).** On "continue", in order:
+  1. Check last night's slot and augur's 05:00 run (`last_status` on sadalsuud: `~/.local/state/edh-collector/`; drift block: `scripts/explain_shape_hash.py`).
+  2. #9 is closed (01-01). **Never push from a clone made before 12-31.**
   3. **Build the border capacity feed, then outages** (#112) → `memory/work-items/entsoe-capacity-outages.md`: order, FMEA, checks built in from the start.
   4. **Step and level-shift check** (Jeroen, 12-31): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
   5. Small, any time (Jeroen, 12-31): stop publishing `data/market_proxy_cache.json`; first check what relies on it.

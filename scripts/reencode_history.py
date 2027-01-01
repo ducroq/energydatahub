@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gzip every encrypted data file inside git history (#9, memory/work-items/compress-archive.md).
+"""Gzip every encrypted data file inside git history (#9, memory/archive/work-item-compress-archive.md).
 
     git clone --bare --no-local --single-branch -b main <repo> <copy>
     venv/bin/python scripts/reencode_history.py rewrite <copy>
