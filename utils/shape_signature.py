@@ -26,7 +26,7 @@ return — which made the fingerprint one record deep and order-dependent. On
 signature read "fields removed", and the tripwire aborted the publish of all
 20 feeds. `load_forecast` is in CRITICAL_FEEDS and so was exempt from every
 downgrade path then, meaning its hash had to be stable on its own (since #79,
-`classify_member_field_drift` excuses a whole-window actuals loss for one zone). NL survived the
+`classify_member_field_drift` excuses some whole-window losses for one zone). NL survived the
 same run purely because its 00:00 record happened to be complete.
 
 That run failed on TWO feeds, and the merge addresses only one of them.

@@ -80,8 +80,8 @@ Field drift (a member losing whole fields its sibling still carries, #79):
   every changed member's records differ purely by removed (or restored) fields
   and an unchanged sibling still carries exactly the full shape. On
   CRITICAL_FEEDS it applies only per FIELD_DRIFT_CRITICAL_EXCEPTIONS
-  (`load_forecast`'s actuals, which Augur does not read). On PER_FIELD_DRIFT_FEEDS
-  another member need only carry the lost fields, not the full shape. The daily run mails
+  (`load_forecast`'s actuals, and DE_LU's forecast). On PER_FIELD_DRIFT_FEEDS
+  and on that critical feed another member need only carry the lost fields, not the full shape. The daily run mails
   field drift; the emergency workflow files a `field-drift` issue. Added 2026-12-08.
 
 Volatile feeds (within-feed data-driven churn):
@@ -701,14 +701,21 @@ def _partition_member_drift(
 
 
 # The only CRITICAL_FEED field drift may downgrade, and the only fields it may
-# excuse there (#79, decided 2026-12-08). Augur reads just NL's `load_forecast`
-# field of this feed (augur ml/data/consolidate.py::parse_load_file, read
-# 2026-12-08) and never the actuals that upstream outages remove. Losing
-# `load_forecast` itself still fails. The other critical feeds carry fields
-# Augur does read, so they keep enforcing. Adding an entry needs the same
-# downstream check.
+# excuse there (#79, decided 2026-12-08). Augur's production forecast reads just
+# NL's `load_forecast` of this feed (augur ml/data/consolidate.py::parse_load_file) and never the actuals that upstream outages remove. The other
+# critical feeds carry fields Augur does read, so they keep enforcing. Adding an
+# entry needs the same downstream check.
+#
+# feed -> field -> the members that may lose it (None = any). DE_LU may also lose
+# `load_forecast` (Jeroen, 2027-01-01): ENTSO-E had none for slot 2027-01-01 and every
+# feed was blocked. Augur's nightly shadow arm EXP-054 (ml/shadow/update_wm.py) does
+# read it, as past context, and warns on a gap. NL losing it still fails.
 FIELD_DRIFT_CRITICAL_EXCEPTIONS = {
-    'load_forecast.json': frozenset({'load_actual', 'forecast_error'}),
+    'load_forecast.json': {
+        'load_actual': None,
+        'forecast_error': None,
+        'load_forecast': frozenset({'DE_LU'}),
+    },
 }
 
 
@@ -733,7 +740,7 @@ def _partition_field_drift(
     previous,
     current,
     protected: frozenset = CRITICAL_FEEDS,
-    exceptions: Dict[str, frozenset] = FIELD_DRIFT_CRITICAL_EXCEPTIONS,
+    exceptions: Dict[str, Dict[str, Any]] = FIELD_DRIFT_CRITICAL_EXCEPTIONS,
 ):
     """Split changed feeds into ``(field_drift, enforced)`` (#79).
 
@@ -742,11 +749,12 @@ def _partition_field_drift(
     shape — see `classify_member_field_drift()`. Each entry carries a
     ``field_drift`` key naming the members and fields.
 
-    PER_FIELD_DRIFT_FEEDS need only another member that carries each moved field.
+    PER_FIELD_DRIFT_FEEDS and the excepted critical feeds need only another member
+    that carries each moved field.
     Otherwise no eligibility registry: the sibling-carries-it guard is what keeps a
     genuine field removal failing, since that takes the field from every member.
     A ``protected`` (critical) feed is excused only if it is in ``exceptions``
-    AND every field that moved is one that entry allows: the incidents that
+    AND every field that moved is one that entry allows for that member: the incidents that
     cost a publish (2026-09-20, 2026-11-17) were actuals leaving
     `load_forecast`, a critical feed, so excusing exactly that is the point.
     Every other critical feed or field still enforces, for the reason
@@ -769,15 +777,19 @@ def _partition_field_drift(
         if name in protected and name not in exceptions:
             enforced.append(c)
             continue
+        signatures = ((prev_feeds.get(name) or {}).get("shape_signature"),
+                      (curr_feeds.get(name) or {}).get("shape_signature"))
         verdict = classify_member_field_drift(
-            (prev_feeds.get(name) or {}).get("shape_signature"),
-            (curr_feeds.get(name) or {}).get("shape_signature"),
-            per_field=name in PER_FIELD_DRIFT_FEEDS,
-        )
+            *signatures, per_field=name in PER_FIELD_DRIFT_FEEDS)
+        if verdict is None and name in protected:
+            # Once a bad day is the baseline, a partial recovery matches no sibling
+            # in full, and would block every feed daily until the zone is whole.
+            verdict = classify_member_field_drift(*signatures, per_field=True)
         if verdict is not None and name in protected:
-            moved = {f for change in verdict["members"].values()
-                     for fields in change.values() for f in fields}
-            if not moved <= exceptions[name]:
+            allowed = exceptions[name]
+            if any(f not in allowed or (allowed[f] is not None and member not in allowed[f])
+                   for member, change in verdict["members"].items()
+                   for fields in change.values() for f in fields):
                 verdict = None
         if verdict is None:
             enforced.append(c)

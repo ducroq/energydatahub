@@ -1362,6 +1362,68 @@ class TestFieldDriftEndToEnd:
         assert "[field-drift]" not in result.stdout
 
 
+class TestGermanLoadForecastLoss:
+    """Slot 2027-01-01: ENTSO-E had no DE_LU load forecast, and every feed was
+    blocked. Jeroen, 2027-01-01: DE_LU may lose it, NL may not."""
+
+    @staticmethod
+    def _without(*zones, fields=("load_forecast", "forecast_error")):
+        feed = json.loads(json.dumps(_lf_feed("baseline")))
+        for zone in zones:
+            shape = feed["shape_signature"]["keys"]["data"]["keys"][zone]["value_shape"]
+            for f in fields:
+                del shape["keys"][f]
+        return {**feed, "shape_hash": "without-" + "-".join(zones)}
+
+    def _run(self, tmp_path, prev, curr):
+        repo = _make_repo_with_two_sidecars(
+            tmp_path,
+            _sidecar_with_feeds("2.4", {"load_forecast.json": prev}),
+            _sidecar_with_feeds("2.4", {"load_forecast.json": curr}))
+        return _run_script(repo)
+
+    def test_de_lu_loss_warns(self, tmp_path):
+        result = self._run(tmp_path, _lf_feed("baseline"), self._without("DE_LU"))
+        assert result.returncode == 0, result.stdout
+        assert "load_forecast.json: DE_LU dropped forecast_error, load_forecast" in result.stdout
+
+    def test_de_lu_recovery_warns(self, tmp_path):
+        result = self._run(tmp_path, self._without("DE_LU"), _lf_feed("baseline"))
+        assert result.returncode == 0, result.stdout
+        assert "DE_LU restored" in result.stdout
+
+    @pytest.mark.parametrize("still_missing", [
+        ("forecast_error",), ("forecast_error", "load_actual")])
+    def test_partial_recovery_warns(self, tmp_path, still_missing):
+        """A blocked run never advances the baseline, so blocking here would
+        block every feed daily until DE_LU is whole again."""
+        result = self._run(tmp_path, self._without("DE_LU"),
+                           {**self._without("DE_LU", fields=still_missing),
+                            "shape_hash": "partly-back"})
+        assert result.returncode == 0, result.stdout
+
+    def test_nl_loss_during_partial_recovery_still_exits_1(self, tmp_path):
+        curr = self._without("DE_LU", fields=("forecast_error",))
+        nl = curr["shape_signature"]["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]
+        del nl["load_forecast"]
+        curr["shape_hash"] = "nl-lost-it-too"
+        result = self._run(tmp_path, self._without("DE_LU"), curr)
+        assert result.returncode == 1, result.stdout
+
+    def test_nl_loss_still_exits_1(self, tmp_path):
+        result = self._run(tmp_path, _lf_feed("baseline"), self._without("NL"))
+        assert result.returncode == 1, result.stdout
+
+    def test_nl_loss_after_de_lu_loss_still_exits_1(self, tmp_path):
+        """The second bad day: DE_LU's reduced shape is now the baseline."""
+        result = self._run(tmp_path, self._without("DE_LU"), self._without("DE_LU", "NL"))
+        assert result.returncode == 1, result.stdout
+
+    def test_loss_in_both_zones_still_exits_1(self, tmp_path):
+        result = self._run(tmp_path, _lf_feed("baseline"), self._without("DE_LU", "NL"))
+        assert result.returncode == 1, result.stdout
+
+
 class TestPartitionFieldDriftScope:
     """Guarantee + adversarial lenses, 2026-12-08: no critical feed but the
     excepted one is downgraded, and there only for the excepted fields."""
