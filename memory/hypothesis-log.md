@@ -20,7 +20,7 @@
 ### H10 — Open-Meteo 429 storms came from GitHub's shared runner IPs (#58)
 **Position**: they stop on sadalsuud's own IP. The move is the test. **Counter**: our own concurrency causes them, or others in the house share the IP.
 **Method**: count `rate-limited (retry` lines per slot in sadalsuud's private `collect.log` (counts only, never paste lines: it holds keys). GitHub baseline: 9 of 22 runs, 10-06 to 10-27. None or almost none over 30 slots: position holds, and `OPENMETEO_API_KEY` is not needed; as many as before: revisit concurrency (the cap rule in `memory/project_active_decisions.md`).
-**Tally**: 20/30 (→ 12-30): no storm. Most runs get 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
+**Tally**: 21/30 (→ 12-31): no storm. Most runs get 1-2 "Too many concurrent requests" at the start, absorbed by one ~5 s retry: our own concurrency, harmless so far. Both positions hold in part.
 **Review by**: 2027-01-11.
 
 ### H14 — NL's A75 never arrives as Consumption only (#103) (2026-12-12)
