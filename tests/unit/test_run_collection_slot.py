@@ -262,6 +262,12 @@ def test_the_collector_gets_a_tennet_cache_that_survives_the_clone_reset(box):
     assert seen.read_text() == str(box.state / 'tennet_day.json')
 
 
+def test_the_collector_gets_a_capacity_cache_that_survives_the_clone_reset(box):
+    seen = box.tmp / 'seen'
+    assert box.run(STUB_DURING=f'printf %s "$EDH_CAPACITY_CACHE" > {seen}').returncode == 0
+    assert seen.read_text() == str(box.state / 'capacity_evening.json')
+
+
 def test_each_different_field_drift_is_mailed_once(box):
     """The note always says just "field drift", so the detail decides whether it is news:
     a second loss, or the recovery, on the next slot went unmailed (2026-12-27)."""

@@ -67,6 +67,10 @@ files in `docs/` hold the latest run, `data/` every run. How to read them: [READ
 |--------|------|-----------|----------|
 | TenneT | `grid_imbalance.json` | Imbalance prices, volumes | Netherlands |
 | ENTSO-E | `cross_border_flows.json` | Physical flows (MW), net position | 10 NL borders |
+| ENTSO-E | `border_capacity.json` | Capacity (MW) per direction: day-ahead for today and tomorrow, week-ahead per day | 10 NL directions |
+
+**Border capacity**: `{"NL_to_DE_LU": {"day_ahead": {...}, "week_ahead": {...}}, ...}`. 0 MW is a real value; a value that
+was not delivered is absent. `metadata.requests` gives the fetch time and reach of each series.
 
 **Cross-border Flow Pairs**:
 - 🇳🇱↔🇩🇪 Netherlands ↔ Germany-Luxembourg
@@ -167,6 +171,7 @@ Tickers, units, unusable older files and which values to use in a model: [CARBON
 | Electricity prices | ✅ Years | ENTSO-E |
 | Wind generation | ✅ Years | ENTSO-E |
 | Grid imbalance | ✅ ~2 years | TenneT |
+| Border capacity as known that evening (`border_capacity`) | ❌ ENTSO-E gives no publish time | - |
 | NED forecasts as issued (`ned_forecast_extended`) | ❌ NED overwrites them | - |
 | Solar irradiance | ✅ Since 1940 | Open-Meteo Historical |
 | Demand weather | ✅ Since 1940 | Open-Meteo Historical |

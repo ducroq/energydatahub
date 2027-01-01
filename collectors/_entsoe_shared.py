@@ -106,12 +106,12 @@ from entsoe.exceptions import NoMatchingDataError
 ZONE_COMPLETENESS_CHECK = 'zone_completeness'
 
 # The host behind every ENTSO-E collector. Passed as `host_breaker_key` so all
-# eight instances share one circuit breaker instead of eight blind ones (#52) —
+# instances share one circuit breaker instead of a blind one each (#52) —
 # see `collectors/_host_breaker.py`. A constant because the sharing is the whole
 # point: two collectors spelling this differently would silently get separate
 # breakers and reintroduce the bug.
 #
-# NOTE ON SCOPE: this constant and `ENTSOE_BENIGN_EXCEPTIONS` below are used by ALL six
+# NOTE ON SCOPE: this constant and `ENTSOE_BENIGN_EXCEPTIONS` below are used by ALL
 # ENTSO-E collector modules, including `entsoe.py` and `entsoe_flows.py`, which
 # are not country-keyed and are therefore outside the zone-delivery scope this
 # module's docstring describes. The zone-delivery helpers keep that narrower

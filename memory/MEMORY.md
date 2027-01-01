@@ -25,7 +25,7 @@ Last audit: 2026-12-23 (clean)
 - **NEXT SESSION STARTS HERE (from 2027-01-01).** On "continue", in order:
   1. Check last night's slot and augur's 05:00 run (`last_status` on sadalsuud: `~/.local/state/edh-collector/`; drift block: `scripts/explain_shape_hash.py`).
   2. #9 is closed (01-01). **Never push from a clone made before 12-31.**
-  3. **Build the border capacity feed, then outages** (#112) → `memory/work-items/entsoe-capacity-outages.md`: order, FMEA, checks built in from the start.
+  3. **Border capacity feed: first nightly run is slot 01-01**: check `border_capacity` in the report. **Then build outages** (#112) → `memory/work-items/entsoe-capacity-outages.md`.
   4. **Step and level-shift check** (Jeroen, 12-31): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
   5. Small, any time (Jeroen, 12-31): stop publishing `data/market_proxy_cache.json`; first check what relies on it.
   6. **Prune on** (standing ask). Largest left: `CLAUDE.md`, `.claude/skills/release/SKILL.md`, `.claude/review-profile.md`, `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
@@ -39,7 +39,7 @@ Last audit: 2026-12-23 (clean)
 
 - **Pipeline (since 2026-12-11)**: sadalsuud, `edh-collect.timer` at 19:30 Dutch time (`scripts/run_collection.sh`); hourly retries to 04:30, then 08:30, 12:30, 16:30. Failures come by mail; a watcher on situla mails at 06:15 if the slot is missing or short. The GitHub-cron era: H12 in the hypothesis archive.
 - **Harness**: framework agent-ready-projects v1.57.0 (`/update-drift` 2026-12-13: current). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
-- **Feeds**: 21 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 21)"; [ "$n" -eq 21 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
+- **Feeds**: 22 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 22)"; [ "$n" -eq 22 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks; warn-only checks include `flatline` and `day_ahead_price_agreement`), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.
 - **Known degraded**: NL `generation_mix` history repaired 12-13 (#103), ENTSO-E zero rows repaired 12-25 (#107; one 10-25 row remains); 11 onshore-only series left as published, uncertain (H16, augur#51). `grid_imbalance` balance_delta complete since slot 12-14, except slots 12-18 and 12-23 (zeros) and 12-20 (16 of 96): retries spent the quota (12-23: a local test run). **The key allows 8 balance-delta calls a UTC day, refused calls included, shared with sadalsuud: never probe it casually.**

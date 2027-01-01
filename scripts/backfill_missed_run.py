@@ -19,6 +19,8 @@ re-runs those collectors with the windows the missed run WOULD have used and
 writes `<yymmdd>_235959_<feed>.json` files for the run date.
 
 What it deliberately does NOT do:
+  - border_capacity is not backfilled: ENTSO-E gives no publish time, so a later
+    answer cannot show what was known that evening (#112).
   - ned_forecast_extended is not backfilled: NED overwrites its forecasts, so a
     missed night is lost.
   - Forecast feeds (Open-Meteo) are not backfilled. The collectors

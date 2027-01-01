@@ -31,7 +31,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 16 | Sub-request lost but feed published (NED per type, GIE/EnergyZero per day) | M | M | M | `partial_fetch_failed` issue + streak; `ned_forecast_extended` also `short_horizon`, and is absent below 3 of 4 series; a NED series answered with no rows files `series_completeness` (12-28) | Lost NED series warn, never block (`NESTED_SERIES_FEEDS`, 12-28) |
 | 17 | Missing flow direction read as 0 MW (`entsoe_flows.py` `.get(..., 0.0)`) | M | L | M | `border_completeness` warns when a whole border is missing (D up 12-28); single hours are not seen | Ranked check 2: mark missing instead of 0 |
 | 18 | Known degradation never revisited ("known degraded" for months) | M | H | L | Persistent-issue mail fires once per change of the persistent key set | Ranked check 2: entries get an end date |
-| 19 | A value counted as known earlier than it was (late retry, no publish time at the source) | M | M | L | None for ENTSO-E capacity, which gives no publish time | Built into the #112 feeds: `memory/work-items/entsoe-capacity-outages.md` |
+| 19 | A value counted as known earlier than it was (late retry, no publish time at the source) | M | M | M | `border_capacity`: fetch time per request, `late_fetch` warns and is mailed after 3 slots; a slot held for late prices keeps its evening answers (`EDH_CAPACITY_CACHE`) | Outages feed, same work item: `memory/work-items/entsoe-capacity-outages.md` |
 | 20 | A capped answer read as complete (ENTSO-E outages: 200 reports a page) | M | M | L | None; no current feed is known to hit a cap | Same work item |
 
 ## Checks to build, ranked by this table

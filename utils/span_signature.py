@@ -193,7 +193,10 @@ MIN_SPAN_AGREEMENT = 0.6
 #                                     Cost: a lost week alarms only on the next
 #                                     Tuesday slot (9 of 11), not at once
 #
-# Each fired the span-shortfall issue (#83) with nothing actually lost. Keep
+#   border_capacity.json */week_ahead  14 = not judged here: how far it reaches depends on
+#                                     the weekday; the collector's `short_horizon` judges it
+#
+# Each but the last fired the span-shortfall issue (#83) with nothing actually lost. Keep
 # this to measured cadence effects: slack on a day-ahead member would hide
 # exactly the half-horizon loss this check exists for (#51).
 SPAN_TOLERANCE_DAYS = {
@@ -202,6 +205,8 @@ SPAN_TOLERANCE_DAYS = {
     ('market_proxies.json', 'gas_ttf/history'): 1,
     ('nordic_hydro.json', 'NO'): 1,
     ('nordic_hydro.json', 'SE'): 1,
+    **{('border_capacity.json', f'{a}_to_{b}/week_ahead'): 14
+       for z in ('DE_LU', 'BE', 'NO_2', 'GB', 'DK_1') for a, b in (('NL', z), (z, 'NL'))},
 }
 
 

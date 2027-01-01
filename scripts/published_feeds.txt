@@ -14,6 +14,7 @@ load_forecast
 generation_forecast
 generation_mix
 nordic_hydro
+border_capacity
 calendar_features
 market_proxies
 market_history

@@ -5,7 +5,7 @@ Why this exists
 ---------------
 `BaseCollector` already has a circuit breaker, but it is keyed on the wrong
 axis for this failure. It is per-INSTANCE state (`self._circuit_breaker`) and
-it is consulted once per `collect()`. `data_fetcher` builds EIGHT ENTSO-E
+it is consulted once per `collect()`. `data_fetcher` then built EIGHT ENTSO-E
 collectors against `web-api.tp.entsoe.eu` — two `EntsoeCollector`, two
 `EntsoeGenerationCollector`, plus flows, hydro, load and wind — so each
 breaker only ever sees its own single failure per retry round. The default

@@ -107,6 +107,7 @@ from collectors import (
     EntsoeLoadCollector,
     EntsoeGenerationCollector,
     EntsoeHydroCollector,
+    EntsoeCapacityCollector,
     EnergyZeroCollector,
     EpexCollector,
     ElspotCollector,
@@ -857,6 +858,13 @@ async def main() -> None:
                     elif key == 'entsoe_de':
                         entsoe_de_data = result
 
+        # Border capacity (#112): after every other ENTSO-E request, the price retries
+        # included. Its 20 slow requests share their circuit breaker, so run with them they
+        # could cost the run its prices. It has its own time budget and never raises.
+        entsoe_capacity_collector = EntsoeCapacityCollector(api_key=entsoe_api_key)
+        task_owners['entsoe_capacity'] = entsoe_capacity_collector
+        capacity_data = await entsoe_capacity_collector.collect(today, today + timedelta(days=14))
+
         combined_data = CombinedDataSet()
         combined_data.add_dataset('entsoe', entsoe_data)
         combined_data.add_dataset('entsoe_de', entsoe_de_data)  # German day-ahead prices
@@ -999,6 +1007,13 @@ async def main() -> None:
             shutil.copy(full_path, os.path.join(output_path, "nordic_hydro.json"))
             zones = list(hydro_data.data.keys()) if hydro_data.data else []
             logging.info(f"Saved Nordic hydro reservoirs for {len(zones)} zones: {zones}")
+
+        # Save border capacity (five NL borders, both directions, day-ahead and week-ahead)
+        if capacity_data:
+            full_path = os.path.join(output_path, f"{datetime.now().strftime('%y%m%d_%H%M%S')}_border_capacity.json")
+            save_data_file(data=capacity_data, file_path=full_path, handler=handler, encrypt=encryption)
+            shutil.copy(full_path, os.path.join(output_path, "border_capacity.json"))
+            logging.info(f"Saved border capacity: {sum(len(s) for s in capacity_data.data.values())} of 20 series")
 
         # Save generation mix data (NL, DE, BE - all fuel types)
         if genmix_data:
@@ -1182,6 +1197,7 @@ async def main() -> None:
             ('generation_forecast.json',             generation_data),
             ('generation_mix.json',                  genmix_data),
             ('nordic_hydro.json',                    hydro_data),
+            ('border_capacity.json',                 capacity_data),
             ('calendar_features.json',               calendar_dataset),
             ('market_proxies.json',                  market_proxy_data),
             ('market_history.json',                  market_history_dataset),
@@ -1288,6 +1304,7 @@ async def main() -> None:
             'generation_forecast': generation_data,
             'generation_mix': genmix_data,
             'nordic_hydro': hydro_data,
+            'border_capacity': capacity_data,
             'ned_production': ned_data,
             'ned_forecast_extended': ned_forecast_data,
             'market_proxies': market_proxy_data,
@@ -1306,6 +1323,8 @@ async def main() -> None:
             upstream_empty_datasets.add('entsoe')
         if entsoe_de_data is None and entsoe_collector_de.last_run_no_upstream_data:
             upstream_empty_datasets.add('entsoe_de')
+        if capacity_data is None and entsoe_capacity_collector.last_run_no_upstream_data:
+            upstream_empty_datasets.add('border_capacity')   # names the reason in the report
 
         # Consecutive-upstream-empty escalation: a benign 1-day gap must not
         # degrade silently forever. Track the streak per critical price feed in

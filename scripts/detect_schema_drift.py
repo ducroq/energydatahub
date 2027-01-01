@@ -70,7 +70,7 @@ Member drift (a location dropping out of one feed):
   volatility, so the blunt rule cannot pre-empt the precise one. CRITICAL_FEEDS
   are exempt and always enforce. Added 2026-08-14 after a single dropped buurt
   location blocked the publish of 18 healthy feeds.
-  NESTED_SERIES_FEEDS (`ned_production`) get the same verdict one level down, where
+  NESTED_SERIES_FEEDS (`ned_production`, `border_capacity`) get the same verdict one level down, where
   the members are whole series: `classify_nested_series_drift()`.
 
 Field drift (a member losing whole fields its sibling still carries, #79):
@@ -309,7 +309,11 @@ MEMBER_MAPPED_FEEDS = frozenset({
 # hold. One missing series warns, never blocks (Jeroen, 2026-12-28): NED lost one or
 # more in 12 spells over 150 runs, and only derived volatility let the other feeds
 # publish. Like PER_FIELD_DRIFT_FEEDS, not excluded from that volatility.
-NESTED_SERIES_FEEDS = {'ned_production.json': frozenset({'forecast', 'actual'})}
+# border_capacity (#112) keeps all ten directions in place, so only a section can go missing.
+NESTED_SERIES_FEEDS = {
+    'ned_production.json': frozenset({'forecast', 'actual'}),
+    'border_capacity.json': frozenset({'day_ahead', 'week_ahead'}),
+}
 
 assert not set(NESTED_SERIES_FEEDS) & (
     VOLATILE_SHAPE_FEEDS | CRITICAL_FEEDS | MEMBER_MAPPED_FEEDS), (

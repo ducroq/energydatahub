@@ -25,6 +25,7 @@ from collectors.entsoe_flows import EntsoeFlowsCollector
 from collectors.entsoe_load import EntsoeLoadCollector
 from collectors.entsoe_generation import EntsoeGenerationCollector
 from collectors.entsoe_hydro import EntsoeHydroCollector
+from collectors.entsoe_capacity import EntsoeCapacityCollector
 from collectors.energyzero import EnergyZeroCollector
 from collectors.epex import EpexCollector
 from collectors.luchtmeetnet import LuchtmeetnetCollector
@@ -53,6 +54,7 @@ __all__ = [
     'EntsoeLoadCollector',       # ENTSO-E Load forecasts
     'EntsoeGenerationCollector', # ENTSO-E Generation by type (nuclear, gas)
     'EntsoeHydroCollector',      # ENTSO-E Nordic hydro reservoirs (A72)
+    'EntsoeCapacityCollector',   # ENTSO-E border capacity, as known that evening (A61)
     'EnergyZeroCollector',       # EnergyZero (NL)
     'EpexCollector',             # EPEX SPOT (via Awattar)
 

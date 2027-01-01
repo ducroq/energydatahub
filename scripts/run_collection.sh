@@ -169,7 +169,7 @@ RC=0
 # Keys reach this one process only. TZ=UTC: file names and report timestamps are
 # compared as strings downstream, and Actions wrote them in UTC.
 ( set -a; . "$ENV_FILE"; set +a
-  export TZ=UTC COLLECTION_DATE="$SLOT" EDH_TENNET_CACHE="$STATE_DIR/tennet_day.json"; unset NETLIFY_BUILD_HOOK
+  export TZ=UTC COLLECTION_DATE="$SLOT" EDH_TENNET_CACHE="$STATE_DIR/tennet_day.json" EDH_CAPACITY_CACHE="$STATE_DIR/capacity_evening.json"; unset NETLIFY_BUILD_HOOK
   exec timeout -k 60 "$COLLECT_TIMEOUT" "$PY" data_fetcher.py ) >> "$LOG" 2>&1 || RC=$?
 [ "$RC" = 0 ] || die "slot $SLOT: data_fetcher.py exited $RC"
 

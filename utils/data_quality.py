@@ -393,7 +393,16 @@ GAS_FLOW_FIELD_RANGES = {
     'exit_total_gwh':  (0.0, 5_000.0),
 }
 
+# MW per direction. Day-ahead maxima, 2026-01-02 to 12-30: NL to DE_LU 7561, DE_LU to NL 4958,
+# NL to BE 4916, BE to NL 6101, GB 1083, DK_1 700, NO_2 640 (both ways).
+BORDER_CAPACITY_RANGES = {
+    f'{a}_to_{b}': (0.0, limit)
+    for z, limit in {'DE_LU': 10_000.0, 'BE': 8_000.0, 'GB': 1_250.0, 'DK_1': 800.0, 'NO_2': 800.0}.items()
+    for a, b in (('NL', z), (z, 'NL'))
+}
+
 FIELD_RANGES_BY_TYPE = {
+    'border_capacity': BORDER_CAPACITY_RANGES,
     'energy_production': NED_FIELD_RANGES,
     'energy_forecast': NED_FIELD_RANGES,
     'air': AIR_FIELD_RANGES,
@@ -431,6 +440,7 @@ EXPECTED_MIN_POINTS = {
     'gas_flows': 1,                  # Daily values
     'ned_production': 24,
     'ned_forecast_extended': 480,    # 4 series x 5 days; NED serves ~700
+    'border_capacity': 240,          # half the day-ahead hours: 10 directions x 48
     # Nordic hydro (#3): weekly cadence × 2 zones (NO/SE) over a 12-week
     # window yields ~20 points after the 2-3 week publication lag. 12 = 6
     # fresh weeks × 2 zones — flags total collection collapse. The
@@ -505,6 +515,7 @@ DATASET_MISSING_SEVERITY: Dict[str, str] = {
     'wind_forecast':       'warning',
     'market_proxies':      'warning',
     'ned_forecast_extended': 'warning',  # for Augur; a missed night cannot be backfilled
+    'border_capacity':     'warning',    # idem (#112)
     'cross_border_flows':  'info',
     'gas_flows':           'info',
     'gas_storage':         'info',
@@ -1297,6 +1308,7 @@ DATA_TYPE_RANGE_MAP = {
     'cross_border_flows': 'flow_mw',
     'gas_storage': 'gas_storage',        # routed via FIELD_RANGES_BY_TYPE
     'hydro_reservoir': 'hydro_reservoir',  # routed via FIELD_RANGES_BY_TYPE
+    'border_capacity': 'border_capacity',  # routed via FIELD_RANGES_BY_TYPE, per direction
     # Aliases for collector-emission data_types that aren't pinned by
     # EXPECTED_DATA_TYPE (opus M2 belt-and-suspenders). EXPECTED_DATA_TYPE
     # already rewrites solar_forecast/load_forecast to canonical 'solar'/
@@ -1408,6 +1420,7 @@ EXPECTED_DATA_TYPE = {
     'gas_flows':                       'gas_flows',
     'air_quality_buurt':               'air',
     'nordic_hydro':                    'hydro_reservoir',
+    'border_capacity':                 'border_capacity',
 }
 
 
@@ -1798,7 +1811,15 @@ NATURALLY_FLAT_DATASETS = frozenset({'calendar_features'})
 NATURALLY_FLAT_FIELDS = frozenset({
     'AQI', 'cloud_cover', 'weather_code', 'cape', 'nuclear_availability',
     'NL→GB', 'GB→NL', 'NL_GB_net',
+    'week_ahead',   # border_capacity: one value for a whole week is normal
 })
+# Members left out of both checks: a cable offers the same capacity for weeks (NL to DK_1 would
+# have fired on 356 of 362 evenings of 2026). DE_LU and BE stay in: they would have fired on 45,
+# all in January and February, when ENTSO-E served one value for every hour.
+NATURALLY_FLAT_MEMBERS = {
+    'border_capacity': frozenset(f'{a}_to_{b}' for z in ('GB', 'DK_1', 'NO_2')
+                                 for a, b in (('NL', z), (z, 'NL'))),
+}
 # Never 0 for half a day in those slots, so a run of zeros counts as stuck too.
 NEVER_ZERO_FIELDS = frozenset({
     'temperature', 'apparent_temperature', 'dew_point', 'humidity', 'pressure', 'visibility',
@@ -1848,6 +1869,8 @@ def validate_stuck_or_repeated(
     for name, series in _values_by_time(data).items():
         field = name.rpartition('/')[2]
         if len(series) < REPEAT_MIN_POINTS or field in NATURALLY_FLAT_FIELDS:
+            continue
+        if name.partition('/')[0] in NATURALLY_FLAT_MEMBERS.get(dataset_name, ()):
             continue
         values = [series[t] for t in sorted(series)]
         best = run = 0
