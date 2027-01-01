@@ -1,10 +1,12 @@
 {
-  "slot_date": "2026-12-31",
-  "timestamp": "2026-12-31T18:34:38.576873+00:00",
+  "slot_date": "2027-01-01",
+  "timestamp": "2027-01-01T19:03:51.126047+00:00",
   "overall_status": "info",
   "total_issues": 0,
   "datasets_collected": 25,
-  "datasets_missing": [],
+  "datasets_missing": [
+    "air_quality_buurt"
+  ],
   "datasets_upstream_empty": [],
   "dataset_reports": [
     {
@@ -82,17 +84,7 @@
       "data_type": "solar",
       "source": "Open-Meteo API (free)",
       "status": "info",
-      "data_points": 724,
-      "checks_passed": 7,
-      "checks_failed": 0,
-      "issues": []
-    },
-    {
-      "dataset_name": "air_quality_buurt",
-      "data_type": "air",
-      "source": "Luchtmeetnet API",
-      "status": "info",
-      "data_points": 48,
+      "data_points": 748,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
@@ -112,7 +104,7 @@
       "data_type": "wind_generation",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 624,
+      "data_points": 528,
       "checks_passed": 8,
       "checks_failed": 0,
       "issues": []
@@ -162,7 +154,7 @@
       "data_type": "load",
       "source": "ENTSO-E Transparency Platform API v1.3",
       "status": "info",
-      "data_points": 288,
+      "data_points": 210,
       "checks_passed": 9,
       "checks_failed": 0,
       "issues": []
@@ -198,11 +190,21 @@
       "issues": []
     },
     {
+      "dataset_name": "border_capacity",
+      "data_type": "border_capacity",
+      "source": "ENTSO-E Transparency Platform (A61)",
+      "status": "info",
+      "data_points": 566,
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "issues": []
+    },
+    {
       "dataset_name": "ned_production",
       "data_type": "energy_production",
       "source": "NED.nl (Nationaal Energie Dashboard)",
       "status": "info",
-      "data_points": 510,
+      "data_points": 516,
       "checks_passed": 7,
       "checks_failed": 0,
       "issues": []
@@ -258,6 +260,15 @@
       "issues": []
     }
   ],
-  "collector_errors": {},
+  "collector_errors": {
+    "buurt_aq_0": {
+      "error_type": "ValueError",
+      "http_status": null
+    },
+    "buurt_aq_1": {
+      "error_type": "ValueError",
+      "http_status": null
+    }
+  },
   "persistent_issues": []
 }

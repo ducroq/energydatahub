@@ -1,5 +1,5 @@
 {
-  "computed_at": "2026-12-31T18:34:38+00:00",
+  "computed_at": "2027-01-01T19:03:50+00:00",
   "schema_version": "2.4",
   "feeds": {
     "energy_price_forecast.json": {
@@ -233,7 +233,7 @@
       ]
     },
     "wind_forecast.json": {
-      "shape_hash": "99a0460b47c951788c494c6659a70d80",
+      "shape_hash": "e5802eb093287e77c26d3abc9dd2b634",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -262,9 +262,7 @@
                         "value_shape": {
                           "_kind": "dict",
                           "keys": {
-                            "wind_offshore": "float",
-                            "wind_onshore": "float",
-                            "wind_total": "float"
+                            "wind_offshore": "float"
                           }
                         }
                       },
@@ -671,102 +669,6 @@
         "entsoe_wind_generation",
         "offshore_wind"
       ]
-    },
-    "air_quality_buurt.json": {
-      "shape_hash": "c30a221ab9a9aa3d3937d4269ad758dc",
-      "shape_signature": {
-        "_kind": "dict",
-        "keys": {
-          "data": {
-            "_kind": "dict",
-            "keys": {
-              "Elderveld_Arnhem_NL": {
-                "_kind": "timestamp_map",
-                "value_shape": {
-                  "_kind": "dict",
-                  "keys": {
-                    "AQI": "int",
-                    "PM10": "float",
-                    "PM25": "float"
-                  }
-                }
-              },
-              "Elsweide_Arnhem_NL": {
-                "_kind": "timestamp_map",
-                "value_shape": {
-                  "_kind": "dict",
-                  "keys": {
-                    "AQI": "int"
-                  }
-                }
-              }
-            }
-          },
-          "metadata": {
-            "_kind": "dict",
-            "keys": {
-              "data_type": "str",
-              "locations": {
-                "_kind": "list",
-                "value_shape": "str"
-              },
-              "schema_changelog_entry": {
-                "_kind": "dict",
-                "keys": {
-                  "changes": {
-                    "_kind": "list",
-                    "value_shape": "str"
-                  },
-                  "date": "str",
-                  "description": "str"
-                }
-              },
-              "schema_version": "str",
-              "source": "str",
-              "stations": {
-                "_kind": "dict",
-                "keys": {
-                  "Elderveld_Arnhem_NL": {
-                    "_kind": "dict",
-                    "keys": {
-                      "city": "str",
-                      "components": {
-                        "_kind": "list",
-                        "value_shape": "str"
-                      },
-                      "requested_latitude": "float",
-                      "requested_longitude": "float",
-                      "station": "str",
-                      "station_latitude": "float",
-                      "station_location": "str",
-                      "station_longitude": "float"
-                    }
-                  },
-                  "Elsweide_Arnhem_NL": {
-                    "_kind": "dict",
-                    "keys": {
-                      "city": "str",
-                      "components": {
-                        "_kind": "list",
-                        "value_shape": "str"
-                      },
-                      "requested_latitude": "float",
-                      "requested_longitude": "float",
-                      "station": "str",
-                      "station_latitude": "float",
-                      "station_location": "str",
-                      "station_longitude": "float"
-                    }
-                  }
-                }
-              },
-              "units": "str"
-            }
-          }
-        }
-      },
-      "data_type": "air",
-      "sources": null
     },
     "weather_forecast_multi_location.json": {
       "shape_hash": "3fd5b0c543328a216a69ae597a585b71",
@@ -2083,7 +1985,7 @@
       "sources": null
     },
     "load_forecast.json": {
-      "shape_hash": "fac9d3f0e1b94e116f2ddb4b52978908",
+      "shape_hash": "7c55c006368c54ea7749fcd02eb0540b",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2095,9 +1997,7 @@
                 "value_shape": {
                   "_kind": "dict",
                   "keys": {
-                    "forecast_error": "float",
-                    "load_actual": "float",
-                    "load_forecast": "float"
+                    "load_actual": "float"
                   }
                 }
               },
@@ -2411,6 +2311,197 @@
       "data_type": "hydro_reservoir",
       "sources": null
     },
+    "border_capacity.json": {
+      "shape_hash": "bb41f5227072f35c569ad644bee9ed41",
+      "shape_signature": {
+        "_kind": "dict",
+        "keys": {
+          "data": {
+            "_kind": "dict",
+            "keys": {
+              "BE_to_NL": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "DE_LU_to_NL": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "DK_1_to_NL": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "GB_to_NL": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NL_to_BE": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NL_to_DE_LU": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NL_to_DK_1": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NL_to_GB": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NL_to_NO_2": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              },
+              "NO_2_to_NL": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  },
+                  "week_ahead": {
+                    "_kind": "timestamp_map",
+                    "value_shape": "float"
+                  }
+                }
+              }
+            }
+          },
+          "metadata": {
+            "_kind": "dict",
+            "keys": {
+              "collector": "str",
+              "data_type": "str",
+              "direction_convention": "str",
+              "document_type": "str",
+              "end_time": "str",
+              "missing_values": "str",
+              "requests": {
+                "_kind": "list",
+                "value_shape": {
+                  "_kind": "dict",
+                  "keys": {
+                    "direction": "str",
+                    "fetched_at": "str",
+                    "reaches_until": "str",
+                    "section": "str",
+                    "status": "str"
+                  }
+                }
+              },
+              "resolution": {
+                "_kind": "dict",
+                "keys": {
+                  "day_ahead": "str",
+                  "week_ahead": "str"
+                }
+              },
+              "schema_changelog_entry": {
+                "_kind": "dict",
+                "keys": {
+                  "changes": {
+                    "_kind": "list",
+                    "value_shape": "str"
+                  },
+                  "date": "str",
+                  "description": "str"
+                }
+              },
+              "schema_version": "str",
+              "source": "str",
+              "start_time": "str",
+              "units": "str"
+            }
+          }
+        }
+      },
+      "data_type": "border_capacity",
+      "sources": null
+    },
     "calendar_features.json": {
       "shape_hash": "c3982c9f7dea1de43e6748a8e76c9632",
       "shape_signature": {
@@ -2497,7 +2588,7 @@
       "sources": null
     },
     "market_proxies.json": {
-      "shape_hash": "32e16dc043f9c96616d0b5279b756a74",
+      "shape_hash": "8397820db758788dd16c75b0cea51390",
       "shape_signature": {
         "_kind": "dict",
         "keys": {
@@ -2581,7 +2672,7 @@
                   "trend_7d": "str",
                   "units": "str",
                   "volatility_7d": "float",
-                  "volume": "null"
+                  "volume": "int"
                 }
               }
             }

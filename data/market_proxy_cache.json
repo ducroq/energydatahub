@@ -1,5 +1,5 @@
 {
-  "cached_at": "2026-12-31T19:30:06.774208+01:00",
+  "cached_at": "2027-01-01T19:59:41.523348+01:00",
   "data": {
     "carbon": {
       "ticker": "CO2.L",
@@ -8,7 +8,7 @@
       "open": 81.0,
       "high": 81.0,
       "low": 81.0,
-      "volume": 54,
+      "volume": 27,
       "prev_close": 76.5,
       "change_pct": 1.96,
       "source": "yfinance",
@@ -157,14 +157,14 @@
     },
     "gas_ttf": {
       "ticker": "TTF=F",
-      "price": 66.62,
+      "price": 66.65,
       "date": "2026-12-31",
-      "open": 0.0,
-      "high": 0.0,
-      "low": 0.0,
-      "volume": null,
+      "open": 65.9,
+      "high": 66.71,
+      "low": 65.9,
+      "volume": 239,
       "prev_close": 63.91,
-      "change_pct": 4.25,
+      "change_pct": 4.29,
       "source": "yfinance",
       "description": "European gas benchmark (Title Transfer Facility)",
       "units": "EUR/MWh",
@@ -174,7 +174,7 @@
       "price_lag1": 63.91,
       "price_lag2": 64.01,
       "price_lag7": 68.42,
-      "mean_7d": 65.96,
+      "mean_7d": 65.97,
       "volatility_7d": 2.1,
       "trend_7d": "down",
       "history": {
@@ -202,20 +202,20 @@
         "2026-12-28": 66.75,
         "2026-12-29": 64.01,
         "2026-12-30": 63.91,
-        "2026-12-31": 66.62
+        "2026-12-31": 66.65
       }
     },
     "gas": {
       "ticker": "UNG",
-      "price": 8.99,
-      "date": "2026-12-30",
-      "open": 8.96,
-      "high": 9.0,
-      "low": 8.84,
-      "volume": 17819204,
-      "prev_close": 9.06,
-      "change": -0.07,
-      "change_pct": -0.77,
+      "price": 8.76,
+      "date": "2026-12-31",
+      "open": 8.59,
+      "high": 8.78,
+      "low": 8.58,
+      "volume": 22578556,
+      "prev_close": 8.99,
+      "change": -0.23,
+      "change_pct": -2.56,
       "source": "alpha_vantage",
       "description": "Natural Gas proxy (US benchmark, correlates with EU)",
       "units": "USD/share",
@@ -223,5 +223,5 @@
       "note": "US gas ETF for comparison; never stands in for TTF"
     }
   },
-  "signature": "d424814e10e4d07be75919f444fbd1d16a5ce935b66cc04b9ba8670efe3cf0b8"
+  "signature": "00377e2a1c01f6626b1e179f5593d59e9eae65f77696b2ad07d008458b02ba84"
 }
