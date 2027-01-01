@@ -22,15 +22,15 @@ Last audit: 2026-12-23 (clean)
 
 <!-- One line per active work item. Empty is a valid state — do not invent entries. -->
 
-- **NEXT SESSION STARTS HERE (from 2027-01-01).** On "continue", in order:
-  1. Check last night's slot and augur's 05:00 run (`last_status` on sadalsuud: `~/.local/state/edh-collector/`; drift block: `scripts/explain_shape_hash.py`).
-  2. #9 is closed (01-01). **Never push from a clone made before 12-31.**
-  3. **Border capacity feed: first nightly run is slot 01-01**: check `border_capacity` in the report. **Then build outages** (#112) → `memory/work-items/entsoe-capacity-outages.md`.
-  4. **Step and level-shift check** (Jeroen, 12-31): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
-  5. Small, any time (Jeroen, 12-31): stop publishing `data/market_proxy_cache.json`; first check what relies on it.
-  6. **Prune on** (standing ask). Largest left: `CLAUDE.md`, `.claude/skills/release/SKILL.md`, `.claude/review-profile.md`, `memory/project_active_decisions.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
-  7. **2027-01-11**: H10, H13-H16 are due. H18: 01-27. Watch augur#51 (H16).
-  8. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+- **NEXT SESSION STARTS HERE (from 2027-01-02).** On "continue", in order:
+  1. Check last night's slot and augur's 05:00 run (`last_status` on sadalsuud: `~/.local/state/edh-collector/`; drift block: `scripts/explain_shape_hash.py`). **Slot 01-01 is the first with `border_capacity`**: expect 20 of 20 series `ok` in `metadata.requests`, and prices on time.
+  2. **Build the outage feed** (#112) → `memory/work-items/entsoe-capacity-outages.md`.
+  3. **Step and level-shift check** (Jeroen, 12-31): `memory/fmea.md` list item 1. Warn by mail, never block; measure false alarms on past data first.
+  4. Small: stop publishing `data/market_proxy_cache.json` (Jeroen, 12-31). Only `collectors/market_proxies.py` reads it, as a 48 h fallback, and the clone is reset between runs: move it to the state folder like `EDH_CAPACITY_CACHE`, then `git rm` it.
+  5. **Hypotheses**: H10, H13-H16 due 2027-01-11 (watch augur#51 for H16), H20 01-15, H18 01-27.
+  6. **Prune on** (standing ask). Largest left: `CLAUDE.md`, `.claude/skills/release/SKILL.md`, `.claude/review-profile.md`. Kept on his word: `scripts/visualize_data.py`, `scripts/archive_to_monthly.py`.
+  7. **Keys**: leftovers in private auto-memory `exposed-api-keys`. Never detail keys here.
+  - **Never push from a clone made before 2026-12-31** (history rewritten, #9).
   - A NED/GIE `partial_fetch_failed` streak is a real swallowed error, not noise.
   - **Outside reviews**: only through `outside-run review` (Vibe: `local/vibe-home/`, max USD 2 per run). `local/` does not travel.
 - Present-empty guard rollout (#42) → `memory/archive/work-item-present-empty-guard-rollout.md` [DORMANT, archived 2026-11-24; reopens on the next graced-empty run that publishes].
@@ -38,7 +38,7 @@ Last audit: 2026-12-23 (clean)
 ## Current State
 
 - **Pipeline (since 2026-12-11)**: sadalsuud, `edh-collect.timer` at 19:30 Dutch time (`scripts/run_collection.sh`); hourly retries to 04:30, then 08:30, 12:30, 16:30. Failures come by mail; a watcher on situla mails at 06:15 if the slot is missing or short. The GitHub-cron era: H12 in the hypothesis archive.
-- **Harness**: framework agent-ready-projects v1.57.0 (`/update-drift` 2026-12-13: current). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
+- **Harness**: framework agent-ready-projects v1.57.0 (`/update-drift` 2027-01-01: current). `Reviewer model` declined; reason in `memory/project_active_decisions.md`.
 - **Feeds**: 22 published <!-- verify: n=$(grep -c . scripts/published_feeds.txt); echo "published_feeds.txt lists $n feeds (claim 22)"; [ "$n" -eq 22 ] || exit 1 -->. The drift baseline can be lower for a day when a feed is absent. Schema 2.4.
 - **Gates**: completeness, quality (`critical` blocks; warn-only checks include `flatline` and `day_ahead_price_agreement`), schema drift (blocks, runs before publish), span (warn + alert, #53). **Do not add a second blocking gate** — see CLAUDE.md.
 - **Open issues**: `gh issue list`. Narrative before 10-05: `memory/archive/current-state-2026-10-05.md`.

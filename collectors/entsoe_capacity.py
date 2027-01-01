@@ -3,7 +3,7 @@ ENTSO-E border capacity (A61), day-ahead and week-ahead, for the five NL borders
 
 ENTSO-E gives no publish time for these values, so what was known on an evening can only be
 learned by asking on that evening: a missed night is lost. Hence the fetch time per request in
-`metadata.requests`. Failure modes (C1-C10): memory/work-items/entsoe-capacity-outages.md.
+`metadata.requests`. Failure modes (C1-C10): memory/archive/fmea-border-capacity.md.
 
 Published shape, always with all ten directions so that a lost one warns and never blocks
 (NESTED_SERIES_FEEDS in scripts/detect_schema_drift.py):

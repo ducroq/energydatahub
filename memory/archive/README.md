@@ -8,6 +8,8 @@ Not read by default. Grep here when a symptom or decision has history.
 - `hypothesis-log-resolved.md` — resolved hypotheses (H1, H2, H3, H4, H5, H9, H11, H12, H17) and dormant ones (H6, H7, H8)
 - `claude-md-2026-10-06.md` — `CLAUDE.md` verbatim before read-surface pass 2: the incident history behind each rule
 - `read-surface-2026-12-28.md` — `CLAUDE.md` and `project_active_decisions.md` verbatim before the 2026-12-28 pruning
+- `read-surface-2027-01-01.md` — `project_active_decisions.md`, `gotcha-log.md` and the #112 work item verbatim before the 2027-01-01 pruning
+- `fmea-border-capacity.md` — FMEA of the border capacity feed, the example for a new feed
 - `gotcha-promoted-history-2026-11-24.md` — the gotcha log's Promoted table with full incident-history cells, before thinning
 - `work-item-present-empty-guard-rollout.md` — #42 rollout work item, DORMANT (reopens on the next graced-empty run that publishes)
 - `read-surface-thinning.md` — the read-surface work item, done 2026-12-10

@@ -1,29 +1,22 @@
 # Border capacity and plant outages from ENTSO-E (#112)
 
-**What & why**: two feeds for Augur. Capacity (`A61`, `A01` and `A02`, five NL borders, both directions) first: a missed night is lost. Then outages (`A80`: NL, BE, DE_LU, DK_1, NO_2, GB; later FR, more zones, `A78`, `A79`). Border findings and request details: the issue.
+**What & why**: two nightly feeds for Augur. Scope, zones and request details: the issue. Neither blocks a publish (Jeroen, 2026-12-31).
 
-**Decided (Jeroen, 2026-12-31)**: capacity, then outages in steps, then the step check. Quality checks are built in from the start, from the FMEA below. Neither feed blocks a publish.
+## Status
 
-## FMEA before building
+- **Capacity: built 2027-01-01**, first nightly run slot 01-01. FMEA: `memory/archive/fmea-border-capacity.md`. Left to do: H20, due 2027-01-15.
+- **Outages: not started.**
 
-Scores as in `memory/fmea.md`; O is a guess until the feed has run. Capacity is built (2027-01-01, `collectors/entsoe_capacity.py`; a test per row, each seen red on a planted fault). Outages are not, so D is L there. Row = the row there.
+## Next action: outages (`A80`)
 
-### Capacity
+1. NL, BE, DE_LU, DK_1, NO_2, GB. Look first at `scripts/fetch_entsoe_outages.py` in augur (pages, 599 retries). Nights missed until then can be repaired by `mRID`.
+2. Then FR, AT, CH, PL, CZ, SE_4, DK_2, `A78` and `A79`, once checked that they return data.
 
-| # | Failure mode | Row | S | O | Built in from the start |
-|---|---|---|---|---|---|
-| C1 | A catch-up run at 08:30 stores values as if they were known the evening before | 19 | M | M | Store the fetch time per request; warn when it falls after the slot's evening |
-| C2 | A missing value stored as 0 MW. Zero is a real value here (seen on DE_LU and BE) | 17 | M | M | Missing stays absent, never 0; delivered and missing directions listed; `partial_fetch_failed` |
-| C3 | Repeated values are left out of the answer: read as gaps, or filled past the period | 1 | M | H | Fill only inside the answer's own period; test on a saved DK_1 answer (1 point, 2 days) |
-| C4 | Tomorrow's values not there yet at 19:30 | 5 | M | M | Per direction: does it reach the end of D+1? `short_horizon` if not |
-| C5 | Week-ahead stops before D+3, likely at weekends | 5 | M | H | Record the reach; warn when it stops before Sunday night. What is normal per weekday: review after 14 nights |
-| C6 | Directions swapped | 1 | M | L | Test on a saved DE_LU answer, where the two directions differ |
-| C7 | Hourly day-ahead and daily week-ahead values mixed | 8 | M | L | Separate sections, each with its resolution |
-| C8 | Our requests (20, about 20 s each) slow or trip the shared ENTSO-E breaker and cost us the prices | 4 | H | M | Run after all other ENTSO-E feeds; few at once; a time budget; test that a failure here leaves the price feed intact |
-| C9 | A cable's constant capacity (700 MW for days) mailed as stuck | 6 | L | H | Leave cables out of `stuck_series`, `repeated_day` and `flatline`, by name |
-| C10 | Impossible value | 7 | M | L | Limits per border: never negative, upper bound from past data |
+Copy from `collectors/entsoe_capacity.py`: runs after the prices, a time budget that holds at exit, one wait for the host breaker. Publish wiring: `memory/project_published_dataset_checklist.md`.
 
-### Outages
+## FMEA for outages
+
+Scores as in `memory/fmea.md`; O is a guess until the feed has run, D is L: nothing is built. Row = the row there.
 
 | # | Failure mode | Row | S | O | Built in from the start |
 |---|---|---|---|---|---|
@@ -38,15 +31,13 @@ Scores as in `memory/fmea.md`; O is a guess until the feed has run. Capacity is 
 
 ## Done when
 
-- Every row has a check or a test, and each one went red on a planted fault.
-- False alarms measured first: outages on the past year Augur fetched; capacity on past ENTSO-E answers. C1, C4 and C5 can only be judged on live nights: review after 14.
+- Every row has a check or a test, and each went red on a planted fault.
+- False alarms measured first, on the past year Augur fetched.
 - `scripts/measure_check_coverage.py` shows the new series as covered; the rows in `memory/fmea.md` are re-scored.
 
-## Open questions
+## Open question
 
-- ENTSO-E served one constant value per direction for DE_LU and BE from 2026-01-02 to 02-18 (about 1080 and 618 MW): a placeholder? Not usable for training.
-- What DE_LU and BE capacity means: before or after the auction (Augur checks it).
-- What is there at 19:30.
+What DE_LU and BE capacity means: before or after the auction (Augur checks it). Told Augur: from 2026-01-02 to 02-18 ENTSO-E served a constant there, not usable for training.
 
 ## Outcome
 

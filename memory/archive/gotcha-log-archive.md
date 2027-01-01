@@ -511,3 +511,17 @@ The #85 test first checked the lists the prose checklist named, and missed the o
 | Writing a count in a comment or report | Compute it, do not read it off a list: "about 15" NED spells were 12 | 12-28 |
 | Mailing "once per change" | Compare the detail, not a constant label: `[NOTE: field drift]` hid a second loss and a recovery | 12-27 |
 | Running `/review-changes` | List the profile's Project lenses before spawning; `end-to-end-trace` was skipped for a new quality signal | 12-25 |
+
+## Retired 2027-01-01 (one-off, or now built into the code)
+
+| When | Do | Seen |
+|------|----|------|
+| Waiting on a process | `ps -eo pid,args \| grep "[p]attern"` or the PID; `pgrep -f` matches its own shell | 12-13 |
+| Messaging a session that is not in `ListAgents` | Never `--resume` it; open an issue in its repo | 12-13 |
+| Writing a tool that destroys its input | Make it refuse the backup by name of what a backup looks like, and make `verify` fail on a run that did nothing | 12-31 |
+| Probing a slow API from a script | Print each answer as it arrives (`flush=True`) and time one request first: a killed run lost 50 buffered results | 12-31 |
+| Leaving rows out of a feed as "missing" | Ask what happens when that empties a member or drops its last row with some field: the drift gate can block every feed. Keep it as served, with a warning. The first fix covered only the empty member | 12-25 |
+| Reading a paged API | Compare rows received with the total it reports: NED returns at most 200 rows whatever `itemsPerPage` asks | 12-28 |
+| Closing an issue on a script's result | Show its stderr, read back what it wrote, take hashes from `git log`: #110 was closed on a run that had written nothing | 12-28 |
+| Filtering an upstream API by a parameter | Check that the rows returned obey it: ENTSOG ignores `operatorCountry`, so `gas_flows` summed all of Europe | 12-28 |
+| Testing what was just merged with `gh pr merge` | `git fetch` first and print the commit under test: `origin/main` was still the old code | 12-29 |

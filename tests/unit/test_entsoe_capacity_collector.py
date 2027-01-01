@@ -1,4 +1,4 @@
-"""Border capacity (#112). C1-C10 are the FMEA rows in memory/work-items/entsoe-capacity-outages.md."""
+"""Border capacity (#112). C1-C10 are the FMEA rows in memory/archive/fmea-border-capacity.md."""
 import ast
 import json
 import threading

@@ -15,7 +15,7 @@ Automated energy market data collection platform for electricity price predictio
 |------|------|
 | Picking up where the last session left off | `memory/MEMORY.md` — **the index itself, not the topic files it lists**. Only this row loads it: keep it near the top. |
 | Starting any session | Run `/update-drift`. |
-| Adding a new collector | An FMEA first (example: `memory/work-items/entsoe-capacity-outages.md`); its checks ship with the feed. `collectors/base.py` (pattern), `collectors/entsoe_hydro.py` (minimal example). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **Shared host: pass `host_breaker_key`.** |
+| Adding a new collector | An FMEA first (example: `memory/archive/fmea-border-capacity.md`); its checks ship with the feed. `collectors/base.py` (pattern), `collectors/entsoe_hydro.py` (minimal example), `collectors/entsoe_capacity.py` (raw requests, time budget). Use `raise_if_permanent` from `collectors/_http_classifier.py` in `_fetch_raw_data`. **Shared host: pass `host_breaker_key`.** |
 | Adding a published dataset | Run `tests/unit/test_published_feed_registries.py --no-cov`: it names every publish list you missed. What it cannot see: `memory/project_published_dataset_checklist.md`. **A missed list silently breaks publishing.** |
 | Changing data output format | `utils/schema_registry.py`. **Any shape change = version bump + migration + changelog entry**; `scripts/detect_schema_drift.py` enforces it. |
 | Modifying the daily collection | `scripts/run_collection.sh` header (runs on sadalsuud; reinstall per `scripts/systemd/README.md`). |
