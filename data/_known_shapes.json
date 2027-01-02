@@ -298,11 +298,11 @@
         "day_of_year": "int",
         "dst_utc_offset_hours": "int",
         "holiday_count": "int",
-        "holiday_impact": "float",
-        "holiday_name_be": "str",
-        "holiday_name_de": "str",
-        "holiday_name_fr": "str",
-        "holiday_name_nl": "str",
+        "holiday_impact": "int",
+        "holiday_name_be": "null",
+        "holiday_name_de": "null",
+        "holiday_name_fr": "null",
+        "holiday_name_nl": "null",
         "hour": "int",
         "is_bridge_day": "bool",
         "is_dst": "bool",
@@ -351,15 +351,7 @@
        "start_time": "str",
        "upcoming_holidays": {
         "_kind": "list",
-        "value_shape": {
-         "_kind": "dict",
-         "keys": {
-          "country": "str",
-          "date": "str",
-          "day_of_week": "str",
-          "name": "str"
-         }
-        }
+        "value_shape": null
        }
       }
      }
@@ -2520,7 +2512,8 @@
   "wind_forecast.json": {
    "missing": {
     "data/entsoe_wind_generation/data/DE_LU/wind_onshore": "2027-01-01",
-    "data/entsoe_wind_generation/data/DE_LU/wind_total": "2027-01-01"
+    "data/entsoe_wind_generation/data/DE_LU/wind_total": "2027-01-01",
+    "data/entsoe_wind_generation/data/DK_1": "2027-01-02"
    },
    "shape_signature": {
     "_kind": "dict",

@@ -1,5 +1,5 @@
 {
-  "cached_at": "2027-01-01T19:59:41.523348+01:00",
+  "cached_at": "2027-01-02T19:30:06.974164+01:00",
   "data": {
     "carbon": {
       "ticker": "CO2.L",
@@ -223,5 +223,5 @@
       "note": "US gas ETF for comparison; never stands in for TTF"
     }
   },
-  "signature": "00377e2a1c01f6626b1e179f5593d59e9eae65f77696b2ad07d008458b02ba84"
+  "signature": "7bffd04efc9a26036f195f158b393149993183426a60876df2fd172c3f03024c"
 }

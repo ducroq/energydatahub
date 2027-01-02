@@ -1,1 +1,7 @@
-{}
+{
+  "wind_forecast:zone_completeness": {
+    "runs": 1,
+    "first_seen": "2027-01-02",
+    "last_seen": "2027-01-02"
+  }
+}
