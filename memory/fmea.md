@@ -23,7 +23,7 @@ fix, saying why D changed. Review at each `/audit-context` (the skill does not r
 | 8 | Unit or resolution change (MW vs MWh, 60 vs 15 min) | H | L | M | Shape signature (structure only: 96 and 192 records hash the same); span | Level-shift check vs trailing window |
 | 9 | Timezone or DST misalignment (missing or doubled hour) | H | L | L | Unit tests; Amsterdam normalisation | A lost clock-change hour is 1-4% of a series, below the `series_gaps` threshold |
 | 10 | One price source wrong while the others are right | H | L | M | ENTSO-E vs Elspot agreement (`day_ahead_price_agreement`, warn + persistent mail; flags both, cannot say which is wrong) | A third independent NL source would name the wrong one, assuming one fault at a time |
-| 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks (`scripts/detect_schema_drift.py`); a field one member lost warns and mails | A zone's lost field that never returns is mailed once; a lost location recurs as a warning and is mailed after 3 slots |
+| 11 | Schema or structure drift; an upstream field gap looks the same | H | M | H | Drift gate blocks an addition or retype, or losing NL prices or load (`scripts/detect_schema_drift.py`); any other gap publishes and is mailed, weekly while it lasts | A field our own code drops by mistake is mailed, not blocked (accepted 2027-01-02) |
 | 12 | Upstream revises data already published | M | M | L | None | Diff the overlap window between runs |
 | 13 | Run never fires or never publishes | H | L | H | situla 06:15 watcher mails | |
 | 14 | Logged reason hides the cause | M | H | M | HTTP status + scrubbed body in issues and `collector_errors` | Sample reasons at `/audit-context` |

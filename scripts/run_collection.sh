@@ -16,8 +16,8 @@
 # TENNET. 8 balance-delta calls a day, a run needs 6-7: a complete day is kept in
 # STATE_DIR/tennet_day.json, so a retry of a held slot does not fetch it again.
 #
-# DRIFT BLOCK. Ends the slot: the observation it records would let the next try
-# through. After a fix, delete STATE_DIR/blocked to collect that slot again.
+# DRIFT BLOCK. Ends the slot: a person has to look (drift.out names what changed).
+# After a fix, delete STATE_DIR/blocked to collect that slot again.
 #
 # INSTALLED COPY. systemd starts ~/.local/share/edh-collector/bin/, which re-execs
 # the branch's version, so a damaged or missing clone can be replaced.
@@ -222,14 +222,13 @@ fi
 "$PY" scripts/report_span_shortfall.py >> "$LOG" 2>&1 || say "the span check failed"
 # HEAD is still the previous publish's baseline here: keep this before the commit.
 RC=0
-"$PY" scripts/detect_schema_drift.py --previous-ref HEAD > "$STATE_DIR/drift.out" 2>&1 || RC=$?
+"$PY" scripts/detect_schema_drift.py --previous-ref HEAD --record > "$STATE_DIR/drift.out" 2>&1 || RC=$?
 cat "$STATE_DIR/drift.out" >> "$LOG"
 # Only a verdict ends the slot: a crash of the gate itself is worth another try.
 [ "$RC" = 0 ] || grep -q '^::error::' "$STATE_DIR/drift.out" || die "slot $SLOT: the schema-drift gate crashed (exit $RC)"
 if [ "$RC" != 0 ] && [ "$PUBLISH" = 1 ]; then echo "$SLOT" > "$STATE_DIR/blocked"; sync -f "$STATE_DIR/blocked"; fi
-# The learning record goes out whatever the gate says (#43), but only after a block
-# is on disk: once pushed, it can let the same drift through. A failed push of it
-# must not cost the publish.
+# The observation goes out whatever the gate says (#43; the span check reads it), after a
+# block is on disk. A failed push of it must not cost the publish.
 if [ "$PUBLISH" = 1 ] && [ -f data/_shape_observations.jsonl ]; then
     git add -f data/_shape_observations.jsonl
     if ! git diff --cached --quiet; then
@@ -268,7 +267,9 @@ push_head || die "slot $SLOT: could not push the data"
 # Mail the notes once per change: nobody reads EDH's commit subjects. The field-drift
 # note is always the same words, so its detail counts as part of the note.
 news="$notes${field_drift:+ $field_drift}"
-if [ "$news" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ]; then
+# Notes that stay the same are mailed again after a week: a gap must not go quiet.
+if [ "$news" != "$(cat "$STATE_DIR/last_notes" 2>/dev/null)" ] \
+        || { [ -n "$notes" ] && [ -n "$(find "$STATE_DIR/last_notes" -mmin +9900 2>/dev/null)" ]; }; then
     if [ -z "$notes" ] || printf 'Slot %s was published, with notes:%s\n\n%s\n%s\n' "$SLOT" "$notes" "$field_drift" "$persistent_detail" \
             | timeout 60 python3 "$NOTIFY" "[EDH] published with notes" 2>> "$LOG" | grep -q '^SENT:'; then
         printf '%s' "$news" > "$STATE_DIR/last_notes"

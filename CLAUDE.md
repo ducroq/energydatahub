@@ -61,15 +61,14 @@ utils/
                              # the .jsonl is HISTORY (every run). Don't conflate.
   span_signature.py          # SPAN fingerprint: per-member day counts, shortfall-only, reports its denominator
 scripts/
-  detect_schema_drift.py     # Drift tripwire. Within-feed drift fails; catalog, volatile and member drift
-                             # (MEMBER_MAPPED_FEEDS, NESTED_SERIES_FEEDS) warn, never on CRITICAL_FEEDS; field drift (#79) warns,
-                             # on critical feeds only per FIELD_DRIFT_CRITICAL_EXCEPTIONS, and is
-                             # alarmed (mail); diagnostic-only diffs are not drift
-  explain_shape_hash.py      # After a drift block: which field was missing
+  detect_schema_drift.py     # Drift tripwire, against the fullest known shape (utils/known_shapes.py). Something missing
+                             # publishes, and is mailed while it lasts; an addition, rename or retype blocks,
+                             # and so does losing an ESSENTIAL_PATHS entry (NL prices, NL load forecast)
+  explain_shape_hash.py      # Field lost between two hashes (old runs; the gate itself now names what changed)
   run_collection.sh          # THE daily run: sadalsuud, 19:30 Dutch time (scripts/systemd/README.md). Its log holds
                              # API keys. watch_collection.sh on situla mails at 06:15 if a slot is missing
   report_span_shortfall.py   # Span check — ALWAYS exits 0, an alarm not a gate
-data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures,
+data/                        # yymmdd_HHMMSS_*.json + current copies + committed sidecars (_shape_signatures, _known_shapes,
                              # _shape_observations.jsonl, _upstream_empty_streak, _span_shortfalls, _issue_streak)
 docs/                        # PUBLISH ROOT, public via raw.githubusercontent.com (Pages off). No internal notes here;
                              # a new file must be listed in tests/unit/test_publish_root.py

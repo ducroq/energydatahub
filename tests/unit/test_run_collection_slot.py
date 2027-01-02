@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -286,3 +287,35 @@ def test_each_different_field_drift_is_mailed_once(box):
         counts.append(mails.read_text().count('====='))
     assert counts == [1, 1, 2, 3, 3, 4]
     assert 'DE_LU restored solar' in mails.read_text()
+
+
+def test_an_unchanged_gap_is_mailed_again_after_a_week(box):
+    box.push_other('scripts/detect_schema_drift.py',
+                   'import os\nopen(os.environ["GITHUB_OUTPUT"], "a").write('
+                   '"field_drift=" + os.environ.get("STUB_DRIFT", "") + "\\n")\n')
+    mails, notify = box.tmp / 'mails', box.tmp / 'notify.py'
+    mails.write_text('')
+    notify.write_text(f'import sys\nopen({str(mails)!r}, "a").write(sys.stdin.read() + "=====")\n'
+                      'print("SENT: ok")\n')
+    counts = []
+    for day, drift, age_days in ((11, 'load: missing X', 0), (12, 'load: missing X', 6),
+                                 (13, 'load: missing X', 7), (14, 'load: missing X', 1),
+                                 (15, '', 0), (16, '', 8)):
+        last = box.state / 'last_notes'
+        if last.exists():
+            then = time.time() - age_days * 86400
+            os.utime(last, (then, then))
+        p = box.run(now=f'2026-12-{day}T19:30', EDH_NOTIFY=str(notify), STUB_DRIFT=drift)
+        assert p.returncode == 0, p.stdout + p.stderr
+        counts.append(mails.read_text().count('====='))
+    assert counts == [1, 1, 2, 2, 2, 2]
+
+
+def test_the_collection_lets_the_gate_record(box):
+    """Without --record the known shapes never move, and nothing would say so."""
+    box.push_other('scripts/detect_schema_drift.py',
+                   f'import sys\nopen({str(box.tmp / "argv")!r}, "w").write(" ".join(sys.argv))\n')
+    assert box.run().returncode == 0
+    assert '--record' in (box.tmp / 'argv').read_text()
+    workflow = (SCRIPTS.parent / '.github' / 'workflows' / 'collect-data.yml').read_text()
+    assert '--previous-ref HEAD --record' in workflow

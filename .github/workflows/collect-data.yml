@@ -118,8 +118,8 @@ jobs:
     # you move this step to run AFTER the commit (where HEAD becomes
     # today's commit), switch the flag to `--previous-ref HEAD~1`.
     #
-    # Fail-mode: any within-feed shape drift without a CURRENT_SCHEMA_VERSION
-    # bump aborts the run. Re-add --warn-only to re-enter the bedding-in
+    # Fail-mode: an addition or retype without a CURRENT_SCHEMA_VERSION bump, or
+    # losing an essential series, aborts the run; any other gap warns. Re-add --warn-only to re-enter the bedding-in
     # period if a new false-positive class emerges.
     #
     # `if: success()` (the default): the drift comparison is only meaningful
@@ -130,13 +130,10 @@ jobs:
     # #43: commit the learning record BEFORE the tripwire can fail the job.
     # data/_shape_signatures.json is the tripwire's BASELINE and must only
     # advance on a passing run, or a broken shape becomes the new normal.
-    # data/_shape_observations.jsonl is the append-only HISTORY the volatility
-    # classifier learns from. It records every run that reaches this step —
+    # data/_shape_observations.jsonl is the append-only HISTORY the span
+    # check learns from. It records every run that reaches this step —
     # which is the drift-tripwire failures this was built for, but NOT runs
     # that died in collection or the quality gate (`if: success()` skips those).
-    # Committing it after the tripwire is precisely why ned_production and
-    # wind_forecast failed on 2026-08-03 and were still unclassified five days
-    # later — the classifier could only ever learn from its own near-misses.
     # This commit deliberately stages ONLY the .jsonl, so `git show HEAD:` in
     # the tripwire below still resolves to the previous sidecar.
     # continue-on-error: this record is a diagnostic. data_fetcher deliberately
@@ -156,7 +153,7 @@ jobs:
           git add -f data/_shape_observations.jsonl
           git diff --staged --quiet || (git commit -m "Record shape observation" && git push)
         else
-          echo "::warning::no shape observation written this run — classifier learns nothing"
+          echo "::warning::no shape observation written this run — the span check learns nothing"
         fi
       env:
         GITHUB_TOKEN: ${{ secrets.PAT }}
@@ -166,12 +163,11 @@ jobs:
       if: success()
       run: |
         python scripts/detect_schema_drift.py \
-          --previous-ref HEAD
+          --previous-ref HEAD --record
 
     # Field drift (#79) downgrades a fail to a warning, so it must leave a
     # record the step log does not: one open issue, commented per occurrence.
-    # Not auto-closed — the baseline advances on a pass, so "no field drift
-    # today" does not mean recovered; a "restored" comment does.
+    # Named on every run while the gap lasts (data/_known_shapes.json).
     - name: Alert on field drift
       # Every run: field drift has no pre-auction artefact, and a passing
       # manual run advances the baseline too.
@@ -189,7 +185,7 @@ jobs:
         body=$(printf '%s\n' \
           "The drift tripwire excused field drift (whether this run then published is in the run log):" \
           "" "\`${SUMMARY}\`" "" "Run: ${RUN_URL}" "" \
-          "A 'dropped' line means upstream published less for that member; the baseline now carries the shorter shape, so later runs stay quiet until a 'restored' line. Close this issue after a 'restored' comment.")
+          "Something is missing, at the source or dropped by our own code. Every run names it until it is back; close this issue when the comments stop.")
         gh label create "$FD_LABEL" --description "Automated: field drift excused by the drift tripwire (#79)" --color FBCA04 2>/dev/null || true
         existing=$(gh issue list --state open --limit 200 --json number,labels \
           --jq "[.[] | select(any(.labels[]; .name == env.FD_LABEL))] | .[0].number // empty") \

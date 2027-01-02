@@ -107,8 +107,8 @@ def _make_repo_with_commit_history(
     """Init a git repo committing each sidecar in `committed` in order, then
     leave `working` as an uncommitted change to the sidecar (the script's
     "current" run). HEAD is the last committed sidecar; `--previous-ref HEAD~1`
-    is the second-to-last. Used to exercise history-derived volatility, which
-    needs more than two commits of shape history.
+    is the second-to-last. For tests that need more than two
+    commits of shape history.
     """
     repo = tmp_path / "repo"
     (repo / "data").mkdir(parents=True)
@@ -577,6 +577,7 @@ class TestPartitionHelper:
         assert detect_schema_drift.VOLATILE_SHAPE_FEEDS == frozenset({
             "air_quality_buurt.json",   # RIVM station/pollutant key churn (06-13)
             "cross_border_flows.json",  # per-hour border key churn (06-14)
+            "market_proxies.json",      # each quote carries its source's keys (2027-01-02)
             "calendar_features.json",   # upcoming_holidays empty<->populated (06-14)
         })
 
@@ -600,72 +601,20 @@ class TestPartitionHelper:
         )
 
 
-class TestDeriveVolatileFeeds:
-    """Unit tests for the history-derived volatility classifier — the
-    self-maintaining mechanism that replaces hand-editing the allowlist."""
-
-    def test_feed_with_two_hashes_same_version_is_volatile(self, tmp_path):
-        """A feed that shows >1 shape_hash at the SAME schema_version in
-        committed history is data-driven churn → volatile. A feed constant
-        across history is not."""
-        committed = [
-            _sidecar("2.4", {"flapper.json": "A", "steady.json": "S"}),
-            _sidecar("2.4", {"flapper.json": "B", "steady.json": "S"}),
-            _sidecar("2.4", {"flapper.json": "A", "steady.json": "S"}),
-        ]
-        repo = _make_repo_with_commit_history(
-            tmp_path, committed, committed[-1], copy_code=False
-        )
-        derived = detect_schema_drift.derive_volatile_feeds(
-            "data/_shape_signatures.json", "HEAD", 10, repo_root=repo
-        )
-        assert "flapper.json" in derived
-        assert "steady.json" not in derived
-
-    def test_versioned_change_is_not_volatile(self, tmp_path):
-        """A feed whose hash changed ACROSS a schema_version bump is a
-        legitimate versioned migration, not churn — must NOT be classified
-        volatile (else it would mask a later real break)."""
-        committed = [
-            _sidecar("2.3", {"migrated.json": "old"}),
-            _sidecar("2.4", {"migrated.json": "new"}),  # changed WITH bump
-        ]
-        repo = _make_repo_with_commit_history(
-            tmp_path, committed, committed[-1], copy_code=False
-        )
-        derived = detect_schema_drift.derive_volatile_feeds(
-            "data/_shape_signatures.json", "HEAD", 10, repo_root=repo
-        )
-        assert "migrated.json" not in derived
-
-    def test_git_failure_degrades_to_empty_set(self, tmp_path):
-        """A non-repo directory (git failure) returns an empty set rather
-        than raising — caller falls back to the declared set."""
-        plain = tmp_path / "notarepo"
-        plain.mkdir()
-        derived = detect_schema_drift.derive_volatile_feeds(
-            "data/_shape_signatures.json", "HEAD", 10, repo_root=plain
-        )
-        assert derived == frozenset()
-
-
 class TestHistoryDerivedEndToEnd:
-    """End-to-end: the script auto-classifies a history-volatile feed via the
-    CLI without it being in the declared VOLATILE_SHAPE_FEEDS."""
+    """History never excuses a change: only VOLATILE_SHAPE_FEEDS does (2027-01-02)."""
 
-    def test_history_volatile_undeclared_feed_warns(self, tmp_path):
+    def test_feed_that_varied_before_still_fails(self, tmp_path):
         """A feed NOT in VOLATILE_SHAPE_FEEDS that wobbled in committed history
-        is auto-derived volatile → drift warns, exit 0."""
+        used to be excused by itself. Published gaps make such history common."""
         base = lambda h: _sidecar("2.4", {"flapper.json": h, "steady.json": "S"})
-        # flapper shows both A and B in history (c0,c1) → derived volatile.
+        # flapper shows both A and B in history (c0,c1)
         committed = [base("A"), base("B"), base("A"), base("A")]
         working = base("B")  # current run: flapper A->B vs HEAD~1
         repo = _make_repo_with_commit_history(tmp_path, committed, working)
         result = _run_script(repo)  # default --previous-ref HEAD~1
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert "flapper.json" in result.stdout
-        assert "Auto-classified" in result.stdout
-        assert "::error::" not in result.stdout
+        assert result.returncode == 1, result.stdout + result.stderr
+        assert "::error::flapper.json" in result.stdout
 
     def test_history_stable_feed_real_break_still_fails(self, tmp_path):
         """A feed constant across all history that suddenly changes is a real
@@ -678,18 +627,6 @@ class TestHistoryDerivedEndToEnd:
         assert result.returncode == 1, result.stdout + result.stderr
         assert "newcomer.json" in result.stdout
         assert "::error::" in result.stdout
-
-    def test_volatility_window_zero_disables_derivation(self, tmp_path):
-        """--volatility-window 0 turns off history derivation; a feed volatile
-        only by history (not declared) then fails as an enforced change."""
-        base = lambda h: _sidecar("2.4", {"flapper.json": h, "steady.json": "S"})
-        committed = [base("A"), base("B"), base("A"), base("A")]
-        working = base("B")
-        repo = _make_repo_with_commit_history(tmp_path, committed, working)
-        result = _run_script(repo, "--volatility-window", "0")
-        assert result.returncode == 1, result.stdout + result.stderr
-        assert "::error::" in result.stdout
-
 
 # --- Member drift: a location/source dropping out of one feed ---------------
 #
@@ -751,7 +688,7 @@ class TestMemberDriftEndToEnd:
         assert result.returncode == 0
         assert "::warning::" in result.stdout
         assert "Elsweide_Arnhem_NL" in result.stdout      # names what dropped
-        assert "[member-drift]" in result.stdout          # tagged in summary
+        assert "[gap]" in result.stdout                   # tagged in summary
         assert "::error::" not in result.stdout
 
     def test_recovered_location_exits_0(self, tmp_path):
@@ -767,9 +704,8 @@ class TestMemberDriftEndToEnd:
         assert result.returncode == 0
         assert "members recovered" in result.stdout
 
-    def test_surviving_member_field_change_still_exits_1(self, tmp_path):
-        """The narrowness that makes the downgrade safe: a member dropping out
-        AND the survivor losing a field is a real break, not member drift."""
+    def test_dropout_and_a_lost_field_warn_and_name_both(self, tmp_path):
+        """Two gaps in one feed: nothing was added or retyped (2027-01-02)."""
         broken = _buurt_payload(ONE)
         for record in broken["data"]["Elderveld_Arnhem_NL"].values():
             del record["cloud_cover"]
@@ -781,12 +717,12 @@ class TestMemberDriftEndToEnd:
         })
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
-        assert result.returncode == 1
-        assert "::error::" in result.stdout
+        assert result.returncode == 0
+        assert "missing Elderveld_Arnhem_NL/cloud_cover" in result.stdout
+        assert "Elsweide_Arnhem_NL (since" in result.stdout
 
-    def test_critical_feed_member_dropout_still_exits_1(self, tmp_path):
-        """CRITICAL_FEEDS are never downgraded — same carve-out as derived
-        volatility. Augur depends on these; a vanished member is severe."""
+    def test_critical_feed_warns_when_nothing_essential_is_lost(self, tmp_path):
+        """On a critical feed only an ESSENTIAL_PATHS loss blocks (2027-01-02)."""
         assert "load_forecast.json" in detect_schema_drift.CRITICAL_FEEDS
         prev = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _sig_feed(_buurt_payload(BOTH), "h1"),
@@ -796,8 +732,8 @@ class TestMemberDriftEndToEnd:
         })
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
-        assert result.returncode == 1
-        assert "::error::" in result.stdout
+        assert result.returncode == 0
+        assert "load_forecast.json [gap]" in result.stdout
 
     def test_member_drift_plus_real_break_still_exits_1(self, tmp_path):
         """A downgraded feed must not mask an enforced one in the same run."""
@@ -895,17 +831,13 @@ def _field_keyed_payload(fields):
     }
 
 
-def _write_observations(repo: Path, records):
-    path = repo / "data" / "_shape_observations.jsonl"
-    path.write_text("\n".join(json.dumps(r, sort_keys=True) for r in records) + "\n")
-
-
 class TestFieldKeyedFeedsNeverDowngrade:
     """BLOCKER 1: the first draft downgraded ANY dict-keyed `data` block, so
     `grid_imbalance.json` silently dropping the `imbalance_price` field exited
-    0 with a warning calling it a fetch failure."""
+    0 with a warning calling it a fetch failure. Since 2027-01-02 a loss does
+    publish (Jeroen), named as a gap; the registry still gates additions."""
 
-    def test_grid_imbalance_losing_a_field_exits_1(self, tmp_path):
+    def test_grid_imbalance_losing_a_field_is_a_named_gap(self, tmp_path):
         prev = _sidecar_with_feeds("2.4", {
             "grid_imbalance.json": _sig_feed(
                 _field_keyed_payload(
@@ -919,12 +851,12 @@ class TestFieldKeyedFeedsNeverDowngrade:
         })
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
-        assert result.returncode == 1, result.stdout
-        assert "::error::" in result.stdout
+        assert result.returncode == 0, result.stdout
+        assert "grid_imbalance.json: missing imbalance_price" in result.stdout
         assert "member-drift" not in result.stdout
 
     def test_undeclared_feed_is_never_eligible(self, tmp_path):
-        """Even a perfectly member-shaped diff fails if the feed is not
+        """Even a perfectly member-shaped addition fails if the feed is not
         declared in MEMBER_MAPPED_FEEDS. The registry is the gate."""
         # A synthetic name rather than a real feed: this test is about the
         # registry being the gate, not about any particular feed's membership.
@@ -934,10 +866,10 @@ class TestFieldKeyedFeedsNeverDowngrade:
         undeclared = "not_a_declared_feed.json"
         assert undeclared not in detect_schema_drift.MEMBER_MAPPED_FEEDS
         prev = _sidecar_with_feeds("2.4", {
-            undeclared: _sig_feed(_buurt_payload(BOTH), "h1"),
+            undeclared: _sig_feed(_buurt_payload(ONE), "h1"),
         })
         curr = _sidecar_with_feeds("2.4", {
-            undeclared: _sig_feed(_buurt_payload(ONE), "h2"),
+            undeclared: _sig_feed(_buurt_payload(BOTH), "h2"),
         })
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
@@ -946,74 +878,6 @@ class TestFieldKeyedFeedsNeverDowngrade:
     def test_registries_are_disjoint_where_required(self):
         assert detect_schema_drift.MEMBER_MAPPED_FEEDS.isdisjoint(
             detect_schema_drift.VOLATILE_SHAPE_FEEDS)
-
-
-class TestVolatilityDoesNotPreemptMemberDrift:
-    """BLOCKER 2: the buurt feeds self-promote to derived-volatile from the
-    observation log the moment they drift once, and volatility used to be
-    partitioned first — so the blunt rule ignored their hash outright and the
-    precise rule became unreachable on the feeds it was written for.
-
-    `_make_repo_with_two_sidecars` writes no observation log, so the earlier
-    tests never engage this path. Production has 80+ records.
-    """
-
-    def _log_with_prior_churn(self):
-        """12 prior records; weather_forecast_buurt shows two hashes at 2.4 —
-        enough for derive_volatile_feeds to call it volatile."""
-        recs = []
-        for i in range(11):
-            recs.append({
-                "observed_at": f"2026-08-{i + 1:02d}T16:00:00+00:00",
-                "schema_version": "2.4",
-                "feeds": {"weather_forecast_buurt.json": "h1",
-                          "gas_storage.json": "g1"},
-            })
-        recs.append({
-            "observed_at": "2026-08-13T16:00:00+00:00",
-            "schema_version": "2.4",
-            "feeds": {"weather_forecast_buurt.json": "h2",   # the churn
-                      "gas_storage.json": "g1"},
-        })
-        return recs
-
-    def test_member_mapped_feed_is_not_auto_volatile(self, tmp_path):
-        """A real break on a feed the log would call volatile must still fail,
-        because MEMBER_MAPPED_FEEDS are subtracted from derived volatility."""
-        broken = _buurt_payload(ONE)
-        for record in broken["data"]["Elderveld_Arnhem_NL"].values():
-            del record["cloud_cover"]
-        prev = _sidecar_with_feeds("2.4", {
-            "weather_forecast_buurt.json": _sig_feed(_buurt_payload(BOTH), "h1"),
-        })
-        curr = _sidecar_with_feeds("2.4", {
-            "weather_forecast_buurt.json": _sig_feed(broken, "h3"),
-        })
-        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
-        _write_observations(repo, self._log_with_prior_churn())
-        result = _run_script(repo)
-        assert result.returncode == 1, (
-            "derived volatility must not excuse a real break on a "
-            "member-mapped feed:\n" + result.stdout
-        )
-        assert "[volatile]" not in result.stdout
-
-    def test_dropout_still_reports_as_member_drift_not_volatile(self, tmp_path):
-        """The precise verdict must win: named members, not a vague
-        'volatile feed' warning."""
-        prev = _sidecar_with_feeds("2.4", {
-            "weather_forecast_buurt.json": _sig_feed(_buurt_payload(BOTH), "h1"),
-        })
-        curr = _sidecar_with_feeds("2.4", {
-            "weather_forecast_buurt.json": _sig_feed(_buurt_payload(ONE), "h2"),
-        })
-        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
-        _write_observations(repo, self._log_with_prior_churn())
-        result = _run_script(repo)
-        assert result.returncode == 0, result.stdout
-        assert "[member-drift]" in result.stdout
-        assert "Elsweide_Arnhem_NL" in result.stdout
-        assert "[volatile]" not in result.stdout
 
 
 # --- Diagnostic-key churn is not drift (#45 / hypothesis-log H7) ------------
@@ -1146,10 +1010,9 @@ class TestDiagnosticOnlyEndToEnd:
         assert "feeds unchanged: 1" in result.stdout
         assert "feeds CHANGED:  (none)" in result.stdout
 
-    def test_field_loss_under_the_key_is_field_drift_not_diagnostic(self, tmp_path):
+    def test_field_loss_under_the_key_is_a_gap_not_diagnostic(self, tmp_path):
         """The prune must not launder a real field loss as diagnostic churn.
-        Since #79 (2026-12-08) one zone losing fields its sibling still carries
-        is excused as FIELD drift — named and tagged — never as diagnostic-only."""
+        It is a gap, named and tagged, never diagnostic-only."""
         prev = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _sig_feed(_load_payload(), "h1",
                                             "load_forecast")})
@@ -1160,10 +1023,10 @@ class TestDiagnosticOnlyEndToEnd:
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
         assert result.returncode == 0, result.stdout
-        assert "load_forecast.json [field-drift]" in result.stdout
+        assert "load_forecast.json [gap]" in result.stdout
         assert "[diagnostic-only]" not in result.stdout
 
-    def test_field_loss_from_every_zone_under_the_key_still_exits_1(self, tmp_path):
+    def test_field_loss_from_every_zone_under_the_key_is_a_gap(self, tmp_path):
         prev = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _sig_feed(_load_payload(), "h1",
                                             "load_forecast")})
@@ -1173,8 +1036,9 @@ class TestDiagnosticOnlyEndToEnd:
                 "load_forecast")})
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
-        assert result.returncode == 1, result.stdout
-        assert "Within-feed shape drift" in result.stdout
+        assert result.returncode == 0, result.stdout
+        assert "NL/load_actual (since" in result.stdout
+        assert "DE_LU/load_actual (since" in result.stdout
 
 
 def _wind_payload(*, issues=False):
@@ -1284,7 +1148,7 @@ def _lf_feed(key):
 
 
 class TestFieldDriftEndToEnd:
-    """#79 on the real incident signatures, through the CLI."""
+    """The real incident signatures (#79), through the CLI: gaps since 2027-01-02."""
 
     @pytest.mark.parametrize("incident,member", [
         ("incident_2026_09_20_de_lu", "DE_LU"),
@@ -1297,12 +1161,12 @@ class TestFieldDriftEndToEnd:
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
         assert result.returncode == 0, result.stdout
-        assert "load_forecast.json [field-drift]" in result.stdout
-        assert f"::warning::load_forecast.json: {member} dropped" in result.stdout
+        assert "load_forecast.json [gap]" in result.stdout
+        assert f"::warning::load_forecast.json: missing {member}/" in result.stdout
         assert "::error::" not in result.stdout
 
     @pytest.mark.parametrize("incident,expect", [
-        ("incident_2026_11_17_nl", "load_forecast.json: NL dropped forecast_error (still carried by DE_LU)"),
+        ("incident_2026_11_17_nl", "load_forecast.json: missing NL/forecast_error (since 2026-08-14)"),
         ("baseline", ""),
     ])
     def test_verdict_reaches_the_step_output(self, tmp_path, incident, expect):
@@ -1327,15 +1191,6 @@ class TestFieldDriftEndToEnd:
         else:
             assert "field_drift=" not in written or written.endswith("field_drift=\n")
 
-    def test_recovery_exits_0(self, tmp_path):
-        prev = _sidecar_with_feeds("2.4", {
-            "load_forecast.json": _lf_feed("incident_2026_11_17_nl")})
-        curr = _sidecar_with_feeds("2.4", {"load_forecast.json": _lf_feed("baseline")})
-        repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
-        result = _run_script(repo)
-        assert result.returncode == 0, result.stdout
-        assert "NL restored forecast_error" in result.stdout
-
     def test_field_drift_does_not_mask_a_real_break(self, tmp_path):
         prev = _sidecar_with_feeds("2.4", {
             "load_forecast.json": _lf_feed("baseline"),
@@ -1359,7 +1214,7 @@ class TestFieldDriftEndToEnd:
         repo = _make_repo_with_two_sidecars(tmp_path, prev, curr)
         result = _run_script(repo)
         assert result.returncode == 1, result.stdout
-        assert "[field-drift]" not in result.stdout
+        assert "[gap]" not in result.stdout
 
 
 class TestGermanLoadForecastLoss:
@@ -1385,22 +1240,7 @@ class TestGermanLoadForecastLoss:
     def test_de_lu_loss_warns(self, tmp_path):
         result = self._run(tmp_path, _lf_feed("baseline"), self._without("DE_LU"))
         assert result.returncode == 0, result.stdout
-        assert "load_forecast.json: DE_LU dropped forecast_error, load_forecast" in result.stdout
-
-    def test_de_lu_recovery_warns(self, tmp_path):
-        result = self._run(tmp_path, self._without("DE_LU"), _lf_feed("baseline"))
-        assert result.returncode == 0, result.stdout
-        assert "DE_LU restored" in result.stdout
-
-    @pytest.mark.parametrize("still_missing", [
-        ("forecast_error",), ("forecast_error", "load_actual")])
-    def test_partial_recovery_warns(self, tmp_path, still_missing):
-        """A blocked run never advances the baseline, so blocking here would
-        block every feed daily until DE_LU is whole again."""
-        result = self._run(tmp_path, self._without("DE_LU"),
-                           {**self._without("DE_LU", fields=still_missing),
-                            "shape_hash": "partly-back"})
-        assert result.returncode == 0, result.stdout
+        assert "load_forecast.json: missing DE_LU/forecast_error" in result.stdout
 
     def test_nl_loss_during_partial_recovery_still_exits_1(self, tmp_path):
         curr = self._without("DE_LU", fields=("forecast_error",))
@@ -1424,47 +1264,6 @@ class TestGermanLoadForecastLoss:
         assert result.returncode == 1, result.stdout
 
 
-class TestPartitionFieldDriftScope:
-    """Guarantee + adversarial lenses, 2026-12-08: no critical feed but the
-    excepted one is downgraded, and there only for the excepted fields."""
-
-    @staticmethod
-    def _two_locations(fields_a):
-        def payload(fa):
-            rec = lambda fs: {"2026-12-08T00:00:00+01:00": {f: 1.0 for f in fs}}
-            return {"metadata": {"data_type": "weather_forecast"},
-                    "data": {"A": rec(fa), "B": rec(("temperature", "wind_speed"))}}
-        return compute_shape_signature(payload(fields_a))
-
-    def _run(self, feed, prev_sig, curr_sig):
-        prev = {"feeds": {feed: {"shape_signature": prev_sig}}}
-        curr = {"feeds": {feed: {"shape_signature": curr_sig}}}
-        return detect_schema_drift._partition_field_drift(
-            [{"feed": feed}], prev, curr)
-
-    def test_other_critical_feed_is_not_downgraded(self):
-        feed = "generation_forecast.json"
-        assert feed in detect_schema_drift.CRITICAL_FEEDS
-        assert feed not in detect_schema_drift.FIELD_DRIFT_CRITICAL_EXCEPTIONS
-        full = self._two_locations(("temperature", "wind_speed"))
-        short = self._two_locations(("temperature",))
-        field, enforced = self._run(feed, full, short)
-        assert not field and len(enforced) == 1
-
-    def test_same_drift_on_a_non_critical_feed_is_downgraded(self):
-        full = self._two_locations(("temperature", "wind_speed"))
-        short = self._two_locations(("temperature",))
-        field, enforced = self._run("solar_forecast.json", full, short)
-        assert len(field) == 1 and not enforced
-
-    def test_excepted_critical_feed_with_excepted_fields_is_downgraded(self):
-        field, enforced = self._run(
-            "load_forecast.json",
-            _LF_FIXTURE["baseline"]["signature"],
-            _LF_FIXTURE["incident_2026_09_20_de_lu"]["signature"])
-        assert len(field) == 1 and not enforced
-
-
 _GM_FIXTURE = json.loads((REPO_ROOT / "tests" / "fixtures"
                           / "generation_mix_field_drift.json").read_text())
 _GM = "generation_mix.json"
@@ -1473,119 +1272,30 @@ _GM = "generation_mix.json"
 from utils.shape_signature import signature_hash  # noqa: E402
 
 
-class TestPerFieldDriftGenerationMix:
-    """2026-12-26: DE_LU lost `solar_actual` for one run and every feed lost the
-    day. No two generation_mix zones share a field set, so the #79 rule could not
-    excuse it."""
-
-    @staticmethod
-    def _gm(signature):
-        return {"shape_hash": signature_hash(signature), "data_type": "generation_by_type",
-                "sources": None, "shape_signature": signature}
-
-    @staticmethod
-    def _without(zones_fields):
-        sig = json.loads(json.dumps(_GM_FIXTURE["baseline"]["signature"]))
-        for zone, fields in zones_fields.items():
-            for f in fields:
-                del sig["keys"]["data"]["keys"][zone]["value_shape"]["keys"][f]
-        return sig
-
-    def _gate(self, tmp_path, prev_sig, curr_sig):
-        repo = _make_repo_with_two_sidecars(
-            tmp_path,
-            _sidecar_with_feeds("2.4", {_GM: self._gm(prev_sig)}),
-            _sidecar_with_feeds("2.4", {_GM: self._gm(curr_sig)}))
-        return _run_script(repo)
-
+class TestGenerationMixIncident:
     def test_fixture_is_the_recorded_incident(self):
         for key, start in (("baseline", "766039f6"), ("incident_2026_12_26_de_lu", "9a778c32")):
             entry = _GM_FIXTURE[key]
             assert signature_hash(entry["signature"]) == entry["hash"]
             assert entry["hash"].startswith(start)
 
-    def test_incident_warns_and_publishes(self, tmp_path):
-        result = self._gate(tmp_path, _GM_FIXTURE["baseline"]["signature"],
-                            _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"])
-        assert result.returncode == 0, result.stdout
-        assert f"::warning::{_GM}: DE_LU dropped solar_actual" in result.stdout
-
-    def test_recovery_publishes(self, tmp_path):
-        result = self._gate(tmp_path, _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"],
-                            _GM_FIXTURE["baseline"]["signature"])
-        assert result.returncode == 0, result.stdout
-        assert "DE_LU restored solar_actual" in result.stdout
-
-    @pytest.mark.parametrize("lost", [
-        {"NL": ["solar_actual"], "DE_LU": ["solar_actual"], "BE": ["solar_actual"]},
-        {"BE": ["nuclear_availability"]},                    # only BE has it
-        {"BE": ["nuclear_actual", "nuclear_availability"]},  # one of the two has no sibling
-    ])
-    def test_field_no_other_zone_carries_still_fails(self, tmp_path, lost):
-        result = self._gate(tmp_path, _GM_FIXTURE["baseline"]["signature"], self._without(lost))
-        assert result.returncode == 1, result.stdout
-
-    @pytest.mark.parametrize("before,after,expect", [
-        # one zone regains a field and loses another in the same run
-        ({"DE_LU": ["solar_actual"]}, {"DE_LU": ["wind_offshore_actual"]},
-         "DE_LU dropped wind_offshore_actual; DE_LU restored solar_actual"),
-        # two zones lose different fields; NL changed but still carries coal
-        ({}, {"DE_LU": ["fossil_hard_coal_actual"], "NL": ["solar_actual"]},
-         "still carried: fossil_hard_coal_actual by NL; solar_actual by BE, DE_LU"),
-        # BE never had coal, so it must not be named as a carrier
-        ({}, {"DE_LU": ["fossil_hard_coal_actual"]},
-         "still carried: fossil_hard_coal_actual by NL)"),
-    ])
-    def test_mixed_losses_warn_and_name_the_real_carriers(self, tmp_path, before, after, expect):
-        result = self._gate(tmp_path, self._without(before), self._without(after))
-        assert result.returncode == 0, result.stdout
-        assert expect in result.stdout
-
-    def test_field_lost_by_both_zones_that_had_it_fails(self, tmp_path):
-        """BE never had coal, so NL and DE_LU losing it together loses it everywhere."""
-        result = self._gate(tmp_path, self._without({}), self._without(
-            {"NL": ["fossil_hard_coal_actual"], "DE_LU": ["fossil_hard_coal_actual"]}))
-        assert result.returncode == 1, result.stdout
-
     def test_new_field_in_every_zone_at_once_fails(self, tmp_path):
-        """A real schema addition: the zones must not vouch for each other."""
-        curr = self._without({})
-        for zone in curr["keys"]["data"]["keys"].values():
+        """A real schema addition, inside every zone's records."""
+        sig = _GM_FIXTURE["baseline"]["signature"]
+        new = json.loads(json.dumps(sig))
+        for zone in new["keys"]["data"]["keys"].values():
             zone["value_shape"]["keys"]["biomass_actual"] = "float"
-        result = self._gate(tmp_path, self._without({}), curr)
+        prev, curr = (_sidecar_with_feeds("2.4", {_GM: {
+            "shape_hash": signature_hash(s), "data_type": "generation_by_type", "sources": None,
+            "shape_signature": s}}) for s in (sig, new))
+        result = _run_script(_make_repo_with_two_sidecars(tmp_path, prev, curr))
         assert result.returncode == 1, result.stdout
 
-    def test_field_retyped_in_the_sibling_does_not_count(self):
-        prev = self._without({})
-        prev["keys"]["data"]["keys"]["NL"]["value_shape"]["keys"]["solar_actual"] = "str"
-        prev["keys"]["data"]["keys"]["BE"]["value_shape"]["keys"]["solar_actual"] = "str"
-        curr = json.loads(json.dumps(prev))
-        del curr["keys"]["data"]["keys"]["DE_LU"]["value_shape"]["keys"]["solar_actual"]
-        field, enforced = detect_schema_drift._partition_field_drift(
-            [{"feed": _GM}], {"feeds": {_GM: {"shape_signature": prev}}},
-            {"feeds": {_GM: {"shape_signature": curr}}})
-        assert not field and len(enforced) == 1
-
-    def test_other_feeds_keep_the_full_shape_rule(self):
-        name = "generation_forecast_x.json"
-        field, enforced = detect_schema_drift._partition_field_drift(
-            [{"feed": name}],
-            {"feeds": {name: {"shape_signature": _GM_FIXTURE["baseline"]["signature"]}}},
-            {"feeds": {name: {"shape_signature":
-                              _GM_FIXTURE["incident_2026_12_26_de_lu"]["signature"]}}})
-        assert not field and len(enforced) == 1
-
-    def test_unexcused_break_blocks_once_not_every_run(self, monkeypatch):
-        """A blocked run never advances the baseline. Derived volatility is what ends
-        the block, so this feed must stay eligible for it (Jeroen, 2026-12-27)."""
-        prev = {"schema_version": "2.4", "feeds": {
-            _GM: self._gm(_GM_FIXTURE["baseline"]["signature"])}}
-        curr = {"schema_version": "2.4", "feeds": {
-            _GM: self._gm(self._without({"BE": ["nuclear_availability"]}))}}
-        monkeypatch.setattr(detect_schema_drift, "_load_current_sidecar", lambda *a: curr)
-        monkeypatch.setattr(detect_schema_drift, "_load_previous_sidecar", lambda *a: prev)
-        monkeypatch.setattr(sys, "argv", ["detect_schema_drift.py"])
-        for derived, code in ((frozenset(), 1), (frozenset({_GM}), 0)):
-            monkeypatch.setattr(detect_schema_drift, "derive_volatile_feeds",
-                                lambda *a, _d=derived, **k: _d)
-            assert detect_schema_drift.main() == code
+    def test_incident_warns_and_publishes(self, tmp_path):
+        """2026-12-26: ENTSO-E left out DE_LU solar and every feed lost the day."""
+        prev, curr = (_sidecar_with_feeds("2.4", {_GM: {
+            "shape_hash": _GM_FIXTURE[k]["hash"], "data_type": "generation", "sources": None,
+            "shape_signature": _GM_FIXTURE[k]["signature"]}}) for k in ("baseline", "incident_2026_12_26_de_lu"))
+        result = _run_script(_make_repo_with_two_sidecars(tmp_path, prev, curr))
+        assert result.returncode == 0, result.stdout
+        assert "generation_mix.json: missing DE_LU/solar_actual" in result.stdout

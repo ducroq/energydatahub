@@ -14,7 +14,7 @@
 ### H13 — Collecting on sadalsuud publishes every slot, complete, before Augur needs it (2026-12-11)
 **Position**: the 19:30 timer plus hourly retries ends both the missed and the late publishes (#50). **Counter**: one host, no fallback; a drift block ends the slot; a short entsoe waits until 04:30.
 **Method**: for 30 slots, from `git log -- data/data_quality_report.json`: slot date, commit time, entsoe points. Count slots not complete by 05:00Z, when Augur stops waiting. Above ~1 in 10 is a defect: find the cause, do not just re-run. Do not add a GitHub fallback (Jeroen, 12-11) or a gate relent (`memory/archive/project_session_2026_09_04.md`).
-**Tally**: 21/30 (12-11 → 12-31): 18 complete by 19:37 Dutch time; 12-18 and 12-19 short, 12-26 blocked by the drift gate. That is 3 of 21, over the 1 in 10 line; all are ENTSO-E data gaps, not the host. The 12-26 cause is handled (`PER_FIELD_DRIFT_FEEDS`): the same gap on 12-27 published on time.
+**Tally**: 21/30 (12-11 → 12-31): 18 complete by 19:37 Dutch time; 12-18 and 12-19 short, 12-26 blocked by the drift gate. That is 3 of 21, over the 1 in 10 line; all are ENTSO-E data gaps, not the host. The 12-26 cause is handled: since 2027-01-02 a gap publishes (`utils/known_shapes.py`).
 **Review by**: 2027-01-11.
 
 ### H10 — Open-Meteo 429 storms came from GitHub's shared runner IPs (#58)

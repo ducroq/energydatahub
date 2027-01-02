@@ -6,7 +6,7 @@ Read by `review-changes` Step 1: this repo's half of that skill. History of ever
 
 | Tier | File patterns |
 |------|-------------|
-| **HIGH** | `collectors/**`, `utils/**`, `/data_fetcher.py`, `scripts/**`, `.github/workflows/**`, `.claude/**`, `.gitignore`, `settings.ini`, `data/_shape_signatures.json`, `data/_upstream_empty_streak.json`, `data/_issue_streak.json`, `tests/**`, `pytest.ini`, `requirements.txt`, `requirements.lock` |
+| **HIGH** | `collectors/**`, `utils/**`, `/data_fetcher.py`, `scripts/**`, `.github/workflows/**`, `.claude/**`, `.gitignore`, `settings.ini`, `data/_shape_signatures.json`, `data/_known_shapes.json`, `data/_upstream_empty_streak.json`, `data/_issue_streak.json`, `tests/**`, `pytest.ini`, `requirements.txt`, `requirements.lock` |
 | **MEDIUM** | `CLAUDE.md`, `docs/**`, `/README.md`, `.github/dependabot.yml`, `memory/project_published_dataset_checklist.md` |
 | **LOW** | `memory/**`, `memory/work-items/**`, `data/**` |
 
@@ -48,13 +48,13 @@ lower-tiered path it never runs and the report still reads as a clean pass.
   gate all still run and still fail loudly. Actions stay SHA-pinned.
 - scripts/detect_schema_drift.py: within-feed drift fails; catalog drift warns; removed
   CRITICAL_FEEDS escalate; a diff consisting ONLY of `metadata.collector_quality_issues`
-  is excused entirely (2026-09-21); volatile and member drift warn but never on
-  CRITICAL_FEEDS; field drift warns, and on a critical feed only for the fields
-  and members FIELD_DRIFT_CRITICAL_EXCEPTIONS names (#79, 2026-12-08, 2027-01-01); mailed by the daily run, filed as
-  a `field-drift` issue by the emergency workflow.
-  A lost field needs a sibling with the full shape; on PER_FIELD_DRIFT_FEEDS
-  (`generation_mix`, 2026-12-27) and on `load_forecast` (2027-01-01) another zone carrying that field is enough.
-  Volatile membership stays derived from history, not hand-listed.
+  is excused entirely (2026-09-21). A feed that only lacks something of its fullest known shape
+  (`data/_known_shapes.json`, utils/known_shapes.py) warns on every run until it is back, on critical
+  feeds too; an addition or retype fails, and so does losing an ESSENTIAL_PATHS entry (2027-01-02).
+  Mailed by the daily run, filed as a `field-drift` issue by the emergency workflow. Only
+  VOLATILE_SHAPE_FEEDS, by hand, are exempt; recent history exempts nothing.
+- data/_known_shapes.json: must stay tracked, and only a passing `--record` run writes it. Lost, it
+  falls back to yesterday's sidecar, and a recovery then blocks.
 - scripts/run_collection.sh (the daily run on sadalsuud): syncs to origin/main first; a collector
   exit, missing report, quality `critical` or drift block stops it before publish via `die`, and a
   warning never does (a short ENTSO-E slot after 04:00 publishes, then fails); a failed run is

@@ -25,15 +25,14 @@ return — which made the fingerprint one record deep and order-dependent. On
 `load_actual`/`forecast_error` while many later records carried them, the
 signature read "fields removed", and the tripwire aborted the publish of all
 20 feeds. `load_forecast` is in CRITICAL_FEEDS and so was exempt from every
-downgrade path then, meaning its hash had to be stable on its own (since #79,
-`classify_member_field_drift` excuses some whole-window losses for one zone). NL survived the
+downgrade path then, meaning its hash had to be stable on its own (since
+2027-01-02 a loss publishes as a gap: utils/known_shapes.py). NL survived the
 same run purely because its 00:00 record happened to be complete.
 
 That run failed on TWO feeds, and the merge addresses only one of them.
 `ned_production` drifted the same day because NED returned no `actual` block
 at all — gone from every source, which is what a real removal looks like, so
-it still drifts here by design. It downgrades instead via history-derived
-volatility. Do not read this change as having fixed the whole incident.
+it still drifts here by design, and publishes as a gap. Do not read this change as having fixed the whole incident.
 
 Measured before landing: recomputing all 20 committed feeds under the merge
 gives byte-identical hashes, so this needed no CURRENT_SCHEMA_VERSION bump,
@@ -1025,7 +1024,8 @@ def diff_signatures(
 #      on a run that PASSED, or a genuinely broken shape becomes the new normal
 #      and the break goes silent. That is what the 2026-06-10 fail-mode flip
 #      exists to prevent.
-#   2. HISTORY — what `derive_volatile_feeds()` learns from. It must record
+#   2. HISTORY — what the span check learns from (until 2027-01-02 also
+#      `derive_volatile_feeds()`, the classifier below). It must record
 #      EVERY run, including failing ones, or the classifier can never learn
 #      about the drift that tripped the gate.
 #

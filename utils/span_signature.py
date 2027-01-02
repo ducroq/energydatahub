@@ -145,8 +145,8 @@ def spans_for_published_feeds(
 
 
 # How many PRIOR observations of a given member are needed before its expected
-# span is trusted. Mirrors MIN_PRIOR_OBSERVATIONS in detect_schema_drift, and
-# exists for a reason measured on 2026-09-04: `derive_volatile_feeds` classifies
+# span is trusted. It exists
+# for a reason measured on 2026-09-04: `derive_volatile_feeds` (since removed) classified
 # on `>1 distinct value`, and that let `wind_forecast` be permanently
 # reclassified off two excursions in sixty runs. A derived expectation with no
 # evidence floor learns from noise. Ten keeps the check inert on a fresh clone

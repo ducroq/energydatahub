@@ -44,33 +44,13 @@ behind it; these four do. `record_zone_request` runs at the top of
 Deliberately NOT in scope
 -------------------------
 This makes a zone dropout honest and attributable; it does not decide what the
-pipeline should do about it, and for most of these feeds it does NOT stop a
-degraded run from failing the schema-drift tripwire. Severity stays 'warning'
-(matching the Open-Meteo precedent), and on a degraded run the envelope
-additionally gains `metadata.collector_quality_issues`, which is itself a
-shape change. Per feed, as of 2026-08-30:
+pipeline should do about it. Since 2027-01-02 the schema-drift tripwire does: a
+zone or field that is merely missing publishes with a mailed warning, unless it is
+in `ESSENTIAL_PATHS` (utils/known_shapes.py). Severity here stays 'warning'
+(matching the Open-Meteo precedent).
 
-  load_forecast.json        aborts the publish. Unavoidable — CRITICAL_FEEDS
-  generation_forecast.json  are excluded from every downgrade path.
-  nordic_hydro.json         aborts. Eligible for MEMBER_MAPPED_FEEDS but
-                            deliberately not registered yet; see the comment
-                            in scripts/detect_schema_drift.py.
-  generation_mix.json       warn while `derive_volatile_feeds` sees two shape
-  wind_forecast.json        hashes in the 60-observation window (so on
-                            2026-12-27: last odd hash 12-26 and 12-09), and
-                            abort again once those age out. Do not read the
-                            current warn as a property of these feeds. A lost
-                            FIELD in generation_mix is separate: it warns if
-                            another zone carries it (PER_FIELD_DRIFT_FEEDS).
-
-So what this buys is not a working publish: it is that the envelope and the
-quality report say WHICH zone went missing, instead of the shape hash being
-the only witness. And even that reaches the committed quality report only for
-a feed whose run survives the tripwire — on a CRITICAL_FEED the job dies
-before the report is committed, leaving only the Actions run log. Whether a
-degraded critical feed should still block the healthy ones is a separate
-policy decision needing an Augur-side contract. The root fix for the
-diagnostic-key half is hypothesis-log H7. See H6/H7.
+What this adds is that the envelope and the quality report say WHICH zone went
+missing, instead of the shape being the only witness.
 
 Note on metadata shape: this adds NO new envelope key. New keys are a
 published-schema change (CURRENT_SCHEMA_VERSION bump + migration +

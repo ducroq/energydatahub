@@ -32,7 +32,7 @@ venv/bin/python data_fetcher.py
 venv/bin/python scripts/detect_schema_drift.py --previous-ref HEAD --warn-only
 ```
 
-Within-feed shape drift: a bump is required. Only catalog drift (feeds added or removed): it is **not**; `schema_version` versions the shape of existing feeds, not which feeds are published.
+Within-feed shape drift: a bump is required. So is a `[gap]` that **our** change caused (a field removed or dropped on purpose): the gate only warns about it, and what goes missing on the day of the bump is retired from `data/_known_shapes.json`. A source gap that starts that same day is retired too, and its return blocks: check the first bumped run's log. Only catalog drift (feeds added or removed): it is **not**; `schema_version` versions the shape of existing feeds, not which feeds are published.
 
 ## Step 2 — Classify the bump
 

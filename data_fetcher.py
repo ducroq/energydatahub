@@ -621,8 +621,8 @@ async def main() -> None:
                 'nuclear', 'fossil_gas', 'fossil_hard_coal',
                 'wind_onshore', 'wind_offshore', 'solar',
                 # The two hydro types never match ENTSO-E's names and are never published
-                # (#104). Kept: removing them drops metadata.type_names keys, which the
-                # drift tripwire blocks as a shape change. They cost no extra request.
+                # (#104). Kept: removing them drops metadata.type_names keys, a shape
+                # change that needs a version bump. They cost no extra request.
                 'hydro_run_of_river', 'hydro_reservoir',
             ],
             include_forecast=False,  # A75 actual generation per type
@@ -1227,11 +1227,9 @@ async def main() -> None:
         )
 
         # #43: the learning record. The sidecar above is the drift tripwire's
-        # BASELINE and must only advance on a passing run; this is the HISTORY
-        # the volatility classifier learns from and must record every run,
-        # including ones the tripwire fails. Keeping both roles in one file
-        # meant a failing run taught the classifier nothing, so a transient that
-        # tripped the gate would trip it again forever.
+        # BASELINE and must only advance on a passing run; this is the HISTORY,
+        # every run included, that the span check learns from (and, until
+        # 2027-01-02, a volatility classifier in the tripwire).
         observations_path = os.path.join(output_path, OBSERVATIONS_FILENAME)
         # Evaluate spans BEFORE appending this run's record, so a first-ever
         # short span cannot supply its own evidence and normalise itself. Same

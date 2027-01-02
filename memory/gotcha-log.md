@@ -21,7 +21,7 @@ Pattern + count + destination. Incident history per row: `memory/archive/gotcha-
 | Parallel hard-coded registries keyed on one identifier drift apart | 3 (2026-12-12) | `memory/project_active_decisions.md`; checked by the two registry tests below |
 | Silent quality-gate skip. A check reports its denominator. Recurred after promotion 5× | 8 (2026-12-12) | `memory/project_active_decisions.md` |
 | Warn-only bedding-in periods swallow real findings | 2 (2026-06-10) | `memory/project_active_decisions.md` |
-| Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 8 (2026-12-26) | `memory/project_active_decisions.md` + `scripts/detect_schema_drift.py::derive_volatile_feeds` |
+| Data-driven within-feed shape churn → drift false positives. A field gone from a whole member is #79, not this | 8 (2026-12-26) | `memory/project_active_decisions.md` + `utils/known_shapes.py` (2027-01-02) |
 | Guard signal integrity: exercise known-good AND known-bad before trusting any guard or measurement; a grep and a verify probe are guards too. Recurred after promotion 7x | 8 (2027-01-01: an "other evening" test on an empty file, and a budget test that started no thread, both green on broken code) | `memory/project_active_decisions.md` |
 | History-derived classifiers learn only from recorded observations — and what the gate stops counting, the classifier keeps counting. A defect older than the window is learned as normal (balance_delta, `flatline`) | 3 (2026-12-12) | `memory/project_active_decisions.md` + `memory/hypothesis-log.md` H7 |
 

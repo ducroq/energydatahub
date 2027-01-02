@@ -11,8 +11,7 @@ and NED's default page of 144 rows would cut the horizon at 6 days without an er
 
 Data: {type: {timestamp: {capacity_kw, volume_kwh, last_update}}}, hourly. `last_update`
 is when NED last wrote that hour: hours already past at collection are near-nowcasts.
-Every series has the same fields: `MEMBER_MAPPED_FEEDS` (scripts/detect_schema_drift.py)
-needs that to let a missing series warn instead of block the publish.
+Every series has the same fields. A missing series warns and never blocks the publish.
 """
 import asyncio
 from datetime import datetime, timedelta
@@ -29,8 +28,8 @@ API_URL = f'https://{API_HOST}/v1/utilizations'
 PAGE_SIZE = 200  # NED's maximum; a larger number is silently cut to it
 MAX_PAGES = 5
 MIN_HOURS = 120  # 5 days; NED served 174-200 from local midnight
-# With fewer, the feed counts as absent, which only warns. The drift gate blocks EVERY
-# feed when under half of the previous day's series survive, or none do (4 -> 1, 2 -> 2 others).
+# With fewer, the feed counts as absent, which only warns. Chosen when the
+# drift gate still blocked on such a loss; since 2027-01-02 it would only warn.
 MIN_SERIES = 3
 TIMEOUT_SECONDS = 30
 
